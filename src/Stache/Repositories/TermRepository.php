@@ -4,6 +4,7 @@ namespace Statamic\Stache\Repositories;
 
 use Closure;
 use Illuminate\Support\Facades\Log;
+use Statamic\Contracts\Routing\UrlBuilder;
 use Statamic\Contracts\Taxonomies\Term;
 use Statamic\Contracts\Taxonomies\TermRepository as RepositoryContract;
 use Statamic\Exceptions\TaxonomyNotFoundException;
@@ -168,11 +169,22 @@ class TermRepository implements RepositoryContract
             return null;
         }
 
-        if ($term->uri() !== $uri && ! $taxonomy->nestable()) {
-            return null;
+        if ($term->uri() === $uri) {
+            return $term;
         }
 
-        return $term;
+        // A nested term's old flat URL is still resolvable (so its canonicalUriRedirect()
+        // can 301 it) to keep existing links working when a flat taxonomy becomes nested.
+        if ($taxonomy->nestable() && $this->flatUri($term, $pattern) === $uri) {
+            return $term;
+        }
+
+        return null;
+    }
+
+    private function flatUri(Term $term, string $pattern): string
+    {
+        return app(UrlBuilder::class)->content($term)->build(TermRoute::withoutParentUri($pattern));
     }
 
     /**

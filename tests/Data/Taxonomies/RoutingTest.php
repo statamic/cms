@@ -219,7 +219,44 @@ class RoutingTest extends TestCase
         $this->get('/topics/calico')
             ->assertStatus(301)
             ->assertRedirect('/topics/animals/cat/calico');
+        $this->get('/topics/nonsense/calico')->assertNotFound();
         $this->get('/categories/animals/cat/calico')->assertNotFound();
+    }
+
+    #[Test]
+    public function nestable_custom_routes_with_segments_after_the_slug_redirect_only_from_flat_urls()
+    {
+        tap(Taxonomy::make('categories')->title('Categories')->sites(['en', 'fr'])->structureContents([])->routes([
+            'en' => '/topics/{parent_uri}/{slug}/archive',
+            'fr' => '/sujets/{parent_uri}/{slug}/archive',
+        ]))->save();
+
+        foreach (['animals', 'cat'] as $slug) {
+            tap(Term::make($slug)->taxonomy('categories'), function ($term) use ($slug) {
+                $term->in('en')->slug($slug)->set('title', ucfirst($slug));
+                $term->in('fr')->slug('le-'.$slug)->set('title', 'Le '.ucfirst($slug));
+            })->save();
+        }
+
+        Taxonomy::findByHandle('categories')->structure()->tree()->tree([
+            ['term' => 'animals', 'children' => [
+                ['term' => 'cat'],
+            ]],
+        ])->save();
+
+        $this->viewShouldReturnRaw('categories.show', 'showing {{ title }}');
+
+        $this->get('/topics/animals/cat/archive')->assertOk()->assertSeeText('showing Cat');
+        $this->get('/topics/cat/archive')
+            ->assertStatus(301)
+            ->assertRedirect('/topics/animals/cat/archive');
+        $this->get('/topics/nonsense/cat/archive')->assertNotFound();
+
+        $this->get('/fr/sujets/le-animals/le-cat/archive')->assertOk()->assertSeeText('showing Le Cat');
+        $this->get('/fr/sujets/le-cat/archive')
+            ->assertStatus(301)
+            ->assertRedirect('/fr/sujets/le-animals/le-cat/archive');
+        $this->get('/fr/sujets/animals/le-cat/archive')->assertNotFound();
     }
 
     #[Test]

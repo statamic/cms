@@ -148,6 +148,16 @@ class NestableTaxonomyTest extends TestCase
     }
 
     #[Test]
+    public function it_doesnt_find_nested_terms_by_incorrect_nested_uris()
+    {
+        $this->makeNestableTaxonomy();
+
+        $this->assertNull(Term::findByUri('/categories/nonsense/calico'));
+        $this->assertNull(Term::findByUri('/categories/animals/calico'));
+        $this->assertNull(Term::findByUri('/categories/furniture/calico'));
+    }
+
+    #[Test]
     public function it_doesnt_find_terms_by_nested_uri_on_flat_taxonomies()
     {
         tap(Taxonomy::make('tags'))->save();

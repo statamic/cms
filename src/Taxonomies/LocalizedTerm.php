@@ -414,9 +414,8 @@ class LocalizedTerm implements Arrayable, ArrayAccess, Augmentable, BulkAugmenta
     }
 
     /**
-     * Nested terms are resolvable by their slug at any path within the taxonomy
-     * (e.g. their old flat URL), but should permanently redirect to the canonical
-     * nested URL to avoid serving duplicate content.
+     * Nested terms are also resolvable at their old flat URL, but should permanently
+     * redirect to the canonical nested URL to avoid serving duplicate content.
      */
     private function canonicalUriRedirect($request)
     {

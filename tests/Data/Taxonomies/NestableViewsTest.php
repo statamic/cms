@@ -3,6 +3,7 @@
 namespace Tests\Data\Taxonomies;
 
 use Facades\Tests\Factories\EntryFactory;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
 use Statamic\Facades\Collection;
 use Statamic\Facades\Taxonomy;
@@ -24,7 +25,7 @@ class NestableViewsTest extends TestCase
 
         tap(Taxonomy::make('categories')->title('Categories')->structureContents([]))->save();
 
-        foreach (['animals', 'cat', 'calico'] as $slug) {
+        foreach (['animals', 'cat', 'calico', 'plants'] as $slug) {
             tap(Term::make($slug)->taxonomy('categories')->data(['title' => ucfirst($slug)]))->save();
         }
 
@@ -34,6 +35,7 @@ class NestableViewsTest extends TestCase
                     ['term' => 'calico'],
                 ]],
             ]],
+            ['term' => 'plants'],
         ])->save();
     }
 
@@ -62,13 +64,47 @@ class NestableViewsTest extends TestCase
     }
 
     #[Test]
-    public function incorrect_nested_urls_redirect_to_the_canonical_nested_url()
+    public function flat_url_redirects_preserve_the_query_string()
     {
         $this->viewShouldReturnRaw('categories.show', 'showing {{ title }}');
 
-        $this->get('/categories/animals/calico')
+        $this->get('/categories/calico?page=2')
             ->assertStatus(301)
-            ->assertRedirect('/categories/animals/cat/calico');
+            ->assertRedirect('/categories/animals/cat/calico?page=2');
+    }
+
+    #[Test]
+    #[DataProvider('incorrectNestedUrlProvider')]
+    public function incorrect_nested_urls_404($url)
+    {
+        $this->viewShouldReturnRaw('categories.show', 'showing {{ title }}');
+
+        $this->get($url)->assertNotFound();
+    }
+
+    public static function incorrectNestedUrlProvider()
+    {
+        return [
+            'garbage parents' => ['/categories/nonsense/also-nonsense/calico'],
+            'wrong but real ancestor' => ['/categories/plants/calico'],
+            'skipped level' => ['/categories/animals/calico'],
+            'reversed ancestors' => ['/categories/cat/animals/calico'],
+            'real term as parent of a root term' => ['/categories/calico/animals'],
+        ];
+    }
+
+    #[Test]
+    public function collection_scoped_urls_resolve_only_at_canonical_or_flat_urls()
+    {
+        Collection::make('blog')->taxonomies(['categories'])->save();
+
+        $this->viewShouldReturnRaw('blog.categories.show', 'showing {{ title }}');
+
+        $this->get('/blog/categories/animals/cat/calico')->assertOk()->assertSeeText('showing Calico');
+        $this->get('/blog/categories/calico')
+            ->assertStatus(301)
+            ->assertRedirect('/blog/categories/animals/cat/calico');
+        $this->get('/blog/categories/nonsense/calico')->assertNotFound();
     }
 
     #[Test]
