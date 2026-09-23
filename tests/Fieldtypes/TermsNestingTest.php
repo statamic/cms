@@ -234,6 +234,71 @@ class TermsNestingTest extends TestCase
     }
 
     #[Test]
+    public function select_options_group_taxonomies_in_the_configured_order()
+    {
+        $this->createMixedTaxonomies();
+
+        $ids = $this->fieldtype(['taxonomies' => ['zones', 'categories', 'authors'], 'mode' => 'select'])
+            ->getIndexItems(new Request(['paginate' => false]))
+            ->map->id()->all();
+
+        $this->assertEquals([
+            'zones::north',
+            'zones::east',
+            'categories::furniture',
+            'categories::animals',
+            'categories::cat',
+            'authors::zed',
+            'authors::bob',
+            'authors::alice',
+        ], $ids);
+    }
+
+    #[Test]
+    public function select_options_group_taxonomies_by_handle_when_none_are_configured()
+    {
+        $this->createMixedTaxonomies();
+
+        $ids = $this->fieldtype(['mode' => 'select'])
+            ->getIndexItems(new Request(['paginate' => false]))
+            ->map->id()->all();
+
+        $this->assertEquals([
+            'authors::zed',
+            'authors::bob',
+            'authors::alice',
+            'categories::furniture',
+            'categories::animals',
+            'categories::cat',
+            'zones::north',
+            'zones::east',
+        ], $ids);
+    }
+
+    private function createMixedTaxonomies()
+    {
+        // Handle, title and configured order all disagree, as do each flat term's slug and title.
+        Facades\Taxonomy::findByHandle('categories')->title('Zebra')->save();
+        tap(Facades\Taxonomy::make('authors')->title('Apple'))->save();
+        tap(Facades\Taxonomy::make('zones')->title('Middle'))->save();
+
+        foreach (['zed' => 'Aaron', 'bob' => 'Bob', 'alice' => 'Zelda'] as $slug => $title) {
+            tap(Term::make($slug)->taxonomy('authors')->data(['title' => $title]))->save();
+        }
+
+        foreach (['east' => 'Orient', 'north' => 'Arctic'] as $slug => $title) {
+            tap(Term::make($slug)->taxonomy('zones')->data(['title' => $title]))->save();
+        }
+
+        Facades\Taxonomy::findByHandle('categories')->structure()->tree()->tree([
+            ['term' => 'furniture'],
+            ['term' => 'animals', 'children' => [
+                ['term' => 'cat'],
+            ]],
+        ])->save();
+    }
+
+    #[Test]
     #[DataProvider('hintModeProvider')]
     public function options_only_include_the_hint_in_modes_that_display_it($mode, $expectsHint)
     {

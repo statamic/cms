@@ -13,6 +13,7 @@ use Statamic\Exceptions\TermsFieldtypeBothOptionsUsedException;
 use Statamic\Exceptions\TermsFieldtypeTaxonomyOptionUsed;
 use Statamic\Facades;
 use Statamic\Facades\Blink;
+use Statamic\Facades\Compare;
 use Statamic\Facades\GraphQL;
 use Statamic\Facades\Scope;
 use Statamic\Facades\Site;
@@ -396,17 +397,20 @@ class Terms extends Relationship
             return [$taxonomy->handle() => $taxonomy->structure()->tree()->flattenedPages()->map->id()->flip()];
         });
 
+        $blocks = array_flip($this->taxonomies() ?: collect($this->getConfiguredTaxonomies())->sort()->values()->all());
+
+        $key = function ($term) use ($blocks, $orders) {
+            $handle = $term->taxonomyHandle();
+
+            return [
+                $blocks[$handle] ?? PHP_INT_MAX,
+                $handle,
+                $orders->get($handle)?->get($term->inDefaultLocale()->slug()) ?? PHP_INT_MAX,
+            ];
+        };
+
         return $items
-            ->sortBy(function ($term) use ($orders) {
-                $handle = $term->taxonomyHandle();
-                $order = $orders->get($handle);
-
-                if (! $order) {
-                    return [$handle, PHP_INT_MAX, $term->slug()];
-                }
-
-                return [$handle, $order->get($term->inDefaultLocale()->slug(), PHP_INT_MAX)];
-            })
+            ->sort(fn ($a, $b) => ($key($a) <=> $key($b)) ?: Compare::values($a->title(), $b->title()))
             ->values();
     }
 
