@@ -5,6 +5,7 @@ namespace Tests\Fieldtypes;
 use Facades\Tests\Factories\EntryFactory;
 use Illuminate\Http\Request;
 use Illuminate\Validation\ValidationException;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
 use Statamic\Facades;
 use Statamic\Facades\Term;
@@ -230,6 +231,33 @@ class TermsNestingTest extends TestCase
         $this->assertArrayNotHasKey('depth', $byId['tags::featured']);
         $this->assertArrayNotHasKey('path', $byId['tags::featured']);
         $this->assertEquals('Tags', $byId['tags::featured']['hint']);
+    }
+
+    #[Test]
+    #[DataProvider('hintModeProvider')]
+    public function options_only_include_the_hint_in_modes_that_display_it($mode, $expectsHint)
+    {
+        tap(Facades\Taxonomy::make('tags'))->save();
+
+        $byId = $this->resolvedOptions(
+            $this->fieldtype(['taxonomies' => ['categories', 'tags'], 'mode' => $mode]),
+            new Request(['paginate' => false, 'search' => 'cat'])
+        );
+
+        if ($expectsHint) {
+            $this->assertEquals('Categories', $byId['categories::cat']['hint']);
+        } else {
+            $this->assertArrayNotHasKey('hint', $byId['categories::cat']);
+        }
+    }
+
+    public static function hintModeProvider()
+    {
+        return [
+            'default' => ['default', false],
+            'select' => ['select', true],
+            'typeahead' => ['typeahead', true],
+        ];
     }
 
     #[Test]
