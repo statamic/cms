@@ -158,19 +158,11 @@ class TermRepository implements RepositoryContract
             return null;
         }
 
-        if (isset($captures['slug'])) {
-            $term = $this->query()
-                ->where('slug', $captures['slug'])
-                ->where('taxonomy', $taxonomy->handle())
-                ->where('site', $site)
-                ->first();
-        } else {
-            $term = $this->query()
-                ->where('taxonomy', $taxonomy->handle())
-                ->where('site', $site)
-                ->get()
-                ->first(fn ($term) => $term->uri() === $uri);
-        }
+        $term = $this->query()
+            ->where('slug', $captures['slug'])
+            ->where('taxonomy', $taxonomy->handle())
+            ->where('site', $site)
+            ->first();
 
         if (! $term) {
             return null;
