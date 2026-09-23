@@ -2,7 +2,9 @@
 
 namespace Tests\Data\Taxonomies;
 
+use Facades\Tests\Factories\EntryFactory;
 use PHPUnit\Framework\Attributes\Test;
+use Statamic\Facades\Collection;
 use Statamic\Facades\Taxonomy;
 use Statamic\Facades\Term;
 use Tests\FakesViews;
@@ -75,5 +77,21 @@ class NestableViewsTest extends TestCase
         $this->viewShouldReturnRaw('categories.show', 'showing {{ title }}');
 
         $this->get('/categories/animals/nonexistent')->assertNotFound();
+    }
+
+    #[Test]
+    public function term_page_entries_include_descendants_unless_disabled()
+    {
+        Collection::make('blog')->taxonomies(['categories'])->save();
+
+        EntryFactory::collection('blog')->slug('about-cats')->data(['categories' => ['cat']])->create();
+        EntryFactory::collection('blog')->slug('about-calicos')->data(['categories' => ['calico']])->create();
+        EntryFactory::collection('blog')->slug('about-animals')->data(['categories' => ['animals']])->create();
+
+        $this->viewShouldReturnRaw('categories.show', '{{ entries sort="slug" }}{{ slug }},{{ /entries }}');
+        $this->get('/categories/animals/cat')->assertOk()->assertSeeText('about-calicos,about-cats,')->assertDontSeeText('about-animals');
+
+        $this->viewShouldReturnRaw('categories.show', '{{ entries with_descendants="false" sort="slug" }}{{ slug }},{{ /entries }}');
+        $this->get('/categories/animals/cat')->assertOk()->assertSeeText('about-cats,')->assertDontSeeText('about-calicos');
     }
 }

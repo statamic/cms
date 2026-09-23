@@ -163,6 +163,24 @@ class TaxonomyNestingTest extends TestCase
     }
 
     #[Test]
+    public function collection_tag_taxonomy_filter_includes_descendants_unless_disabled()
+    {
+        Collection::make('blog')->taxonomies(['categories'])->save();
+
+        EntryFactory::collection('blog')->slug('about-cats')->data(['categories' => ['cat']])->create();
+        EntryFactory::collection('blog')->slug('about-calicos')->data(['categories' => ['calico']])->create();
+        EntryFactory::collection('blog')->slug('about-couches')->data(['categories' => ['furniture']])->create();
+
+        $this->assertEquals('about-calicos,about-cats,', $this->parse(
+            '{{ collection:blog taxonomy:categories="cat" sort="slug" }}{{ slug }},{{ /collection:blog }}'
+        ));
+
+        $this->assertEquals('about-cats,', $this->parse(
+            '{{ collection:blog taxonomy:categories="cat" with_descendants="false" sort="slug" }}{{ slug }},{{ /collection:blog }}'
+        ));
+    }
+
+    #[Test]
     public function nesting_fields_are_available_in_a_taxonomy_loop()
     {
         // The REST API keeps its term output flat, but that's done by checking for an
