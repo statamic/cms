@@ -33,9 +33,9 @@ dies: \'ist etwas YAML\'
 <pre class="language-markdown"><code>![Alt-Text](http://example.com/image.jpg)</code></pre>
 
 <h3>Ungeordnete Listen</h3>
-<pre class="language-markdown"><code>- Brötli
+<pre class="language-markdown"><code>- Weggli
 - Gipfeli
-- Zöpfli
+- Brötli
 </code></pre>
 
 <h3>Geordnete Listen</h3>
