@@ -158,7 +158,7 @@ return [
     'email_available' => 'Eine Benutzer:in mit dieser E-Mail-Adresse existiert bereits.',
     'email_connection_template_syntax' => 'Nur wer Formulare konfigurieren darf, kann Template-Syntax verwenden.',
     'email_field_reference' => 'Verweist auf ein Feld, das in diesem Formular nicht vorhanden ist.',
-    'fieldset_imported_recursively' => 'Fieldset :handle wird rekursiv importiert.',
+    'fieldset_imported_recursively' => 'Das Fieldset :handle verknüpft sich selbst, direkt oder über ein anderes Fieldset.',
     'fieldset_not_found' => 'Das Fieldset :handle existiert nicht.',
     'fieldtype_not_found' => 'Der Feldtyp :handle existiert nicht.',
     'form_chart_hidden_field' => 'Das Feld :field ist ausgeblendet und kann nicht in einem Diagramm erscheinen.',
