@@ -159,6 +159,8 @@ return [
     'email_connection_template_syntax' => 'Seuls les utilisateurs autorisés à configurer des formulaires peuvent utiliser la syntaxe de modèle.',
     'email_field_reference' => 'Fait référence à un champ qui n’existe pas dans ce formulaire.',
     'fieldset_imported_recursively' => 'Le jeu de champs :handle est importé de manière récursive.',
+    'fieldset_not_found' => 'Le jeu de champs :handle n’existe pas.',
+    'fieldtype_not_found' => 'Le type de champ :handle n’existe pas.',
     'form_chart_hidden_field' => 'Le champ :field est masqué et ne peut pas être utilisé pour créer un graphique.',
     'form_chart_not_applicable' => 'Le graphique :chart ne peut pas être utilisé pour le champ :field.',
     'form_chart_unknown_chart' => 'Le graphique :chart n’existe pas.',
