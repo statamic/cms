@@ -50,6 +50,25 @@ $additionalStrings = [
     'The given data was invalid.',
     'Protected Page',
     'User group',
+
+    // Form fieldtype titles, built at runtime by FormFieldtype::title() from the
+    // humanized handle (or static $title), so the scanner can't find them.
+    'Banner',
+    'Checkboxes',
+    'Date Picker',
+    'Dropdown',
+    'Image Choice',
+    'Long Answer',
+    'Multi Choice',
+    'Opinion Scale',
+    'Paragraph',
+    'Ranking',
+    'Short Answer',
+    'Spacer',
+    'Star Rating',
+    'Time Picker',
+    'Website',
+    'Yes/No',
 ];
 
 // Additional keys to be translated that aren't picked up by the scanner.
@@ -116,6 +135,35 @@ $additionalKeys = [
         'video.title',
         'width.title',
         'yaml.title',
+    ],
+    // Form fieldtype descriptions, looked up at runtime by FormFieldtype::description().
+    'form-fieldtypes' => [
+        'banner.description',
+        'checkboxes.description',
+        'currency.description',
+        'date_picker.description',
+        'dictionary.description',
+        'dropdown.description',
+        'email.description',
+        'group.description',
+        'heading.description',
+        'image_choice.description',
+        'long_answer.description',
+        'multi_choice.description',
+        'name.description',
+        'number.description',
+        'opinion_scale.description',
+        'paragraph.description',
+        'phone.description',
+        'ranking.description',
+        'short_answer.description',
+        'spacer.description',
+        'star_rating.description',
+        'time_picker.description',
+        'toggle.description',
+        'upload.description',
+        'website.description',
+        'yes_no.description',
     ],
 ];
 
