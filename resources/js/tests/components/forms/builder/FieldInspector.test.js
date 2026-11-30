@@ -513,3 +513,29 @@ test('fields are offered as conditions and get a validation tab based on whether
     await flushPromises();
     expect(wrapper.vm.shouldShowValidationTab).toBe(false);
 });
+
+const eyebrow = () => wrapper.find('[data-field-settings] > div');
+const eyebrowIconClass = () => eyebrow().findComponent({ name: 'Icon' }).vm.$attrs.class;
+
+test('the heading shows the fieldtype title above the field name', async () => {
+    setup({ field: textField(), fieldtypes: [{ handle: 'text', title: 'Short Answer', categories: ['text'] }] });
+    await flushPromises();
+
+    expect(eyebrow().text()).toBe('Short Answer');
+    expect(eyebrowIconClass()).toContain('size-[13px]');
+    expect(wrapper.find('[data-field-settings] a').text()).toBe('Phone');
+});
+
+test('the heading falls back to the fieldtype handle when the fieldtype is unknown', async () => {
+    setup({ field: textField({ config: { type: 'mystery', display: 'Phone' } }), fieldtypes: [] });
+    await flushPromises();
+
+    expect(eyebrow().text()).toBe('mystery');
+});
+
+test('the long answer icon is drawn smaller than the others', async () => {
+    setup({ field: textField({ icon: 'text-long' }) });
+    await flushPromises();
+
+    expect(eyebrowIconClass()).toContain('size-[11px]');
+});
