@@ -336,7 +336,7 @@ onBeforeUnmount(() => {
                 <div class="space-y-6 pt-8">
                     <div data-field-settings>
                         <div class="mb-1 flex min-w-0 items-center gap-1.5 text-[13px] text-gray-500 dark:text-gray-400">
-                            <Icon :name="field.icon" class="shrink-0" :class="typeIconClasses" />
+                            <Icon :name="field.icon" class="shrink-0" :class="typeIconClasses" aria-hidden="true" />
                             <span class="truncate">{{ __(fieldtypeTitle) }}</span>
                         </div>
                         <a :href="`#field-${field._id}`" class="flex w-fit max-w-full items-center gap-1.5 text-xl font-medium antialiased">
@@ -370,7 +370,7 @@ onBeforeUnmount(() => {
                 <div class="space-y-6 pt-8">
                     <div>
                         <div class="mb-1 flex min-w-0 items-center gap-1.5 text-[13px] text-gray-500 dark:text-gray-400">
-                            <Icon :name="field.icon" class="shrink-0" :class="typeIconClasses" />
+                            <Icon :name="field.icon" class="shrink-0" :class="typeIconClasses" aria-hidden="true" />
                             <span class="truncate">{{ __(fieldtypeTitle) }}</span>
                         </div>
                         <a :href="`#field-${field._id}`" class="flex w-fit max-w-full items-center gap-1.5 text-xl font-medium antialiased">
@@ -421,7 +421,7 @@ onBeforeUnmount(() => {
                 <div class="space-y-6 pt-8">
                     <div data-field-settings>
                         <div class="mb-1 flex min-w-0 items-center gap-1.5 text-[13px] text-gray-500 dark:text-gray-400">
-                            <Icon :name="field.icon" class="shrink-0" :class="typeIconClasses" />
+                            <Icon :name="field.icon" class="shrink-0" :class="typeIconClasses" aria-hidden="true" />
                             <span class="truncate">{{ __(fieldtypeTitle) }}</span>
                         </div>
                         <a :href="`#field-${field._id}`" class="flex w-fit max-w-full items-center gap-1.5 text-xl font-medium antialiased">

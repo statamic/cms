@@ -38,7 +38,7 @@ watch(() => page.value.instructions, dirty);
                 <div class="group/logic-tab space-y-6 pt-8">
                     <div>
                         <div class="mb-1 flex min-w-0 items-center gap-1.5 text-[13px] text-gray-500 dark:text-gray-400">
-                            <Icon name="page" class="size-[13px] shrink-0" />
+                            <Icon name="page" class="size-[13px] shrink-0" aria-hidden="true" />
                             <span class="truncate">{{ __('Page') }}</span>
                         </div>
                         <a :href="`#page-${page._id}`" class="flex w-fit max-w-full items-center gap-1.5 text-xl font-medium antialiased">
