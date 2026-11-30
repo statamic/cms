@@ -575,7 +575,8 @@
       half the icon. The content is centred vertically, so the icon lines up with that centre without nudging it down.
     The radius is half the height inside any border: one line plus the block padding, so it follows the text size. Set `--pill-padding-block`,
     `--pill-padding-inline` or `--pill-icon` to change the inputs. When something else sets the height (a `min-h-*`, trimmed text that
-    doesn't fill the line), pass it in as `--pill-height` so the radius matches.
+    doesn't fill the line), pass it in as `--pill-height` so the radius matches. It centres with align-items, so use it on a flex or grid
+    element.
 */
 @utility st-pill {
     --pill-radius: calc(var(--pill-height, calc(1lh + 2 * var(--pill-padding-block, 0.5rem))) / 2);
