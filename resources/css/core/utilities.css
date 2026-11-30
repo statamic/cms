@@ -566,17 +566,11 @@
 /* UTILITIES / PILL
 =================================================== */
 /*
-    =Jay. A pill's side padding worked out from its height rather than hand-picked. The rounded ends eat into the space at each end, so
-    the same padding as a square button leaves the content looking off-centre (https://bsky.app/profile/haz.dev/post/3n3d25hwyis2a).
-    - Text end: the base padding plus the post's correction, r² × (1 − π/4) ÷ height (one corner's cut-off area spread over the
-      height), which for a semicircle is r × (1 − π/4) ÷ 2. That's half the curve's full average inset (both corners); the full amount
-      looked padded out.
-    - Icon end (add `st-pill-icon-start`): the icon sits on the same centre as the rounded end, so the padding is the end's radius less
-      half the icon. The content is centred vertically, so the icon lines up with that centre without nudging it down.
-    The radius is half the height inside any border: one line plus the block padding, so it follows the text size. Set `--pill-padding-block`,
-    `--pill-padding-inline` or `--pill-icon` to change the inputs. When something else sets the height (a `min-h-*`, trimmed text that
-    doesn't fill the line), pass it in as `--pill-height` so the radius matches. It centres with align-items, so use it on a flex or grid
-    element.
+    =Jay. Side padding worked out from the pill's height, so content looks centred inside the rounded ends
+    (https://bsky.app/profile/haz.dev/post/3n3d25hwyis2a). Needs a flex or grid element.
+    - Text end: base padding plus a little for the curve, r × (1 − π/4) ÷ 2.
+    - `st-pill-icon-start`: a leading icon sits on the same centre as the rounded end.
+    Inputs: `--pill-padding-block`, `--pill-padding-inline`, `--pill-icon`, and `--pill-height` when something else sets the height.
 */
 @utility st-pill {
     --pill-radius: calc(var(--pill-height, calc(1lh + 2 * var(--pill-padding-block, 0.5rem))) / 2);
@@ -592,10 +586,7 @@
     --pill-start: calc(var(--pill-radius) - var(--pill-icon, 1rem) / 2);
 }
 
-/*
-    =Jay. Just the curve correction, for a pill that already has its own padding (a badge): the first and last child are pushed in by
-    the space the rounded end takes up. The height is taken to be one line; pass `--pill-height` when something else sets it.
-*/
+/* =Jay. Just the curve correction, for a pill with its own padding (a badge). Pass `--pill-height` if it isn't one line tall. */
 @utility st-pill-edge {
     --pill-edge: calc(var(--pill-height, 1lh) / 2 * (1 - pi / 4) / 2);
 
