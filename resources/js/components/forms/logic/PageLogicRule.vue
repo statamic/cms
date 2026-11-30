@@ -127,22 +127,22 @@ const toggleCollapsedState = () => props.collapsed ? emit('expanded') : emit('co
                         />
                         <span class="st-text-trim-optical-cap">{{ firstFieldConfig.display }}</span>
                     </Badge>
-                    <Subheading v-show="collapsed" class="overflow-hidden text-ellipsis whitespace-nowrap text-xs flex items-center gap-1">
+                    <Subheading v-show="collapsed" class="overflow-hidden text-ellipsis whitespace-nowrap text-xs flex items-center gap-1 py-px">
                         <template v-if="collapsedSummary">
-                            <span class="lowercase">{{ collapsedSummary }}</span>
+                            <span>{{ collapsedSummary }}</span>
                         </template>
                         <template v-else-if="previewParts">
                             <template v-for="(part, index) in previewParts" :key="index">
                                 <Badge
                                     v-if="part.type === 'operator'"
-                                    class="inline-block min-h-0 px-1 py-1.5 font-medium st-text-trim-ex-alphabetic lowercase bg-gray-100 text-gray-800 dark:bg-gray-800 dark:text-gray-300"
+                                    class="inline-block min-h-0 px-1 py-1.5 translate-y-px font-medium st-text-trim-ex-alphabetic bg-gray-100 text-gray-800 dark:bg-gray-800 dark:text-gray-300"
                                 >
                                     {{ part.text }}
                                 </Badge>
                                 <span v-else-if="part.type === 'value'" class="font-mono text-gray-900 dark:text-gray-100">{{ part.text }}</span>
                                 <Badge
                                     v-else-if="part.type === 'join'"
-                                    class="inline-block min-h-0 px-1 py-1.5 font-medium st-text-trim-ex-alphabetic lowercase bg-gray-100 text-gray-800 dark:bg-gray-800 dark:text-gray-300"
+                                    class="inline-block min-h-0 px-1 py-1.5 translate-y-px font-medium st-text-trim-ex-alphabetic bg-gray-100 text-gray-800 dark:bg-gray-800 dark:text-gray-300"
                                 >
                                     {{ part.text }}
                                 </Badge>
