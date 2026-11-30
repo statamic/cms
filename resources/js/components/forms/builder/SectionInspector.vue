@@ -12,7 +12,7 @@ watch(() => section.value.display, dirty);
     <div class="@container relative pt-6 pb-40 max-[1000px]:pb-12 px-2.5 pe-4.5">
         <div class="group/logic-tab space-y-6 pt-8">
             <div>
-                <div class="mb-1 flex min-w-0 items-center gap-1.5 text-[13px] text-gray-500 dark:text-gray-400">
+                <div class="mb-1.5 flex min-w-0 items-center gap-1.5 text-[13px] text-gray-600 dark:text-gray-400">
                     <Icon name="page" class="size-[13px] shrink-0" aria-hidden="true" />
                     <span class="truncate">{{ __('Section') }}</span>
                 </div>
