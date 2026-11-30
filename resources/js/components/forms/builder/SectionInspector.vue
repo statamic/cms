@@ -11,11 +11,12 @@ watch(() => section.value.display, dirty);
 <template>
     <div class="@container relative pt-6 pb-40 max-[1000px]:pb-12 px-2.5 pe-4.5">
         <div class="group/logic-tab space-y-6 pt-8">
-            <div class="flex items-center gap-2.5">
-                <div class="size-4">
-                    <Icon name="page" class="size-4 text-gray-500 dark:text-gray-300" />
+            <div>
+                <div class="mb-1.5 flex min-w-0 items-center gap-1.5 text-[13px] text-gray-600 dark:text-gray-400">
+                    <Icon name="page" class="size-[13px] shrink-0" aria-hidden="true" />
+                    <span class="truncate">{{ __('Section') }}</span>
                 </div>
-                <a :href="`#section-${section._id}`" class="inline-flex items-center gap-1.5 text-xl font-medium antialiased">
+                <a :href="`#section-${section._id}`" class="flex w-fit max-w-full items-center gap-1.5 text-xl font-medium antialiased">
                     {{ __(section.display) || __('Section') }}
                     <div class="grid *:[grid-area:1/1]">
                         <Icon name="arrow-up" data-field-direction-up aria-hidden="true" />
