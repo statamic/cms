@@ -532,10 +532,3 @@ test('the heading falls back to the fieldtype handle when the fieldtype is unkno
 
     expect(eyebrow().text()).toBe('mystery');
 });
-
-test('the long answer icon is drawn smaller than the others', async () => {
-    setup({ field: textField({ icon: 'text-long' }) });
-    await flushPromises();
-
-    expect(eyebrowIconClass()).toContain('size-[11px]');
-});

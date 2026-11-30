@@ -235,8 +235,6 @@ const getFieldtypeCategoryHandle = (fieldtypeHandle: string) => findFieldtype(fi
 const getFieldtypeCategory = (fieldtypeHandle: string) => categories[getFieldtypeCategoryHandle(fieldtypeHandle)] ?? categories.other;
 
 const fieldtypeTitle = computed(() => findFieldtype(field.value.config.type)?.title ?? field.value.config.type);
-// Long Answer's icon (text-long) fills its whole box where the others leave space round them, so it's drawn smaller to look the same size
-const typeIconClasses = computed(() => (field.value.icon === 'text-long' ? 'size-[11px]' : 'size-[13px]'));
 const fieldIconClasses = (fieldtypeHandle: string) => `size-4 shrink-0 ${categoryColorClasses[getFieldtypeCategory(fieldtypeHandle)?.color]?.icon}`;
 const findSuggestableField = (handle: string) => suggestableConditionFields.value.find((f) => f.handle === handle);
 
@@ -336,7 +334,7 @@ onBeforeUnmount(() => {
                 <div class="space-y-6 pt-8">
                     <div data-field-settings>
                         <div class="mb-1.5 flex min-w-0 items-center gap-1.5 text-[13px] text-gray-600 dark:text-gray-400">
-                            <Icon :name="field.icon" class="shrink-0" :class="typeIconClasses" aria-hidden="true" />
+                            <Icon :name="field.icon" class="size-[13px] shrink-0" aria-hidden="true" />
                             <span class="truncate">{{ __(fieldtypeTitle) }}</span>
                         </div>
                         <a :href="`#field-${field._id}`" class="flex w-fit max-w-full items-center gap-1.5 text-xl font-medium antialiased">
@@ -370,7 +368,7 @@ onBeforeUnmount(() => {
                 <div class="space-y-6 pt-8">
                     <div>
                         <div class="mb-1.5 flex min-w-0 items-center gap-1.5 text-[13px] text-gray-600 dark:text-gray-400">
-                            <Icon :name="field.icon" class="shrink-0" :class="typeIconClasses" aria-hidden="true" />
+                            <Icon :name="field.icon" class="size-[13px] shrink-0" aria-hidden="true" />
                             <span class="truncate">{{ __(fieldtypeTitle) }}</span>
                         </div>
                         <a :href="`#field-${field._id}`" class="flex w-fit max-w-full items-center gap-1.5 text-xl font-medium antialiased">
@@ -421,7 +419,7 @@ onBeforeUnmount(() => {
                 <div class="space-y-6 pt-8">
                     <div data-field-settings>
                         <div class="mb-1.5 flex min-w-0 items-center gap-1.5 text-[13px] text-gray-600 dark:text-gray-400">
-                            <Icon :name="field.icon" class="shrink-0" :class="typeIconClasses" aria-hidden="true" />
+                            <Icon :name="field.icon" class="size-[13px] shrink-0" aria-hidden="true" />
                             <span class="truncate">{{ __(fieldtypeTitle) }}</span>
                         </div>
                         <a :href="`#field-${field._id}`" class="flex w-fit max-w-full items-center gap-1.5 text-xl font-medium antialiased">
