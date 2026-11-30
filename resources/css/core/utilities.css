@@ -563,6 +563,42 @@
     corner-shape: squircle;
 }
 
+/* UTILITIES / PILL
+=================================================== */
+/*
+    =Jay. Side padding worked out from the pill's height, so content looks centred inside the rounded ends
+    (https://bsky.app/profile/haz.dev/post/3n3d25hwyis2a). Needs a flex or grid element.
+    - Text end: base padding plus a little for the curve, r × (1 − π/4) ÷ 2.
+    - `st-pill-icon-start`: a leading icon sits on the same centre as the rounded end.
+    Inputs: `--pill-padding-block`, `--pill-padding-inline`, `--pill-icon`, and `--pill-height` when something else sets the height.
+*/
+@utility st-pill {
+    --pill-radius: calc(var(--pill-height, calc(1lh + 2 * var(--pill-padding-block, 0.5rem))) / 2);
+    --pill-text-end: calc(var(--pill-padding-inline, 0.75rem) + var(--pill-radius) * (1 - pi / 4) / 2);
+    align-items: center;
+    border-radius: 9999px;
+    padding-block: var(--pill-padding-block, 0.5rem);
+    padding-inline-start: var(--pill-start, var(--pill-text-end));
+    padding-inline-end: var(--pill-text-end);
+}
+
+@utility st-pill-icon-start {
+    --pill-start: calc(var(--pill-radius) - var(--pill-icon, 1rem) / 2);
+}
+
+/* =Jay. Just the curve correction, for a pill with its own padding (a badge). Pass `--pill-height` if it isn't one line tall. */
+@utility st-pill-edge {
+    --pill-edge: calc(var(--pill-height, 1lh) / 2 * (1 - pi / 4) / 2);
+
+    & > :first-child {
+        margin-inline-start: var(--pill-edge);
+    }
+
+    & > :last-child {
+        margin-inline-end: var(--pill-edge);
+    }
+}
+
 /* UTILITIES / ANIMATIONS
 =================================================== */
 @keyframes pulse-on-appearance {
