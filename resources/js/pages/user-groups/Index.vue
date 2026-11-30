@@ -12,18 +12,19 @@ import {
 } from '@ui';
 import useArchitecturalBackground from '@/pages/layout/architectural-background.js';
 import Head from '@/pages/layout/Head.vue';
-import { Link, router } from '@inertiajs/vue3';
+import { Link } from '@inertiajs/vue3';
 import { ref } from 'vue';
 
 const props = defineProps({
-    groups: Array,
+    hasGroups: Boolean,
+    listingUrl: String,
     createUrl: String,
     editBlueprintUrl: String,
     canCreate: Boolean,
     canConfigureFields: Boolean,
 });
 
-if (props.groups.length === 0) useArchitecturalBackground();
+if (!props.hasGroups) useArchitecturalBackground();
 
 const columns = ref([
     { label: __('Title'), field: 'title' },
@@ -32,14 +33,14 @@ const columns = ref([
     { label: __('Roles'), field: 'roles' },
 ]);
 
-const reloadPage = () => router.reload();
+const listing = ref(null);
 </script>
 
 <template>
     <Head :title="__('User Groups')" />
 
     <div class="max-w-page mx-auto">
-        <template v-if="groups.length">
+        <template v-if="hasGroups">
             <Header :title="__('User Groups')" icon="groups">
                 <CommandPaletteItem
                     v-if="canConfigureFields"
@@ -66,15 +67,14 @@ const reloadPage = () => router.reload();
             </Header>
 
             <Listing
-                :items="groups"
+                ref="listing"
+                :url="listingUrl"
                 :columns="columns"
-                :allow-search="false"
                 :allow-customizing-columns="false"
-                @refreshing="reloadPage"
             >
                 <template #cell-title="{ row: group }">
                     <Link :href="group.show_url">{{ __(group.title) }}</Link>
-                    <resource-deleter :ref="`deleter_${group.id}`" :resource="group" reload />
+                    <resource-deleter :ref="`deleter_${group.id}`" :resource="group" @deleted="listing.refresh()" />
                 </template>
                 <template #cell-handle="{ value: handle }">
                     <span class="font-mono text-xs">{{ handle }}</span>
