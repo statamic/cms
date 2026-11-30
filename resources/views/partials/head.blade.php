@@ -5,6 +5,11 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width">
 <meta name="robots" content="noindex,nofollow">
+@php
+    $cmsName = __(Statamic::pro() ? config('statamic.cp.custom_cms_name', 'Statamic') : 'Statamic');
+    $pageTitle = trim($__env->yieldContent('title', $title ?? ''));
+@endphp
+<title data-inertia>{!! $pageTitle ? $pageTitle.' '.(Statamic::cpDirection() === 'ltr' ? '‹' : '›').' ' : '' !!}{{ $cmsName }}</title>
 <meta name="color-scheme" content="{{ $user?->preferredColorMode() ?? 'auto' }}">
 
 @if (Statamic::pro() && config('statamic.cp.custom_favicon_url'))
