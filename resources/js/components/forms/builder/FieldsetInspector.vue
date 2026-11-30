@@ -33,12 +33,13 @@ watch(() => fieldsetImport.value.section_behavior, dirty);
 <template>
     <div class="@container relative pt-6 pb-40 max-[1000px]:pb-12 px-2.5 pe-4.5">
         <div class="space-y-6 pt-8">
-            <div class="flex items-center gap-2.5">
-                <div class="size-4">
-                    <Icon name="link" class="size-4 text-gray-500 dark:text-gray-300" />
+            <div>
+                <div class="mb-1 flex min-w-0 items-center gap-1.5 text-[13px] text-gray-500 dark:text-gray-400">
+                    <Icon name="link" class="size-[13px] shrink-0" />
+                    <span class="truncate">{{ __('Linked Fieldset') }}</span>
                 </div>
-                <a :href="`#import-${fieldsetImport._id}`" class="inline-flex items-center gap-1.5 text-xl font-medium antialiased">
-                    {{ __('Linked Fieldset') }}
+                <a :href="`#import-${fieldsetImport._id}`" class="flex w-fit max-w-full items-center gap-1.5 text-xl font-medium antialiased">
+                    {{ selectedFieldset ? __(selectedFieldset.title) : __('Fieldset') }}
                     <div class="grid *:[grid-area:1/1]">
                         <Icon name="arrow-up" data-field-direction-up aria-hidden="true" />
                         <Icon name="arrow-down" data-field-direction-down aria-hidden="true" />

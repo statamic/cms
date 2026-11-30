@@ -234,6 +234,9 @@ const getFieldtypeCategoryHandle = (fieldtypeHandle: string) => findFieldtype(fi
 
 const getFieldtypeCategory = (fieldtypeHandle: string) => categories[getFieldtypeCategoryHandle(fieldtypeHandle)] ?? categories.other;
 
+const fieldtypeTitle = computed(() => findFieldtype(field.value.config.type)?.title ?? field.value.config.type);
+// Long Answer's icon (text-long) fills its whole box where the others leave space round them, so it's drawn smaller to look the same size
+const typeIconClasses = computed(() => (field.value.icon === 'text-long' ? 'size-[11px]' : 'size-[13px]'));
 const fieldIconClasses = (fieldtypeHandle: string) => `size-4 shrink-0 ${categoryColorClasses[getFieldtypeCategory(fieldtypeHandle)?.color]?.icon}`;
 const findSuggestableField = (handle: string) => suggestableConditionFields.value.find((f) => f.handle === handle);
 
@@ -331,11 +334,12 @@ onBeforeUnmount(() => {
 
             <TabContent :name="FieldInspectorTabs.Settings">
                 <div class="space-y-6 pt-8">
-                    <div data-field-settings class="flex items-center gap-2.5">
-                        <div class="size-4">
-                            <Icon :name="field.icon" class="size-4 text-gray-500 dark:text-gray-300" />
+                    <div data-field-settings>
+                        <div class="mb-1 flex min-w-0 items-center gap-1.5 text-[13px] text-gray-500 dark:text-gray-400">
+                            <Icon :name="field.icon" class="shrink-0" :class="typeIconClasses" />
+                            <span class="truncate">{{ __(fieldtypeTitle) }}</span>
                         </div>
-                        <a :href="`#field-${field._id}`" class="inline-flex min-w-0 items-center gap-1.5 text-xl font-medium antialiased">
+                        <a :href="`#field-${field._id}`" class="flex w-fit max-w-full items-center gap-1.5 text-xl font-medium antialiased">
                             <span class="truncate">{{ __(field.config.display) }}</span>
                             <div v-if="showFieldDirection" class="grid *:[grid-area:1/1]">
                                 <Icon name="arrow-up" data-field-direction-up aria-hidden="true" />
@@ -364,11 +368,12 @@ onBeforeUnmount(() => {
 
             <TabContent :name="FieldInspectorTabs.Logic">
                 <div class="space-y-6 pt-8">
-                    <div class="flex items-center gap-2.5">
-                        <div class="size-4">
-                            <Icon :name="field.icon" class="size-4 text-gray-500 dark:text-gray-300" />
+                    <div>
+                        <div class="mb-1 flex min-w-0 items-center gap-1.5 text-[13px] text-gray-500 dark:text-gray-400">
+                            <Icon :name="field.icon" class="shrink-0" :class="typeIconClasses" />
+                            <span class="truncate">{{ __(fieldtypeTitle) }}</span>
                         </div>
-                        <a :href="`#field-${field._id}`" class="inline-flex min-w-0 items-center gap-1.5 text-xl font-medium antialiased">
+                        <a :href="`#field-${field._id}`" class="flex w-fit max-w-full items-center gap-1.5 text-xl font-medium antialiased">
                             <span class="truncate">{{ __(field.config.display) }}</span>
                             <div v-if="showFieldDirection" class="grid *:[grid-area:1/1]">
                                 <Icon name="arrow-up" data-field-direction-up aria-hidden="true" />
@@ -414,11 +419,12 @@ onBeforeUnmount(() => {
 
             <TabContent :name="FieldInspectorTabs.Validation">
                 <div class="space-y-6 pt-8">
-                    <div data-field-settings class="flex items-center gap-2.5">
-                        <div class="size-4">
-                            <Icon :name="field.icon" class="size-4 text-gray-500 dark:text-gray-300" />
+                    <div data-field-settings>
+                        <div class="mb-1 flex min-w-0 items-center gap-1.5 text-[13px] text-gray-500 dark:text-gray-400">
+                            <Icon :name="field.icon" class="shrink-0" :class="typeIconClasses" />
+                            <span class="truncate">{{ __(fieldtypeTitle) }}</span>
                         </div>
-                        <a :href="`#field-${field._id}`" class="inline-flex min-w-0 items-center gap-1.5 text-xl font-medium antialiased">
+                        <a :href="`#field-${field._id}`" class="flex w-fit max-w-full items-center gap-1.5 text-xl font-medium antialiased">
                             <span class="truncate">{{ __(field.config.display) }}</span>
                             <div v-if="showFieldDirection" class="grid *:[grid-area:1/1]">
                                 <Icon name="arrow-up" data-field-direction-up aria-hidden="true" />
