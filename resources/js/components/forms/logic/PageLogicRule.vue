@@ -127,7 +127,7 @@ const toggleCollapsedState = () => props.collapsed ? emit('expanded') : emit('co
                         />
                         <span class="st-text-trim-optical-cap">{{ firstFieldConfig.display }}</span>
                     </Badge>
-                    <Subheading v-show="collapsed" class="overflow-hidden text-ellipsis whitespace-nowrap text-xs flex items-center gap-1">
+                    <Subheading v-show="collapsed" class="overflow-hidden text-ellipsis whitespace-nowrap text-xs flex items-center gap-1 py-px">
                         <template v-if="collapsedSummary">
                             <span>{{ collapsedSummary }}</span>
                         </template>
