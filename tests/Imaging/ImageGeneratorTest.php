@@ -235,6 +235,27 @@ class ImageGeneratorTest extends TestCase
         $this->assertContains($path, $this->generatedImagePaths());
     }
 
+    /**
+     * @see https://github.com/statamic/cms/issues/16123
+     */
+    #[Test]
+    public function it_generates_an_image_with_an_uppercase_format()
+    {
+        $imagePath = 'testimages/foo/hoff.jpg';
+
+        $image = UploadedFile::fake()->image('', 30, 60);
+        File::put(public_path($imagePath), file_get_contents($image->getPathname()));
+
+        ImageValidator::shouldReceive('isValidImage')->andReturnTrue();
+
+        $path = $this->makeGenerator()->generateByPath($imagePath, ['fm' => 'PNG']);
+
+        $md5 = $this->getGlideMd5($imagePath, ['fm' => 'png']);
+
+        $this->assertEquals("paths/testimages/foo/hoff.jpg/{$md5}/hoff.png", $path);
+        $this->assertContains($path, $this->generatedImagePaths());
+    }
+
     #[Test]
     public function it_generates_an_image_with_a_preset_using_the_jpeg_format()
     {

@@ -202,8 +202,12 @@ class GlideManager
             return [$legend[$param] ?? $param => $value];
         })->all();
 
-        if (isset($params['fm']) && strtolower($params['fm']) === 'jpeg') {
-            $params['fm'] = 'jpg';
+        if (isset($params['fm'])) {
+            $params['fm'] = strtolower($params['fm']);
+
+            if ($params['fm'] === 'jpeg') {
+                $params['fm'] = 'jpg';
+            }
         }
 
         return $params;
