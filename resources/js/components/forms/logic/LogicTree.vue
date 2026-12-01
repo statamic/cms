@@ -7,6 +7,7 @@ export enum TreeDensity {
 export enum SelectionType {
     Field = 'field',
     Page = 'page',
+    Action = 'action',
 }
 
 export type Selection = {
@@ -21,6 +22,7 @@ import LogicTreeFieldset from './LogicTreeFieldset.vue';
 import LayoutPanel from '@/pages/layout/LayoutPanel.vue';
 import FieldInspector from '@/components/forms/builder/FieldInspector.vue';
 import PageInspector from '@/components/forms/builder/PageInspector.vue';
+import ActionInspector from '@/components/forms/builder/ActionInspector.vue';
 import { Button, Icon } from '@ui';
 import { useSortable } from '@/composables/forms/use-drag-and-drop';
 import { computed, nextTick, onMounted, onUnmounted, ref, useTemplateRef, watch } from 'vue';
@@ -110,10 +112,14 @@ const hasPageRules = (page) => (page.rules ?? []).some((rule) => {
     return (rule.conditions ?? []).some((condition) => condition.field && condition.value !== null && condition.value !== '');
 });
 
-const hasPageIndicators = (page, pageIndex) => isConnectorDestination(pageIndex) || hasPageRules(page);
 const selectField = (field) => field.type === 'import' || emit('select', { type: SelectionType.Field, id: field._id });
 const selectPage = (page) => emit('select', { type: SelectionType.Page, id: page._id });
 const isFieldSelected = (field) => props.selected?.type === SelectionType.Field && props.selected.id === field._id;
+const selectAction = (page) => emit('select', { type: SelectionType.Action, id: page._id });
+const isActionSelected = (page) => props.selected?.type === SelectionType.Action && props.selected.id === page._id;
+const actionLabel = (page) => page.button_label?.length ? __(page.button_label) : __('Next Page');
+// Only pages with a page after them get buttons; the last page's Submit button has no logic.
+const hasActions = (pageIndex) => pageIndex < props.pages.length - 1;
 const isPageSelected = (page) => props.selected?.type === SelectionType.Page && props.selected.id === page._id;
 
 const selectedFieldEndConnectionPageIndex = computed(() => {
@@ -189,7 +195,14 @@ const onEscape = (event: KeyboardEvent) => {
     }
 
     if (props.selected) {
+        const { type, id } = props.selected;
         emit('select', null);
+
+        // Closing the page buttons' inspector puts focus back on the button that opened it.
+        if (type === SelectionType.Action) {
+            nextTick(() => tree.value?.querySelector<HTMLElement>(`[data-page-actions="${id}"]`)?.focus());
+        }
+
         return;
     }
 
@@ -230,7 +243,7 @@ onUnmounted(() => {
                         >
                             <div
                                 class="flex w-full min-w-0 flex-nowrap items-center justify-center gap-1.5"
-                                :class="{ '-ms-1.5': hasPageIndicators(page, pageIndex) }"
+                                :class="{ '-ms-1.5': isConnectorDestination(pageIndex) }"
                             >
                                 <Icon
                                     v-if="isConnectorDestination(pageIndex)"
@@ -238,17 +251,10 @@ onUnmounted(() => {
                                     class="logic-arrow size-3! shrink-0 -ms-2.5 relative -top-0.25 text-blue-400 dark:text-blue-500"
                                     aria-hidden="true"
                                 />
-                                <span v-if="hasPageRules(page)" v-tooltip="__('Logic attached')" class="inline-flex shrink-0">
-                                    <Icon
-                                        name="logic-tree"
-                                        class="size-3.5! text-gray-400 dark:text-gray-500"
-                                        aria-hidden="true"
-                                    />
-                                </span>
                                 <div
                                     class="mx-auto flex w-full shrink-0 justify-center items-center gap-2 rounded-xl border border-dashed border-gray-300 px-3.5 py-2 text-xs font-medium text-gray-850 bg-white dark:border-gray-700 dark:bg-gray-900 dark:text-gray-200"
                                     :class="{
-                                        'w-[85%]!': hasPageIndicators(page, pageIndex),
+                                        'w-[85%]!': isConnectorDestination(pageIndex),
                                         'ring-1 ring-blue-500 border-transparent': isPageSelected(page),
                                     }"
                                 >
@@ -301,6 +307,31 @@ onUnmounted(() => {
                                 </ul>
                             </div>
                         </div>
+
+                        <!-- The page buttons. They open the page's logic, as they do in the builder. -->
+                        <div v-if="hasActions(pageIndex)" class="flex justify-center px-2">
+                            <div class="relative">
+                                <!-- Sits outside the button so the button stays centred under the column.
+                                     The tooltip goes on a span, not the SVG: Chrome puts an SVG with a focus listener in the Tab order. -->
+                                <span
+                                    v-if="hasPageRules(page)"
+                                    v-tooltip="__('Logic attached')"
+                                    class="absolute end-full top-1/2 me-2 inline-flex -translate-y-1/2"
+                                >
+                                    <Icon name="logic-tree" class="size-3.5! text-gray-400 dark:text-gray-500" aria-hidden="true" />
+                                </span>
+                                <Button
+                                    size="sm"
+                                    variant="primary"
+                                    :data-page-actions="page._id"
+                                    class="border-0! dark:border-0! shadow-none!"
+                                    :class="{ 'outline-2! outline-offset-2! outline-blue-500!': isActionSelected(page) }"
+                                    style="--theme-color-primary: var(--theme-color-gray-950)"
+                                    :text="actionLabel(page)"
+                                    @click="selectAction(page)"
+                                />
+                            </div>
+                        </div>
                     </div>
                 </div>
             </div>
@@ -317,6 +348,7 @@ onUnmounted(() => {
 
     <LayoutPanel v-if="!isRightPanelCollapsed" side="right" :mobile-open="isInspectorOpen">
         <PageInspector v-if="selected?.type === SelectionType.Page" />
+        <ActionInspector v-else-if="selected?.type === SelectionType.Action" default-tab="logic" />
         <FieldInspector v-else-if="selected?.type === SelectionType.Field" />
     </LayoutPanel>
 

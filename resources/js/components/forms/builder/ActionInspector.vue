@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { Button, Field, Icon, Input, TabContent, TabList, Tabs, TabTrigger } from '@ui';
 import { computed, ref, watch } from 'vue';
+import type { PropType } from 'vue';
 import { usePage } from '@inertiajs/vue3';
 import PageRuleBuilder from './pages/PageRuleBuilder.vue';
 import { injectBuilderContext } from '@/pages/forms/Builder.vue';
@@ -15,7 +16,12 @@ enum ActionInspectorTabs {
     Logic = 'logic',
 }
 
-const activeTab = ref<ActionInspectorTabs>(ActionInspectorTabs.Settings);
+const props = defineProps({
+    /** The tab to open on. The logic tree opens straight on Logic. */
+    defaultTab: { type: String as PropType<ActionInspectorTabs>, default: ActionInspectorTabs.Settings },
+});
+
+const activeTab = ref<ActionInspectorTabs>(props.defaultTab);
 
 const pageIndex = computed(() => pages.value.findIndex((p) => p._id === page.value._id));
 const isFirstPage = computed(() => pageIndex.value === 0);
