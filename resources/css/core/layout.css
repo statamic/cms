@@ -7,10 +7,12 @@
     @apply overflow-y-auto fixed top-14 start-0 w-48;
     @apply [&_svg]:text-gray-500 dark:[&_svg]:text-gray-500/85;
     /* Only animate explicit toggles so the sidebar doesn't slide on page load or navigation. */
-    .nav-transitioning & {
-        /* Only certain properties because we don't want to inadvertently transition the color when we switch between light/dark mode */
-        transition: inset 0.3s ease-in-out, box-shadow 0.3s ease-in-out;
-        will-change: inset, box-shadow;
+    @media (prefers-reduced-motion: no-preference) {
+        .nav-transitioning & {
+            /* Only certain properties because we don't want to inadvertently transition the color when we switch between light/dark mode */
+            transition: inset 0.3s ease-in-out, box-shadow 0.3s ease-in-out;
+            will-change: inset, box-shadow;
+        }
     }
     /* On mobile, hide by default and overlay on top */
     z-index: var(--z-index-draggable);
@@ -126,9 +128,12 @@
 
 main {
     @apply ps-0 lg:ps-46;
-    &.nav-transitioning {
-        transition: padding 0.3s ease-in-out;
-        will-change: padding;
+    @media (prefers-reduced-motion: no-preference) {
+        &.nav-transitioning {
+            /* Only padding because we don't want to transition the color when we switch between light/dark mode */
+            transition: padding 0.3s ease-in-out;
+            will-change: padding;
+        }
     }
 }
 
