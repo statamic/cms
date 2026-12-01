@@ -182,6 +182,36 @@ class FormCreateAlpineTest extends FormTestCase
     }
 
     #[Test]
+    public function it_does_not_render_old_data_in_x_data_for_a_different_form()
+    {
+        $this->createForm(handle: 'newsletter');
+
+        $this
+            ->post('/!/forms/contact', [
+                'name' => 'Frodo Braggins',
+            ])
+            ->assertSessionHasErrors(['email', 'message'], null, 'form.contact');
+
+        $output = $this->tag('{{ form:newsletter js="alpine" }}{{ /form:newsletter }}');
+
+        $this->assertStringNotContainsString('Frodo Braggins', $output);
+        $this->assertStringContainsString('&quot;name&quot;:null', $output);
+    }
+
+    #[Test]
+    public function it_renders_old_data_in_x_data_flashed_without_form_errors()
+    {
+        // Simulates old input flashed by something other than a form submission,
+        // for example a failed login or a custom controller redirecting with input.
+        $this->withSession(['_old_input' => ['name' => 'Frodo Braggins']]);
+        request()->setLaravelSession(app('session.store'));
+
+        $output = $this->tag('{{ form:contact js="alpine" }}{{ /form:contact }}');
+
+        $this->assertStringContainsString('&quot;name&quot;:&quot;Frodo Braggins&quot;', $output);
+    }
+
+    #[Test]
     public function it_renders_scoped_x_data_on_form_tag()
     {
         $output = $this->tag('{{ form:contact js="alpine:my_form" }}{{ /form:contact }}');
@@ -568,8 +598,8 @@ EOT
             ],
         ];
 
-        $this->assertFieldRendersHtml(['<input id="[[form-handle]]-form-name-field" type="text" name="name" value="" x-model="name">'], $config, [], ['js' => 'alpine']);
-        $this->assertFieldRendersHtml(['<input id="[[form-handle]]-form-name-field" type="text" name="name" value="" x-model="my_form.name">'], $config, [], ['js' => 'alpine:my_form']);
+        $this->assertFieldRendersHtml(['<input id="[[form-handle]]-form-name-field" type="text" name="name" value="" x-model.fill="name">'], $config, [], ['js' => 'alpine']);
+        $this->assertFieldRendersHtml(['<input id="[[form-handle]]-form-name-field" type="text" name="name" value="" x-model.fill="my_form.name">'], $config, [], ['js' => 'alpine:my_form']);
     }
 
     #[Test]
@@ -582,8 +612,8 @@ EOT
             ],
         ];
 
-        $this->assertFieldRendersHtml(['<textarea id="[[form-handle]]-form-comment-field" name="comment" rows="5" x-model="comment"></textarea>'], $config, [], ['js' => 'alpine']);
-        $this->assertFieldRendersHtml(['<textarea id="[[form-handle]]-form-comment-field" name="comment" rows="5" x-model="my_form.comment"></textarea>'], $config, [], ['js' => 'alpine:my_form']);
+        $this->assertFieldRendersHtml(['<textarea id="[[form-handle]]-form-comment-field" name="comment" rows="5" x-model.fill="comment"></textarea>'], $config, [], ['js' => 'alpine']);
+        $this->assertFieldRendersHtml(['<textarea id="[[form-handle]]-form-comment-field" name="comment" rows="5" x-model.fill="my_form.comment"></textarea>'], $config, [], ['js' => 'alpine:my_form']);
     }
 
     #[Test]
@@ -601,13 +631,13 @@ EOT
             ],
         ];
 
-        $this->assertFieldRendersHtml(['<input id="[[form-handle]]-form-fav-animals-field-cat-option" type="checkbox" name="fav_animals[]" value="cat" x-model="fav_animals">'], $config, [], ['js' => 'alpine']);
-        $this->assertFieldRendersHtml(['<input id="[[form-handle]]-form-fav-animals-field-rat-option" type="checkbox" name="fav_animals[]" value="rat" x-model="fav_animals">'], $config, [], ['js' => 'alpine']);
-        $this->assertFieldRendersHtml(['<input id="[[form-handle]]-form-fav-animals-field-armadillo-option" type="checkbox" name="fav_animals[]" value="armadillo" x-model="fav_animals">'], $config, [], ['js' => 'alpine']);
+        $this->assertFieldRendersHtml(['<input id="[[form-handle]]-form-fav-animals-field-cat-option" type="checkbox" name="fav_animals[]" value="cat" x-model.fill="fav_animals">'], $config, [], ['js' => 'alpine']);
+        $this->assertFieldRendersHtml(['<input id="[[form-handle]]-form-fav-animals-field-rat-option" type="checkbox" name="fav_animals[]" value="rat" x-model.fill="fav_animals">'], $config, [], ['js' => 'alpine']);
+        $this->assertFieldRendersHtml(['<input id="[[form-handle]]-form-fav-animals-field-armadillo-option" type="checkbox" name="fav_animals[]" value="armadillo" x-model.fill="fav_animals">'], $config, [], ['js' => 'alpine']);
 
-        $this->assertFieldRendersHtml(['<input id="[[form-handle]]-form-fav-animals-field-cat-option" type="checkbox" name="fav_animals[]" value="cat" x-model="my_form.fav_animals">'], $config, [], ['js' => 'alpine:my_form']);
-        $this->assertFieldRendersHtml(['<input id="[[form-handle]]-form-fav-animals-field-rat-option" type="checkbox" name="fav_animals[]" value="rat" x-model="my_form.fav_animals">'], $config, [], ['js' => 'alpine:my_form']);
-        $this->assertFieldRendersHtml(['<input id="[[form-handle]]-form-fav-animals-field-armadillo-option" type="checkbox" name="fav_animals[]" value="armadillo" x-model="my_form.fav_animals">'], $config, [], ['js' => 'alpine:my_form']);
+        $this->assertFieldRendersHtml(['<input id="[[form-handle]]-form-fav-animals-field-cat-option" type="checkbox" name="fav_animals[]" value="cat" x-model.fill="my_form.fav_animals">'], $config, [], ['js' => 'alpine:my_form']);
+        $this->assertFieldRendersHtml(['<input id="[[form-handle]]-form-fav-animals-field-rat-option" type="checkbox" name="fav_animals[]" value="rat" x-model.fill="my_form.fav_animals">'], $config, [], ['js' => 'alpine:my_form']);
+        $this->assertFieldRendersHtml(['<input id="[[form-handle]]-form-fav-animals-field-armadillo-option" type="checkbox" name="fav_animals[]" value="armadillo" x-model.fill="my_form.fav_animals">'], $config, [], ['js' => 'alpine:my_form']);
     }
 
     #[Test]
@@ -625,13 +655,13 @@ EOT
             ],
         ];
 
-        $this->assertFieldRendersHtml(['<input id="[[form-handle]]-form-fav-animal-field-cat-option" type="radio" name="fav_animal" value="cat" x-model="fav_animal">'], $config, [], ['js' => 'alpine']);
-        $this->assertFieldRendersHtml(['<input id="[[form-handle]]-form-fav-animal-field-rat-option" type="radio" name="fav_animal" value="rat" x-model="fav_animal">'], $config, [], ['js' => 'alpine']);
-        $this->assertFieldRendersHtml(['<input id="[[form-handle]]-form-fav-animal-field-armadillo-option" type="radio" name="fav_animal" value="armadillo" x-model="fav_animal">'], $config, [], ['js' => 'alpine']);
+        $this->assertFieldRendersHtml(['<input id="[[form-handle]]-form-fav-animal-field-cat-option" type="radio" name="fav_animal" value="cat" x-model.fill="fav_animal">'], $config, [], ['js' => 'alpine']);
+        $this->assertFieldRendersHtml(['<input id="[[form-handle]]-form-fav-animal-field-rat-option" type="radio" name="fav_animal" value="rat" x-model.fill="fav_animal">'], $config, [], ['js' => 'alpine']);
+        $this->assertFieldRendersHtml(['<input id="[[form-handle]]-form-fav-animal-field-armadillo-option" type="radio" name="fav_animal" value="armadillo" x-model.fill="fav_animal">'], $config, [], ['js' => 'alpine']);
 
-        $this->assertFieldRendersHtml(['<input id="[[form-handle]]-form-fav-animal-field-cat-option" type="radio" name="fav_animal" value="cat" x-model="my_form.fav_animal">'], $config, [], ['js' => 'alpine:my_form']);
-        $this->assertFieldRendersHtml(['<input id="[[form-handle]]-form-fav-animal-field-rat-option" type="radio" name="fav_animal" value="rat" x-model="my_form.fav_animal">'], $config, [], ['js' => 'alpine:my_form']);
-        $this->assertFieldRendersHtml(['<input id="[[form-handle]]-form-fav-animal-field-armadillo-option" type="radio" name="fav_animal" value="armadillo" x-model="my_form.fav_animal">'], $config, [], ['js' => 'alpine:my_form']);
+        $this->assertFieldRendersHtml(['<input id="[[form-handle]]-form-fav-animal-field-cat-option" type="radio" name="fav_animal" value="cat" x-model.fill="my_form.fav_animal">'], $config, [], ['js' => 'alpine:my_form']);
+        $this->assertFieldRendersHtml(['<input id="[[form-handle]]-form-fav-animal-field-rat-option" type="radio" name="fav_animal" value="rat" x-model.fill="my_form.fav_animal">'], $config, [], ['js' => 'alpine:my_form']);
+        $this->assertFieldRendersHtml(['<input id="[[form-handle]]-form-fav-animal-field-armadillo-option" type="radio" name="fav_animal" value="armadillo" x-model.fill="my_form.fav_animal">'], $config, [], ['js' => 'alpine:my_form']);
     }
 
     #[Test]
@@ -650,7 +680,7 @@ EOT
         ];
 
         $expected = [
-            '<select id="[[form-handle]]-form-favourite-animal-field" name="favourite_animal" x-model="favourite_animal">',
+            '<select id="[[form-handle]]-form-favourite-animal-field" name="favourite_animal" x-model.fill="favourite_animal">',
             '<option value>Please select...</option>',
             '<option value="cat">Cat</option>',
             '<option value="armadillo">Armadillo</option>',
@@ -661,7 +691,7 @@ EOT
         $this->assertFieldRendersHtml($expected, $config, [], ['js' => 'alpine']);
 
         $expectedScoped = [
-            '<select id="[[form-handle]]-form-favourite-animal-field" name="favourite_animal" x-model="my_form.favourite_animal">',
+            '<select id="[[form-handle]]-form-favourite-animal-field" name="favourite_animal" x-model.fill="my_form.favourite_animal">',
             '<option value>Please select...</option>',
             '<option value="cat">Cat</option>',
             '<option value="armadillo">Armadillo</option>',
@@ -673,19 +703,19 @@ EOT
     }
 
     #[Test]
-    public function it_dynamically_renders_asset_field_x_model()
+    public function it_dynamically_renders_upload_field_x_model()
     {
         $config = [
             'handle' => 'cat_selfie',
             'field' => [
-                'type' => 'assets',
+                'type' => 'upload',
                 'display' => 'Cat Selfie',
                 'max_files' => 1,
             ],
         ];
 
-        $this->assertFieldRendersHtml('<input id="[[form-handle]]-form-cat-selfie-field" type="file" name="cat_selfie" x-model="cat_selfie">', $config, [], ['js' => 'alpine']);
-        $this->assertFieldRendersHtml('<input id="[[form-handle]]-form-cat-selfie-field" type="file" name="cat_selfie" x-model="my_form.cat_selfie">', $config, [], ['js' => 'alpine:my_form']);
+        $this->assertFieldRendersHtml('<input id="[[form-handle]]-form-cat-selfie-field" type="file" name="cat_selfie" x-model.fill="cat_selfie">', $config, [], ['js' => 'alpine']);
+        $this->assertFieldRendersHtml('<input id="[[form-handle]]-form-cat-selfie-field" type="file" name="cat_selfie" x-model.fill="my_form.cat_selfie">', $config, [], ['js' => 'alpine:my_form']);
     }
 
     #[Test]
@@ -704,8 +734,8 @@ EOT
 
         $expected = [
             '<div>',
-            '<input id="[[form-handle]]-form-address-street-field" type="text" name="address[street]" value="" x-model="address.street">',
-            '<input id="[[form-handle]]-form-address-country-field" type="text" name="address[country]" value="" x-model="address.country">',
+            '<input id="[[form-handle]]-form-address-street-field" type="text" name="address[street]" value="" x-model.fill="address.street">',
+            '<input id="[[form-handle]]-form-address-country-field" type="text" name="address[country]" value="" x-model.fill="address.country">',
             '</div>',
         ];
 
@@ -713,8 +743,8 @@ EOT
 
         $expectedScoped = [
             '<div>',
-            '<input id="[[form-handle]]-form-address-street-field" type="text" name="address[street]" value="" x-model="my_form.address.street">',
-            '<input id="[[form-handle]]-form-address-country-field" type="text" name="address[country]" value="" x-model="my_form.address.country">',
+            '<input id="[[form-handle]]-form-address-street-field" type="text" name="address[street]" value="" x-model.fill="my_form.address.street">',
+            '<input id="[[form-handle]]-form-address-country-field" type="text" name="address[country]" value="" x-model.fill="my_form.address.country">',
             '</div>',
         ];
 
@@ -751,9 +781,9 @@ EOT
 
         $expected = [
             '<div>',
-            '<input id="[[form-handle]]-form-group-one-nested-field-field" type="text" name="group_one[nested_field]" value="" x-model="group_one.nested_field">',
+            '<input id="[[form-handle]]-form-group-one-nested-field-field" type="text" name="group_one[nested_field]" value="" x-model.fill="group_one.nested_field">',
             '<div>',
-            '<input id="[[form-handle]]-form-group-one-group-two-deeply-nested-field-field" type="text" name="group_one[group_two][deeply_nested_field]" value="" x-model="group_one.group_two.deeply_nested_field">',
+            '<input id="[[form-handle]]-form-group-one-group-two-deeply-nested-field-field" type="text" name="group_one[group_two][deeply_nested_field]" value="" x-model.fill="group_one.group_two.deeply_nested_field">',
             '</div>',
             '</div>',
         ];
@@ -762,9 +792,9 @@ EOT
 
         $expectedScoped = [
             '<div>',
-            '<input id="[[form-handle]]-form-group-one-nested-field-field" type="text" name="group_one[nested_field]" value="" x-model="my_form.group_one.nested_field">',
+            '<input id="[[form-handle]]-form-group-one-nested-field-field" type="text" name="group_one[nested_field]" value="" x-model.fill="my_form.group_one.nested_field">',
             '<div>',
-            '<input id="[[form-handle]]-form-group-one-group-two-deeply-nested-field-field" type="text" name="group_one[group_two][deeply_nested_field]" value="" x-model="my_form.group_one.group_two.deeply_nested_field">',
+            '<input id="[[form-handle]]-form-group-one-group-two-deeply-nested-field-field" type="text" name="group_one[group_two][deeply_nested_field]" value="" x-model.fill="my_form.group_one.group_two.deeply_nested_field">',
             '</div>',
             '</div>',
         ];
@@ -782,8 +812,8 @@ EOT
             ],
         ];
 
-        $this->assertFieldRendersHtml('<input id="[[form-handle]]-form-custom-field" type="text" name="custom" value="" x-model="custom">', $config, [], ['js' => 'alpine']);
-        $this->assertFieldRendersHtml('<input id="[[form-handle]]-form-custom-field" type="text" name="custom" value="" x-model="my_form.custom">', $config, [], ['js' => 'alpine:my_form']);
+        $this->assertFieldRendersHtml('<input id="[[form-handle]]-form-custom-field" type="text" name="custom" value="" x-model.fill="custom">', $config, [], ['js' => 'alpine']);
+        $this->assertFieldRendersHtml('<input id="[[form-handle]]-form-custom-field" type="text" name="custom" value="" x-model.fill="my_form.custom">', $config, [], ['js' => 'alpine:my_form']);
     }
 
     #[Test]
@@ -930,7 +960,7 @@ EOT
             ],
         ];
 
-        $this->assertFieldRendersHtml(['<input id="[[form-handle]]-form-name-field" type="text" name="name" value="" x-model="form.name" @change="form.validate(\'name\')">'], $config, [], ['js' => 'alpine_precognition']);
+        $this->assertFieldRendersHtml(['<input id="[[form-handle]]-form-name-field" type="text" name="name" value="" x-model.fill="form.name" @change="form.validate(\'name\')">'], $config, [], ['js' => 'alpine_precognition']);
     }
 
     #[Test]
@@ -948,7 +978,7 @@ EOT
     #[Test]
     public function it_wont_submit_form_when_precognition_validate_only_header_is_spoofed()
     {
-        $this->assertEmpty(Form::find('contact')->submissions());
+        $this->assertEmpty(Form::find('contact')->querySubmissions()->get());
 
         $this
             ->withHeaders(['Precognition-Validate-Only' => 'foo'])
@@ -956,7 +986,7 @@ EOT
             ->assertSessionHasErrors(['email'], null, 'form.contact')
             ->assertLocation('/');
 
-        $this->assertEmpty(Form::find('contact')->submissions());
+        $this->assertEmpty(Form::find('contact')->querySubmissions()->get());
     }
 
     private function jsonEncode($data)

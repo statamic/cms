@@ -113,8 +113,8 @@
                 />
 
                 <ui-toggle-group v-model="mode" size="sm">
-                    <ui-toggle-item icon="layout-list" value="list" aria-label="List view" />
-                    <ui-toggle-item icon="layout-grid" value="grid" aria-label="Grid view" />
+                    <ui-toggle-item icon="layout-list" value="list" :aria-label="__('List view')" />
+                    <ui-toggle-item icon="layout-grid" value="grid" :aria-label="__('Grid view')" />
                 </ui-toggle-group>
             </div>
 
@@ -190,7 +190,7 @@
 </template>
 
 <style>
-body:has(:is(.bard-fullscreen, .replicator-fullscreen)) [data-reka-popper-content-wrapper] {
+body:has(:is(.bard-fullscreen, .replicator-fullscreen)) [data-reka-popper-content-wrapper]:not(:has([data-ui-exclude-z-manipulation])) {
     z-index: var(--z-index-portal) !important;
 }
 </style>

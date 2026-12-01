@@ -350,18 +350,21 @@ final class Addon
 
     public function hasSettingsBlueprint(): bool
     {
-        return $this->settingsBlueprint() !== null;
+        return app()->bound($this->settingsBlueprintBinding());
     }
 
     public function settingsBlueprint()
     {
-        $binding = "statamic.addons.{$this->slug()}.settings_blueprint";
-
-        if (! app()->bound($binding)) {
+        if (! $this->hasSettingsBlueprint()) {
             return null;
         }
 
-        return Blueprint::make("addons.{$this->slug()}")->setContents(app($binding));
+        return Blueprint::make("addons.{$this->slug()}")->setContents(app($this->settingsBlueprintBinding()));
+    }
+
+    private function settingsBlueprintBinding(): string
+    {
+        return "statamic.addons.{$this->slug()}.settings_blueprint";
     }
 
     public function setting($key, $default = null): mixed
@@ -485,13 +488,19 @@ final class Addon
 
     public function edition()
     {
-        $configured = config('statamic.editions.addons.'.$this->package());
+        $configured = $this->configuredEdition();
 
-        if ($configured && ! $this->editions()->contains($configured)) {
-            throw new \Exception("Invalid edition [$configured] for addon ".$this->package());
-        }
+        return $this->editions()->contains($configured) ? $configured : $this->editions()->first();
+    }
 
-        return $configured ?? $this->editions()->first();
+    public function configuredEdition()
+    {
+        return config('statamic.editions.addons.'.$this->package());
+    }
+
+    public function hasUnknownEdition()
+    {
+        return $this->configuredEdition() && ! $this->editions()->contains($this->configuredEdition());
     }
 
     public function editions($editions = null)
