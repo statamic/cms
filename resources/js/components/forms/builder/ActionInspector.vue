@@ -4,6 +4,7 @@ import { computed, ref, watch } from 'vue';
 import { usePage } from '@inertiajs/vue3';
 import PageRuleBuilder from './pages/PageRuleBuilder.vue';
 import { injectBuilderContext } from '@/pages/forms/Builder.vue';
+import { watchEdits } from '@/composables/forms/watch-edits';
 import { __ } from '@/bootstrap/globals';
 import { expandImportedFields } from '@/composables/forms/suggestable-fields';
 
@@ -69,10 +70,10 @@ watch(page, () => {
     }
 });
 
-watch(() => page.value.button_label, dirty);
-watch(() => page.value.show_previous_button, dirty);
-watch(() => page.value.previous_page_label, dirty);
-watch(() => page.value.rules, dirty, { deep: true });
+watchEdits(page, () => page.value.button_label, dirty);
+watchEdits(page, () => page.value.show_previous_button, dirty);
+watchEdits(page, () => page.value.previous_page_label, dirty);
+watchEdits(page, () => page.value.rules, dirty, { deep: true });
 
 const addPreviousButton = () => {
     page.value.show_previous_button = true;
