@@ -28,7 +28,7 @@ class BlueprintRepository
         $namespaces = [
             ...Facades\Collection::all()->map(fn ($collection) => "collections/{$collection->handle()}")->all(),
             ...Facades\Taxonomy::all()->map(fn ($taxonomy) => "taxonomies/{$taxonomy->handle()}")->all(),
-            'navigation', 'assets', 'globals', 'forms',
+            'navigation', 'assets', 'globals',
             ...$this->getAdditionalNamespaces()->keys()->all(),
         ];
 
@@ -337,6 +337,9 @@ class BlueprintRepository
 
     protected function makeBlueprintFromFile($path, $namespace = null)
     {
+        // Clear any parent that may have been set on the blueprint during a previous
+        // find() call. The blink cache returns the same instance, so without this,
+        // iterating blueprints via all() could produce instances with stale parents.
         return Blink::store(self::BLINK_FROM_FILE)->once($path, function () use ($path, $namespace) {
             if (! $namespace || ! isset($this->additionalNamespaces[$namespace])) {
                 [$namespace, $handle] = $this->getNamespaceAndHandleFromPath($path);
@@ -352,9 +355,6 @@ class BlueprintRepository
                 ->setInitialPath($path)
                 ->setNamespace($namespace ?? null)
                 ->setContents($contents);
-        // Clear any parent that may have been set on the blueprint during a previous
-        // find() call. The blink cache returns the same instance, so without this,
-        // iterating blueprints via all() could produce instances with stale parents.
         })->setParent(null);
     }
 

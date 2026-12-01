@@ -49,9 +49,6 @@ class BlueprintRepositoryTest extends TestCase
         Facades\GlobalSet::make('test')->save();
         $this->repo->make('test')->setNamespace('globals')->save();
 
-        $form = tap(Facades\Form::make('test'))->save();
-        $form->blueprint()->save();
-
         $all = $this->repo->all();
 
         $this->assertEveryItemIsInstanceOf(Blueprint::class, $all);
@@ -61,7 +58,6 @@ class BlueprintRepositoryTest extends TestCase
             'navigation.test',
             'assets.test',
             'globals.test',
-            'forms.test',
         ], $all->map->fullyQualifiedHandle()->all());
     }
 
