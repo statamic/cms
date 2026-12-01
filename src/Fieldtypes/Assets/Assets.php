@@ -34,7 +34,7 @@ class Assets extends Fieldtype
     use UpdatesReferences;
     protected $categories = ['media', 'relationship'];
     protected $keywords = ['file', 'files', 'image', 'images', 'video', 'videos', 'audio', 'upload'];
-    protected $selectableInForms = true;
+    protected $selectableInForms = false;
 
     protected function configFieldItems(): array
     {
@@ -493,6 +493,10 @@ class Assets extends Fieldtype
         return collect(parent::fieldRules())
             ->when($this->isAwaitingDynamicFolder(), fn ($rules) => $rules->reject(fn ($rule) => $rule === 'required'))
             ->map(function ($rule) use ($classes) {
+                if (! is_string($rule)) {
+                    return $rule;
+                }
+
                 $name = Str::before($rule, ':');
 
                 if ($class = Arr::get($classes, $name)) {
