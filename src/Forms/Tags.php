@@ -381,7 +381,7 @@ class Tags extends BaseTags
                     'id' => $tab->handle(),
                     'display' => $tab->display(),
                     'instructions' => $tab->instructions(),
-                    'button_label' => $contents['button_label'] ?? ($isLastPage ? __('Submit') : __('Next')),
+                    'button_label' => $contents['button_label'] ?? ($isLastPage ? __('Submit') : __('Next Page')),
                     'sections' => $this->getSectionsForTab($tab, $sessionHandle, $jsDriver)->all(),
                 ];
 
