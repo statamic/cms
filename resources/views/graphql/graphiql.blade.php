@@ -93,7 +93,7 @@
     </head>
     <body>
         <div id="graphiql">
-            <div class="loading">Loading…</div>
+            <div class="loading">{{ __('Loading...') }}</div>
         </div>
     </body>
 </html>
