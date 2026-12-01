@@ -174,23 +174,32 @@ request();
                 type="text"
             />
 
-            <div class="st-custom-scrollbar max-h-[40vh] overflow-auto">
+            <!-- Room round the edge tiles so their focus rings aren't clipped by the scroll area -->
+            <div class="st-custom-scrollbar -m-1 max-h-[40vh] overflow-auto p-1">
                 <div class="grid grid-cols-6 gap-1 sm:grid-cols-8 md:grid-cols-10 lg:grid-cols-12">
                     <button
                         v-for="option in filteredOptions"
                         :key="option.none ? '__none__' : option.value"
                         type="button"
-                        class="flex size-9 items-center justify-center rounded-lg"
-                        :aria-label="__(option.label)"
+                        class="flex size-9 items-center justify-center"
+                        :aria-label="option.none ? __('Remove icon') : __(option.label)"
                         :aria-pressed="option.value === value"
                         :class="{
                             'bg-gray-100 dark:bg-gray-900': option.value === value,
                             'hover:bg-gray-100 dark:hover:bg-gray-900': option.value !== value,
+                            'rounded-lg': !option.none,
+                            'rounded-full': option.none,
                         }"
-                        :title="__(option.label)"
+                        :title="option.none ? undefined : __(option.label)"
+                        v-tooltip="option.none ? __('Remove icon') : null"
                         @click="selectIcon(option.value)"
                     >
-                        <Icon v-if="option.none" name="x" class="size-3.5 opacity-40" />
+                        <span
+                            v-if="option.none"
+                            class="flex size-8 items-center justify-center rounded-full border border-dashed border-gray-400 bg-gray-100 text-gray-800 dark:border-gray-500 dark:bg-gray-900 dark:text-gray-200"
+                        >
+                            <Icon name="x" class="size-4" />
+                        </span>
                         <Icon v-else-if="!option.html" :name="option.label" class="size-5" />
                         <div v-else v-html="option.html" class="[&>svg]:size-5" />
                     </button>
