@@ -26,7 +26,7 @@ const html = computed(() => markdown(__(props.config.content), { openLinksInNewT
         :variant="variant"
         :icon="config.icon"
         :live="false"
-        class="py-5! [&>svg]:my-[calc((1cap_-_1.25rem)/2)]"
+        class="py-5! supports-[text-box:cap_alphabetic]:[&>svg]:my-[calc((1cap_-_1.25rem)/2)]"
     >
         <div
             class="st-text-trim-cap [&_a]:font-medium [&_a]:underline [&_ol]:list-decimal [&_ol]:ps-5 [&_ul]:list-disc [&_ul]:ps-5"
