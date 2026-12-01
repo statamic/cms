@@ -34,11 +34,18 @@ class Dictionary extends FormFieldtype
                 'type' => 'text',
                 'default' => '',
             ],
+            'multiple' => [
+                'display' => __('Multiple'),
+                'instructions' => __('statamic::fieldtypes.select.config.multiple'),
+                'type' => 'toggle',
+                'default' => true,
+            ],
             'max_items' => [
                 'display' => __('Max Selections'),
                 'instructions' => __('statamic::messages.max_items_instructions'),
                 'min' => 1,
                 'type' => 'integer',
+                'if' => ['multiple' => true],
             ],
         ];
     }
@@ -47,13 +54,19 @@ class Dictionary extends FormFieldtype
     {
         return [
             'type' => 'dictionary',
-            ...Arr::except($this->config(), ['type']),
+            ...Arr::except($this->config(), ['type', 'multiple', 'max_items']),
+            'max_items' => $this->multiple() ? $this->config('max_items') : 1,
         ];
     }
 
     public function valueType(): ?FormValueType
     {
-        return (int) $this->config('max_items') === 1 ? FormValueType::Choice : FormValueType::Choices;
+        return $this->multiple() ? FormValueType::Choices : FormValueType::Choice;
+    }
+
+    private function multiple(): bool
+    {
+        return $this->config('multiple') && (int) $this->config('max_items') !== 1;
     }
 
     public function defaultChart(): ?string
