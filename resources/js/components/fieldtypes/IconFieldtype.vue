@@ -177,7 +177,7 @@ request();
 
             <!-- Room round the edge tiles so their focus rings aren't clipped by the scroll area -->
             <div class="st-custom-scrollbar -m-1 max-h-[40vh] overflow-auto p-1">
-                <!-- As many tiles per row as fit, so the gaps stay small at any modal width -->
+                <!-- As many tiles per row as fit, so the gaps stay within a few pixels at any modal width -->
                 <div class="grid grid-cols-[repeat(auto-fill,minmax(2.25rem,1fr))] gap-1">
                     <button
                         v-for="option in filteredOptions"
