@@ -165,7 +165,7 @@ request();
             v-model:open="isOpen"
             :blur="false"
             :title="__('Select Icon')"
-            class="xl:max-w-3xl 2xl:max-w-page"
+            class="xl:max-w-3xl"
         >
             <Input
                 v-model="search"
@@ -177,12 +177,13 @@ request();
 
             <!-- Room round the edge tiles so their focus rings aren't clipped by the scroll area -->
             <div class="st-custom-scrollbar -m-1 max-h-[40vh] overflow-auto p-1">
-                <div class="grid grid-cols-6 gap-1 sm:grid-cols-8 md:grid-cols-10 lg:grid-cols-12">
+                <!-- As many tiles per row as fit, so the gaps stay within a few pixels at any modal width -->
+                <div class="grid grid-cols-[repeat(auto-fill,minmax(2.25rem,1fr))] gap-1">
                     <button
                         v-for="option in filteredOptions"
                         :key="option.none ? '__none__' : option.value"
                         type="button"
-                        class="flex size-9 items-center justify-center"
+                        class="flex size-9 items-center justify-center justify-self-center"
                         :aria-label="__(option.label)"
                         :aria-pressed="option.value === value"
                         :class="
