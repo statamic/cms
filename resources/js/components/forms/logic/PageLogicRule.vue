@@ -35,16 +35,19 @@ const getIconClass = (category) => {
     return categoryColorClasses[color]?.icon || 'text-gray-600 dark:text-gray-400';
 };
 
-const firstFieldConfig = computed(() => {
-    const firstCondition = props.rule.conditions?.[0];
-    if (!firstCondition?.field) return null;
-    const field = getFieldConfig(firstCondition.field);
+const fieldBadge = (handle) => {
+    const field = getFieldConfig(handle);
     return {
-        handle: firstCondition.field,
-        display: __(field?.config?.display) || firstCondition.field,
+        handle,
+        display: __(field?.config?.display) || handle,
         icon: field?.icon || 'generic-field',
         iconClass: getIconClass(field?.category),
     };
+};
+
+const firstFieldConfig = computed(() => {
+    const handle = props.rule.conditions?.[0]?.field;
+    return handle ? fieldBadge(handle) : null;
 });
 
 const previewParts = computed(() => {
@@ -66,7 +69,7 @@ const previewParts = computed(() => {
             }
         } else {
             parts.push({ type: 'join', text: condition.join === 'or' ? __('or') : __('and') });
-            parts.push({ type: 'field-plain', text: getFieldDisplay(condition.field) });
+            parts.push({ type: 'field', text: getFieldDisplay(condition.field), field: fieldBadge(condition.field) });
             parts.push({ type: 'operator', text: operatorLabel(condition.operator) });
 
             if (condition.value !== null && condition.value !== undefined && condition.value !== '') {
@@ -146,7 +149,16 @@ const toggleCollapsedState = () => props.collapsed ? emit('expanded') : emit('co
                                 >
                                     {{ part.text }}
                                 </Badge>
-                                <span v-else-if="part.type === 'field-plain'" class="text-gray-700 dark:text-gray-300">{{ part.text }}</span>
+                                <Badge v-else-if="part.type === 'field'" pill color="white" class="ps-1.5 py-1 text-gray-950 gap-1">
+                                    <FieldNumber :field-key="part.field.handle" class="me-0.5" />
+                                    <Icon
+                                        :name="part.field.icon"
+                                        class="size-3.5 me-1 rounded-sm opacity-100!"
+                                        :class="part.field.iconClass"
+                                        aria-hidden="true"
+                                    />
+                                    <span class="st-text-trim-cap">{{ part.text }}</span>
+                                </Badge>
                                 <Badge
                                     v-else-if="part.type === 'destination'"
                                     pill
