@@ -1,6 +1,13 @@
 <template>
     <div :class="{ 'w-full min-w-0': isCompact }">
-        <component :is="wrapperComponent" v-bind="wrapperBinds">
+        <div
+            v-if="showReadOnlyEmpty"
+            class="rounded-lg border border-dashed border-gray-300 bg-gray-50 px-3 py-3 text-center text-sm text-gray-400 dark:border-gray-600 dark:bg-gray-900 dark:text-gray-400"
+            data-array-readonly-empty
+        >
+            {{ __('None') }}
+        </div>
+        <component v-else :is="wrapperComponent" v-bind="wrapperBinds">
             <template v-if="isCompact" #trigger>
                 <ui-button
                     class="w-full min-w-0 shrink justify-between"
@@ -72,7 +79,8 @@
                         <tr>
                             <th class="grid-drag-handle-header" v-if="!isReadOnly"></th>
                             <th class="w-1/4">{{ keyHeader }}</th>
-                            <th class="">{{ valueHeader }}</th>
+                            <th :class="{ 'border-e-0!': canToggleVisibility }">{{ valueHeader }}</th>
+                            <th class="visibility-controls" v-if="canToggleVisibility"></th>
                             <th class="row-controls" v-if="!isReadOnly"></th>
                         </tr>
                     </thead>
@@ -101,6 +109,17 @@
                                         :input-attrs="{ dir: contentDirection }"
                                     />
                                 </td>
+                                <td v-if="canToggleVisibility" class="visibility-controls">
+                                    <ui-button
+                                        :icon="element.hidden ? 'eye-closed' : 'eye'"
+                                        variant="subtle"
+                                        size="xs"
+                                        round
+                                        @click="toggleHidden(index)"
+                                        :aria-label="element.hidden ? __('Show Option') : __('Hide Option')"
+                                        v-tooltip="element.hidden ? __('Show Option') : __('Hide Option')"
+                                    />
+                                </td>
                                 <td class="row-controls" v-if="!isReadOnly">
                                     <ui-button icon="x" variant="subtle" size="xs" round delete-action @click="deleteOrConfirm(index)" :aria-label="__('Delete Row')" v-tooltip="__('Delete Row')" />
                                 </td>
@@ -116,7 +135,7 @@
                 >
                     <ui-button @click="addValue()" :disabled="atMax" v-if="!isReadOnly && !isSingle && !isKeyed" :text="addButton" size="sm" :class="compactFooterButtonClass" />
                     <ui-button v-if="isCompact" class="ms-auto" :class="compactFooterButtonClass" size="sm" @click="setCompactOpen(false)">
-                        <span class="st-text-trim-cap">{{ __('Close') }}</span>
+                        <span class="st-text-trim-optical-cap">{{ __('Close') }}</span>
                         <span class="ms-1.5 inline-flex h-4 min-w-4 items-center justify-center rounded bg-gray-200/50 px-1 font-semibold uppercase text-[0.625rem] text-gray-600 dark:bg-gray-900 dark:text-gray-400/85">
                             Esc
                         </span>
@@ -163,7 +182,7 @@ export default {
         const selectedKey = keys.length > 0 ? keys[0] : null;
 
         return {
-            data: this.objectToSortable(this.value || []),
+            data: this.valueToData(this.value || []),
             selectedKey,
             deleting: false,
             compactOpen: false,
@@ -174,13 +193,13 @@ export default {
         data: {
             deep: true,
             handler(data) {
-                this.updateDebounced(this.sortableToObject(data));
+                this.update(this.dataToValue(data));
             },
         },
 
         value(value) {
-            if (JSON.stringify(value) == JSON.stringify(this.sortableToObject(this.data))) return;
-            this.data = this.objectToSortable(value);
+            if (JSON.stringify(value) == JSON.stringify(this.dataToValue(this.data))) return;
+            this.data = this.valueToData(value);
         },
     },
 
@@ -215,7 +234,7 @@ export default {
             return {
                 align: 'end',
                 side: 'bottom',
-                class: 'w-[32rem]',
+                class: 'w-[32rem] max-w-(--reka-popover-content-available-width)',
                 dismissible: this.deleting === false,
                 excludeZManipulation: true,
                 open: this.compactOpen,
@@ -251,6 +270,10 @@ export default {
             return __(this.config.value_header || 'Value');
         },
 
+        canToggleVisibility() {
+            return !this.isReadOnly && this.config.show_hide_toggle === true;
+        },
+
         compactFooterButtonClass() {
             if (!this.isCompact) return;
 
@@ -279,9 +302,42 @@ export default {
                 .filter(Boolean)
                 .join(', ');
         },
+
+        showReadOnlyEmpty() {
+            return this.isReadOnly && this.valueCount === 0 && !this.isSingle;
+        },
     },
 
     methods: {
+        valueToData(value) {
+            return Object.entries(clone(value)).map(([key, val]) => {
+                const item = this.newSortableValue(null, key);
+
+                if (val !== null && typeof val === 'object' && 'value' in val) {
+                    item.value = val.value;
+                    item.hidden = val.hidden ?? false;
+                } else {
+                    item.value = val;
+                }
+
+                return item;
+            });
+        },
+
+        dataToValue(data) {
+            let obj = {};
+
+            data.forEach((item) => {
+                if (this.config.show_hide_toggle && item.hidden === true) {
+                    obj[item.key] = { value: item.value, hidden: true };
+                } else {
+                    obj[item.key] = item.value;
+                }
+            });
+
+            return obj;
+        },
+
         setCompactOpen(open) {
             if (!open) {
                 this.data = this.data.filter((element) => element.key || element.value);
@@ -337,6 +393,10 @@ export default {
             this.deleting = false;
 
             this.data.splice(index, 1);
+        },
+
+        toggleHidden(index) {
+            this.data[index].hidden = !this.data[index].hidden;
         },
 
         deleteCancelled() {

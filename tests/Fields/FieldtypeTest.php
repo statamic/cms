@@ -7,6 +7,8 @@ use Mockery;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\Attributes\Test;
+use Statamic\Facades\Blink;
+use Statamic\Facades\Field as FieldFacade;
 use Statamic\Fields\Blueprint;
 use Statamic\Fields\ConfigFields;
 use Statamic\Fields\Field;
@@ -768,6 +770,69 @@ class FieldtypeTest extends TestCase
     }
 
     #[Test]
+    public function it_only_computes_default_values_for_config_fields_missing_from_the_raw_config()
+    {
+        FieldtypeWithCountedDefaultValue::$timesDefaultValueWasComputed = 0;
+
+        (new FieldtypeWithCountedDefaultValue)::register();
+
+        $fieldtype = (new TestFieldtypeWithCountedConfigField)->setField(new Field('test', [
+            'alfa' => 'explicitly set',
+        ]));
+
+        $this->assertEquals([
+            'alfa' => 'explicitly set',
+        ], $fieldtype->config());
+
+        $this->assertSame(0, FieldtypeWithCountedDefaultValue::$timesDefaultValueWasComputed);
+
+        $fieldtype = (new TestFieldtypeWithCountedConfigField)->setField(new Field('test', []));
+
+        $this->assertEquals([
+            'alfa' => 'default!',
+        ], $fieldtype->config());
+
+        $this->assertSame(1, FieldtypeWithCountedDefaultValue::$timesDefaultValueWasComputed);
+    }
+
+    #[Test]
+    public function config_field_default_values_are_only_computed_once_per_request()
+    {
+        FieldtypeWithCountedDefaultValue::$timesDefaultValueWasComputed = 0;
+
+        (new FieldtypeWithCountedDefaultValue)::register();
+
+        foreach (range(1, 3) as $i) {
+            $fieldtype = (new TestFieldtypeWithCountedConfigField)->setField(new Field('test', []));
+
+            $this->assertEquals('default!', $fieldtype->config('alfa'));
+            $this->assertEquals(['alfa' => 'default!'], $fieldtype->config());
+        }
+
+        $this->assertSame(1, FieldtypeWithCountedDefaultValue::$timesDefaultValueWasComputed);
+
+        Blink::flush();
+
+        $this->assertEquals('default!', (new TestFieldtypeWithCountedConfigField)->setField(new Field('test', []))->config('alfa'));
+        $this->assertSame(2, FieldtypeWithCountedDefaultValue::$timesDefaultValueWasComputed);
+    }
+
+    #[Test]
+    public function computed_config_field_defaults_are_resolved_on_every_read()
+    {
+        $count = 0;
+        FieldFacade::computedDefault('counted', function () use (&$count) {
+            return 'computed '.++$count;
+        });
+
+        $fieldtype = (new TestFieldtypeWithComputedConfigField)->setField(new Field('test', []));
+
+        $this->assertEquals('computed 1', $fieldtype->config('alfa'));
+        $this->assertEquals('computed 2', $fieldtype->config('alfa'));
+        $this->assertEquals(['alfa' => 'computed 3'], $fieldtype->config());
+    }
+
+    #[Test]
     #[Group('graphql')]
     public function it_gets_the_graphql_type_of_string_by_default()
     {
@@ -965,6 +1030,39 @@ class TestFieldtypeWithConfigFields extends Fieldtype
             'default' => ['hotel!'],
         ],
     ];
+}
+
+class TestFieldtypeWithCountedConfigField extends Fieldtype
+{
+    protected $configFields = [
+        'alfa' => [
+            'type' => 'counted_default',
+        ],
+    ];
+}
+
+class TestFieldtypeWithComputedConfigField extends Fieldtype
+{
+    protected $configFields = [
+        'alfa' => [
+            'type' => 'text',
+            'default' => 'computed:counted',
+        ],
+    ];
+}
+
+class FieldtypeWithCountedDefaultValue extends Fieldtype
+{
+    protected static $handle = 'counted_default';
+
+    public static $timesDefaultValueWasComputed = 0;
+
+    public function defaultValue()
+    {
+        static::$timesDefaultValueWasComputed++;
+
+        return 'default!';
+    }
 }
 
 class TestMultiWordFieldtype extends Fieldtype

@@ -425,7 +425,9 @@ PHP;
 
     public function boot()
     {
-        ViewFactory::addNamespace('nocache__views', storage_path('statamic/tmp/nocache'));
+        app('files')->makeDirectory($nocacheViews = storage_path('statamic/tmp/nocache'), mode: 0777, recursive: true, force: true);
+
+        ViewFactory::addNamespace('nocache__views', $nocacheViews);
 
         Region::preserveContextKeys(IncludeTag::VIEW_DATA_KEYS);
 

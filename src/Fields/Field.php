@@ -8,8 +8,10 @@ use Illuminate\Contracts\Support\Arrayable;
 use Illuminate\Support\Facades\Lang;
 use Rebing\GraphQL\Support\Field as GqlField;
 use Statamic\Contracts\Forms\Form;
+use Statamic\Facades\Blink;
 use Statamic\Facades\Field as FieldFacade;
 use Statamic\Facades\GraphQL;
+use Statamic\Forms\Fields\FormField;
 use Statamic\Rules\Handle;
 use Statamic\Support\Arr;
 use Statamic\Support\Str;
@@ -30,6 +32,7 @@ class Field implements Arrayable
     protected $parentIndex;
     protected $validationContext;
     protected ?Form $form = null;
+    protected ?FormField $formField = null;
 
     public function __construct($handle, array $config)
     {
@@ -444,10 +447,14 @@ class Field implements Arrayable
     {
         $fieldtype = $this->fieldtype();
 
-        $fields = $fieldtype->configFields()->addValues($this->config);
+        $fields = $fieldtype->configFields()->addValues($fieldtype->config());
+
+        $defaults = Blink::once('common-field-option-defaults', function () {
+            return self::commonFieldOptions()->all()->map->defaultValue()->all();
+        });
 
         return array_merge(
-            self::commonFieldOptions()->all()->map->defaultValue()->all(),
+            $defaults,
             $this->config,
             $fields->preProcess()->values()->all(),
             [
@@ -497,21 +504,21 @@ class Field implements Arrayable
         return $this->form;
     }
 
+    public function setFormField(?FormField $formField): self
+    {
+        $this->formField = $formField;
+
+        return $this;
+    }
+
+    public function formField(): ?FormField
+    {
+        return $this->formField;
+    }
+
     public static function commonFieldOptions(): Fields
     {
-        $reserved = [
-            'content_type',
-            'elseif',
-            'endif',
-            'endunless',
-            'if',
-            'length',
-            'reference',
-            'resource',
-            'status',
-            'unless',
-            'views',
-        ];
+        $reserved = static::reservedHandles();
 
         $fields = collect([
             'display' => [
@@ -626,5 +633,22 @@ class Field implements Arrayable
         ])->map(fn ($field, $handle) => compact('handle', 'field'))->values()->all();
 
         return new ConfigFields($fields);
+    }
+
+    public static function reservedHandles(): array
+    {
+        return [
+            'content_type',
+            'elseif',
+            'endif',
+            'endunless',
+            'if',
+            'length',
+            'reference',
+            'resource',
+            'status',
+            'unless',
+            'views',
+        ];
     }
 }
