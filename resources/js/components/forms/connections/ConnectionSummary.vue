@@ -106,13 +106,13 @@ const previewParts = computed<SummaryPart[]>(() =>
         />
         <span class="st-text-trim-cap">{{ firstField.display }}</span>
     </Badge>
-    <Subheading class="overflow-hidden text-ellipsis whitespace-nowrap text-xs flex items-center gap-1">
-        <span v-if="completeConditions.length === 0" class="lowercase">{{ fallback || __('Always') }}</span>
+    <Subheading class="overflow-hidden text-ellipsis whitespace-nowrap text-xs flex items-center gap-1 py-px">
+        <span v-if="completeConditions.length === 0">{{ fallback || __('Always') }}</span>
         <template v-else>
             <template v-for="(part, index) in previewParts" :key="index">
                 <Badge
                     v-if="part.type === PartType.Operator || part.type === PartType.Join"
-                    class="min-h-0 px-1 py-1.5 font-medium lowercase bg-gray-100 text-gray-800 dark:bg-gray-800 dark:text-gray-300"
+                    class="min-h-0 px-1 py-1.5 translate-y-px font-medium bg-gray-100 text-gray-800 dark:bg-gray-800 dark:text-gray-300"
                 >
                     <span class="st-text-trim-ex-alphabetic">{{ part.text }}</span>
                 </Badge>
