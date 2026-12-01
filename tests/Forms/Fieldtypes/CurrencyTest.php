@@ -16,7 +16,7 @@ use Tests\TestCase;
 class CurrencyTest extends TestCase
 {
     #[Test]
-    public function it_returns_field_array_with_currency_symbol()
+    public function it_returns_field_array_with_currency_symbol_and_code()
     {
         $fieldtype = (new Currency)->setField(new FormField('price', [
             'type' => 'currency',
@@ -27,6 +27,7 @@ class CurrencyTest extends TestCase
             'type' => 'float',
             'prepend' => '$',
             'currency_symbol' => '$',
+            'currency_code' => 'USD',
             'step' => 0.01,
         ], $fieldtype->toFieldArray());
     }
@@ -44,6 +45,7 @@ class CurrencyTest extends TestCase
             'type' => 'float',
             'prepend' => '€',
             'currency_symbol' => '€',
+            'currency_code' => 'EUR',
             'step' => 0.01,
             'default' => 100,
         ], $fieldtype->toFieldArray());
@@ -95,6 +97,7 @@ class CurrencyTest extends TestCase
             'type' => 'float',
             'prepend' => null,
             'currency_symbol' => null,
+            'currency_code' => null,
             'step' => 0.01,
         ], $fieldtype->toFieldArray());
     }
