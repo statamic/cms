@@ -10,7 +10,7 @@ import { watch } from 'vue';
 export function watchEdits(item, value, callback, options = {}) {
     return watch(
         () => [item.value?._id, value()],
-        ([id], [previousId]) => {
+        ([id], [previousId] = []) => {
             if (id === previousId) callback();
         },
         options,
