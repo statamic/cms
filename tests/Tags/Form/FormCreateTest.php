@@ -933,9 +933,9 @@ EOT
 EOT
         ));
 
-        // button_label should default to "Next", then "Submit" on the last page.
+        // button_label should default to "Next Page", then "Submit" on the last page.
         // The back button is output when a previous_page_label is set or show_previous_button is true.
-        $this->assertStringContainsString('<div class="page">page_one - Page One (Page One Instructions) - button:Next - [Section A:name,]</div>', $output);
+        $this->assertStringContainsString('<div class="page">page_one - Page One (Page One Instructions) - button:Next Page - [Section A:name,]</div>', $output);
         $this->assertStringContainsString('<div class="page">page_two - Page Two - back:Back - button:Submit - [Section B:email,]</div>', $output);
     }
 
@@ -971,7 +971,7 @@ EOT
 EOT
         ));
 
-        $this->assertStringContainsString('<div class="page">page_one - button:Next</div>', $output);
+        $this->assertStringContainsString('<div class="page">page_one - button:Next Page</div>', $output);
         $this->assertStringContainsString('<div class="page">page_two - back:Previous Page - button:Submit</div>', $output);
     }
 
@@ -1033,9 +1033,9 @@ EOT
 {{ /form:survey }}
 EOT;
 
-        // Defaults to the first page; its button label is "Next" and there's no back button.
+        // Defaults to the first page; its button label is "Next Page" and there's no back button.
         $output = $this->normalizeHtml($this->tag($template));
-        $this->assertStringContainsString('<div class="page">page_one - Page One (Page One Instructions) - button:Next</div>', $output);
+        $this->assertStringContainsString('<div class="page">page_one - Page One (Page One Instructions) - button:Next Page</div>', $output);
 
         // Reflects the page query param; the last page's button label becomes "Submit".
         request()->merge(['page' => 'page_two']);
