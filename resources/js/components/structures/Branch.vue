@@ -6,7 +6,11 @@
         <div class="flex flex-1 items-center px-1.5 text-xs leading-normal">
             <div class="flex gap-2 sm:gap-3 grow items-center py-3" @click="$emit('branch-clicked', page)">
                 <ui-status-indicator :status="page.status" v-tooltip="getStatusTooltip()" />
-                <ui-icon v-if="isRoot" name="home" class="size-4" v-tooltip="__('This is the root page')" />
+                <template v-if="isRoot">
+                    <!-- Out of the Tab order: Chrome would otherwise make it an empty stop, because the tooltip listens for focus -->
+                    <ui-icon name="home" class="size-4" tabindex="-1" v-tooltip="__('This is the root page')" />
+                    <span class="sr-only">{{ __('This is the root page') }}</span>
+                </template>
                 <a
                     @click.prevent="$emit('edit', $event)"
                     :class="{ 'text-sm font-medium is-top-level-branch': isTopLevelBranch }"
@@ -23,7 +27,7 @@
 
                 <ui-button
                     v-if="hasChildren"
-                    class="transition duration-100 [&_svg]:size-4! -mx-1.5"
+                    class="transition duration-100 [&_svg]:size-4! -mx-1.5 -my-1"
                     icon="chevron-down"
                     size="xs"
                     round
@@ -39,7 +43,7 @@
                     <div>
                         <Link :href="page.collection.create_url" v-text="__('Add')" class="hover:text-ui-accent-text" />
                         <span class="mx-1 text-gray-400 dark:text-gray-500">/</span>
-                        <Link :href="page.collection.edit_url" v-text="__('Edit')" class="hover:text-ui-accent-text" />
+                        <Link :href="page.collection.edit_url" v-text="__('List')" class="hover:text-ui-accent-text" />
                     </div>
                 </div>
             </div>
@@ -55,18 +59,26 @@
 
                 <slot name="branch-icon" :branch="page" />
 
-	            <template v-if="editable">
-	                <Dropdown placement="left-start" :class="{ invisible: isRoot }">
-	                    <DropdownMenu>
-	                        <slot
-	                            name="branch-options"
-	                            :branch="page"
-	                            :depth="depth"
-	                            :remove-branch="remove"
-	                        />
-	                    </DropdownMenu>
-	                </Dropdown>
-	            </template>
+                <template v-if="editable">
+                    <slot
+                        name="branch-options-dropdown"
+                        :branch="page"
+                        :depth="depth"
+                        :remove-branch="remove"
+                        :is-root="isRoot"
+                    >
+                        <Dropdown placement="left-start" :class="{ invisible: isRoot }">
+                            <DropdownMenu>
+                                <slot
+                                    name="branch-options"
+                                    :branch="page"
+                                    :depth="depth"
+                                    :remove-branch="remove"
+                                />
+                            </DropdownMenu>
+                        </Dropdown>
+                    </slot>
+                </template>
             </div>
         </div>
     </div>

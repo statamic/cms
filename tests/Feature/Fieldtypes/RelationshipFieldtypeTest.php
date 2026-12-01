@@ -97,6 +97,47 @@ class RelationshipFieldtypeTest extends TestCase
     }
 
     #[Test]
+    public function it_gets_selection_filters_for_multiple_collections()
+    {
+        Collection::make('pages')->save();
+
+        $this->setTestRoles(['test' => ['access cp', 'view test entries', 'view pages entries']]);
+        $user = User::make()->assignRole('test')->save();
+
+        $config = base64_encode(json_encode([
+            'type' => 'entries',
+            'collections' => ['test', 'pages'],
+        ]));
+
+        $handles = collect($this
+            ->actingAs($user)
+            ->getJson("/cp/fieldtypes/relationship/filters?config={$config}")
+            ->assertOk()
+            ->json())
+            ->pluck('handle');
+
+        $this->assertTrue($handles->contains('collection'));
+    }
+
+    #[Test]
+    public function it_gets_selection_filters_when_collections_config_is_a_string()
+    {
+        $this->setTestRoles(['test' => ['access cp', 'view test entries']]);
+        $user = User::make()->assignRole('test')->save();
+
+        // Single collection configs are often stored as a plain string in YAML.
+        $config = base64_encode(json_encode([
+            'type' => 'entries',
+            'collections' => 'test',
+        ]));
+
+        $this
+            ->actingAs($user)
+            ->getJson("/cp/fieldtypes/relationship/filters?config={$config}")
+            ->assertOk();
+    }
+
+    #[Test]
     public function it_limits_access_to_entries_from_collections_the_user_can_view()
     {
         Collection::make('pages')->save();
@@ -150,6 +191,35 @@ class RelationshipFieldtypeTest extends TestCase
 
         // The columns must not be derived from a blueprint the user can't view.
         $this->assertEmpty($response->json('meta.columns'));
+    }
+
+    #[Test]
+    public function an_authorized_user_still_gets_the_full_collection_columns()
+    {
+        Collection::make('news')->title('News')->save();
+        Blueprint::make('news')
+            ->setNamespace('collections.news')
+            ->setContents(['fields' => [
+                ['handle' => 'intro', 'field' => ['type' => 'text', 'listable' => true]],
+            ]])
+            ->save();
+
+        $this->setTestRoles(['test' => ['access cp', 'view news entries']]);
+        $user = User::make()->assignRole('test')->save();
+
+        $config = base64_encode(json_encode([
+            'type' => 'entries',
+            'collections' => ['news'],
+        ]));
+
+        $response = $this
+            ->actingAs($user)
+            ->getJson("/cp/fieldtypes/relationship?config={$config}")
+            ->assertOk();
+
+        $columns = collect($response->json('meta.columns'))->pluck('field')->all();
+
+        $this->assertContains('intro', $columns);
     }
 
     #[Test]

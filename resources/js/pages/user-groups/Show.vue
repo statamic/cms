@@ -65,6 +65,7 @@ function handleDelete() {
         <UserListing
             :listing-key="listingConfig.listingKey"
             :group="listingConfig.groupId"
+            :columns="listingConfig.columns"
             :filters="filters"
             :allow-filter-presets="listingConfig.allowFilterPresets"
             :action-url="listingConfig.actionUrl"
@@ -75,7 +76,7 @@ function handleDelete() {
             ref="deleter"
             :resource-title="group.title"
             :route="group.deleteUrl"
-            redirect="/cp/user-groups"
+            :redirect="cp_url('user-groups')"
         />
     </div>
 </template>

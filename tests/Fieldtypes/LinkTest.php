@@ -3,14 +3,17 @@
 namespace Tests\Fieldtypes;
 
 use Facades\Statamic\Routing\ResolveRedirect;
+use Illuminate\Support\Facades\Validator;
 use Mockery;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
+use Statamic\Contracts\Data\Localization;
 use Statamic\Entries\Entry;
 use Statamic\Facades;
 use Statamic\Fields\ArrayableString;
 use Statamic\Fields\Field;
 use Statamic\Fieldtypes\Link;
+use Statamic\Fieldtypes\Link\EntryLinkType;
 use Statamic\Fieldtypes\Link\LinkType;
 use Tests\PreventSavingStacheItemsToDisk;
 use Tests\TestCase;
@@ -43,6 +46,39 @@ class LinkTest extends TestCase
         $this->assertInstanceOf(ArrayableString::class, $augmented);
         $this->assertEquals('/foo', $augmented->value());
         $this->assertEquals(['url' => '/foo'], $augmented->toArray());
+    }
+
+    #[Test]
+    #[DataProvider('selfReferenceProvider')]
+    public function it_doesnt_allow_an_entry_to_link_to_itself($value, $passes)
+    {
+        $field = new Field('redirect', ['type' => 'link']);
+        $field->setParent((new Entry)->id('abc'));
+
+        $validator = Validator::make(['redirect' => $value], $field->rules());
+
+        $this->assertSame($passes, $validator->passes());
+    }
+
+    public static function selfReferenceProvider()
+    {
+        return [
+            'itself' => ['entry::abc', false],
+            'another entry' => ['entry::def', true],
+            'url' => ['/abc', true],
+            'child' => ['@child', true],
+        ];
+    }
+
+    #[Test]
+    public function it_allows_an_entry_to_link_to_itself_in_a_non_redirect_field()
+    {
+        $field = new Field('cta', ['type' => 'link']);
+        $field->setParent((new Entry)->id('abc'));
+
+        $validator = Validator::make(['cta' => 'entry::abc'], $field->rules());
+
+        $this->assertTrue($validator->passes());
     }
 
     #[Test]
@@ -104,6 +140,20 @@ class LinkTest extends TestCase
     }
 
     #[Test]
+    public function it_wraps_a_string_collections_config_into_an_array_for_the_entry_link_type()
+    {
+        // A hand-authored blueprint may set `collections: pages` (a string) rather than
+        // `collections: [pages]`. Building the nested entries fieldtype config used to
+        // return that string as-is, which broke the `array` return type on collections()
+        // and crashed as soon as the link field's "entry" type was rendered (e.g. opening
+        // "Link to Entry" in a nav item).
+        $field = new Field('test', ['type' => 'link', 'collections' => 'pages']);
+        $config = (new EntryLinkType)->fieldtype($field);
+
+        $this->assertEquals(['pages'], $config['collections']);
+    }
+
+    #[Test]
     public function it_pre_processes_url_for_index()
     {
         $fieldtype = (new Link)->setField(new Field('test', ['type' => 'link']));
@@ -134,6 +184,45 @@ class LinkTest extends TestCase
         Facades\Entry::shouldReceive('find')->with('entry-id')->once()->andReturn($entry);
 
         $fieldtype = (new Link)->setField(new Field('test', ['type' => 'link']));
+
+        $this->assertEquals(
+            ['type' => 'entry', 'url' => '/the-entry-url', 'icon' => 'collections'],
+            $fieldtype->preProcessIndex('entry::entry-id')
+        );
+    }
+
+    #[Test]
+    public function it_pre_processes_entry_on_another_site_with_absolute_url_for_index()
+    {
+        $entry = Mockery::mock(\Statamic\Contracts\Entries\Entry::class, Localization::class);
+        $entry->shouldReceive('locale')->andReturn('fr');
+        $entry->shouldReceive('absoluteUrl')->once()->andReturn('http://example.fr/the-entry-url');
+        $entry->shouldNotReceive('url');
+
+        Facades\Entry::shouldReceive('find')->with('entry-id')->once()->andReturn($entry);
+
+        $fieldtype = (new Link)->setField(new Field('test', ['type' => 'link']));
+
+        $this->assertEquals(
+            ['type' => 'entry', 'url' => 'http://example.fr/the-entry-url', 'icon' => 'collections'],
+            $fieldtype->preProcessIndex('entry::entry-id')
+        );
+    }
+
+    #[Test]
+    public function it_pre_processes_entry_on_the_parents_site_with_relative_url_for_index()
+    {
+        $entry = Mockery::mock(\Statamic\Contracts\Entries\Entry::class, Localization::class);
+        $entry->shouldReceive('locale')->andReturn('fr');
+        $entry->shouldReceive('url')->once()->andReturn('/the-entry-url');
+        $entry->shouldNotReceive('absoluteUrl');
+
+        $parent = Mockery::mock(\Statamic\Contracts\Entries\Entry::class, Localization::class);
+        $parent->shouldReceive('locale')->andReturn('fr');
+
+        Facades\Entry::shouldReceive('find')->with('entry-id')->once()->andReturn($entry);
+
+        $fieldtype = (new Link)->setField((new Field('test', ['type' => 'link']))->setParent($parent));
 
         $this->assertEquals(
             ['type' => 'entry', 'url' => '/the-entry-url', 'icon' => 'collections'],
@@ -392,6 +481,71 @@ class LinkTest extends TestCase
         $fieldtype = (new Link)->setField(new Field('test', ['type' => 'link']));
 
         $this->assertArrayNotHasKey('link-extend-test-no-picker', $fieldtype->preload()['types']);
+    }
+
+    #[Test]
+    public function it_only_preloads_meta_for_the_initial_option()
+    {
+        $this->setUpRoutableCollection();
+
+        Facades\AssetContainer::make('assets')->disk('local')->save();
+
+        $field = new Field('test', ['type' => 'link', 'container' => 'assets']);
+        $field->setValue('entry::123');
+
+        $types = (new Link)->setField($field)->preload()['types'];
+
+        $this->assertNotNull($types['entry']['meta']);
+        $this->assertTrue($types['entry']['metaLoaded']);
+        $this->assertNull($types['asset']['meta']);
+        $this->assertFalse($types['asset']['metaLoaded']);
+    }
+
+    #[Test]
+    public function it_preloads_meta_for_the_default_option_when_there_is_no_value()
+    {
+        $this->setUpRoutableCollection();
+
+        Facades\AssetContainer::make('assets')->disk('local')->save();
+
+        $field = new Field('test', ['type' => 'link', 'container' => 'assets', 'default_option' => 'asset']);
+
+        $types = (new Link)->setField($field)->preload()['types'];
+
+        $this->assertNull($types['entry']['meta']);
+        $this->assertFalse($types['entry']['metaLoaded']);
+        $this->assertNotNull($types['asset']['meta']);
+        $this->assertTrue($types['asset']['metaLoaded']);
+    }
+
+    #[Test]
+    public function it_preloads_no_type_meta_when_there_is_no_initial_option()
+    {
+        $this->setUpRoutableCollection();
+
+        Facades\AssetContainer::make('assets')->disk('local')->save();
+
+        $field = new Field('test', ['type' => 'link', 'container' => 'assets']);
+
+        $types = (new Link)->setField($field)->preload()['types'];
+
+        $this->assertNull($types['entry']['meta']);
+        $this->assertFalse($types['entry']['metaLoaded']);
+        $this->assertNull($types['asset']['meta']);
+        $this->assertFalse($types['asset']['metaLoaded']);
+    }
+
+    #[Test]
+    public function it_marks_meta_as_loaded_for_a_type_whose_fieldtype_preloads_nothing()
+    {
+        Link::extend('link-extend-test-basic-preload', TestBasicLinkType::class);
+
+        $field = new Field('test', ['type' => 'link', 'default_option' => 'link-extend-test-basic-preload']);
+
+        $types = (new Link)->setField($field)->preload()['types'];
+
+        $this->assertNull($types['link-extend-test-basic-preload']['meta']);
+        $this->assertTrue($types['link-extend-test-basic-preload']['metaLoaded']);
     }
 
     #[Test]
