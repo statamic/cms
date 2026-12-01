@@ -32,7 +32,7 @@ const iconClass = computed(() => {
         aria-hidden="true"
     />
     <!-- A real button so the cell can be reached with Tab. Its click bubbles up to the cell, which does the selecting. -->
-    <button type="button" class="linked-list__field-name show-focus-within_target min-w-0 flex-1 cursor-pointer text-start focus:outline-none">
+    <button type="button" class="linked-list__field-name show-focus-within_target min-w-0 flex-1 cursor-pointer self-start text-start focus:outline-none">
         <FieldNumber :field-key="field.handle" />
         {{ __(field.config?.display) || field.handle }}
     </button>
