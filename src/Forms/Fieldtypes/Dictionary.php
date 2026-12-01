@@ -30,6 +30,7 @@ class Dictionary extends FormFieldtype
             ],
             'placeholder' => [
                 'display' => __('Placeholder'),
+                'instructions' => __('statamic::fieldtypes.select.config.placeholder'),
                 'type' => 'text',
                 'default' => '',
             ],
