@@ -344,7 +344,7 @@ return [
     'updater_require_version_command' => 'To require this specific version, run the following command',
     'updater_update_to_latest_command' => 'To update to the latest version, run the following command',
     'uploader_append_timestamp' => 'Append timestamp',
-    'uploader_choose_new_filename' => 'Choose new filename',
+    'uploader_choose_new_filename' => 'Choose new filename...',
     'uploader_discard_use_existing' => 'Discard and use existing file',
     'uploader_overwrite_existing' => 'Overwrite existing file',
     'user_activation_email_not_sent_error' => 'The activation email couldn\'t be sent. Please check your email configuration and try again.',

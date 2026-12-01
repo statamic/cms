@@ -5,6 +5,7 @@ namespace Tests\Forms;
 use Facades\Statamic\Console\Processes\Composer;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Bus;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Mail;
@@ -253,6 +254,21 @@ class SubmitFormTest extends TestCase
         $this->expectException(FormRestrictedException::class);
 
         $this->action()->submit(['email' => 'test@example.com']);
+    }
+
+    #[Test]
+    public function it_holds_a_lock_while_submitting_a_form_with_a_submission_limit()
+    {
+        $this->form->data(['submission_limit' => 1])->save();
+
+        Event::listen(FormSubmitted::class, function () use (&$lockWasAvailable) {
+            $lockWasAvailable = Cache::lock('form-submission-limit-contact')->get();
+        });
+
+        $this->action()->submit(['email' => 'test@example.com']);
+
+        $this->assertFalse($lockWasAvailable);
+        $this->assertTrue(Cache::lock('form-submission-limit-contact')->get());
     }
 
     #[Test]
@@ -1177,6 +1193,46 @@ class SubmitFormTest extends TestCase
         }
 
         $form->querySubmissions()->get()->each->delete();
+    }
+
+    #[Test]
+    #[DataProvider('fileSizeRuleFieldtypeProvider')]
+    public function it_submits_when_an_optional_upload_field_with_file_size_rules_is_left_empty($field)
+    {
+        Storage::fake('avatars');
+        AssetContainer::make('avatars')->disk('avatars')->save();
+
+        $form = tap(Form::make('uploads')->formFields([
+            'pages' => [
+                [
+                    'id' => 'main',
+                    'sections' => [
+                        ['fields' => [
+                            ['handle' => 'email', 'field' => ['type' => 'email']],
+                            ['handle' => 'document', 'field' => array_merge($field, ['validate' => ['max_filesize:1024', 'min_filesize:1']])],
+                        ]],
+                    ],
+                ],
+            ],
+        ]))->save();
+
+        $result = app(SubmitForm::class)
+            ->form($form)
+            ->page('main')
+            ->submit(data: ['email' => 'test@example.com']);
+
+        $this->assertTrue($result->isFinalized());
+
+        $form->querySubmissions()->get()->each->delete();
+    }
+
+    public static function fileSizeRuleFieldtypeProvider()
+    {
+        return [
+            'files' => [['type' => 'files']],
+            'assets' => [['type' => 'assets', 'container' => 'avatars', 'max_files' => 1]],
+            'upload' => [['type' => 'upload', 'store' => true, 'container' => 'avatars', 'max_files' => 1]],
+        ];
     }
 
     #[Test]

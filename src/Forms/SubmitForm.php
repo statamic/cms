@@ -3,6 +3,7 @@
 namespace Statamic\Forms;
 
 use Facades\Statamic\Fields\Validator as FieldValidator;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Traits\Localizable;
 use Illuminate\Validation\ValidationException;
@@ -79,9 +80,17 @@ class SubmitForm
         $entry = $this->getEntry();
         $instance = $this->form->instance($entry?->id());
 
-        if ($instance->restricted()) {
-            throw new FormRestrictedException($instance);
+        if (! $instance->config('submission_limit')) {
+            return $this->process($instance, $entry, $data, $files);
         }
+
+        return Cache::lock('form-submission-limit-'.$this->form->handle(), 60)
+            ->block(30, fn () => $this->process($instance, $entry, $data, $files));
+    }
+
+    private function process(Instance $instance, ?EntryContract $entry, array $data, array $files): SubmissionResult
+    {
+        throw_if($instance->restricted(), new FormRestrictedException($instance));
 
         $nextPage = null;
         $uploadedAssets = [];
@@ -416,7 +425,7 @@ class SubmitForm
                 }
 
                 $rules[$handle] = collect($rules[$handle])
-                    ->reject(fn ($rule) => $rule === 'array' || str_starts_with($rule, 'max:') || str_starts_with($rule, 'min:'))
+                    ->reject(fn ($rule) => is_string($rule) && ($rule === 'array' || str_starts_with($rule, 'max:') || str_starts_with($rule, 'min:')))
                     ->values()
                     ->all();
 

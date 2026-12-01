@@ -32,6 +32,24 @@ class DictionaryTest extends TestCase
     }
 
     #[Test]
+    public function it_returns_field_array_limited_to_one_item_when_multiple_is_disabled()
+    {
+        $fieldtype = (new Dictionary)->setField(new FormField('country', [
+            'type' => 'dictionary',
+            'dictionary' => 'countries',
+            'multiple' => false,
+            'max_items' => 3,
+        ]));
+
+        $this->assertEquals([
+            'type' => 'dictionary',
+            'dictionary' => 'countries',
+            'placeholder' => '',
+            'max_items' => 1,
+        ], $fieldtype->toFieldArray());
+    }
+
+    #[Test]
     public function it_passes_through_extra_config()
     {
         $fieldtype = (new Dictionary)->setField(new FormField('country', [
@@ -69,6 +87,14 @@ class DictionaryTest extends TestCase
     public function it_stores_a_single_choice_when_limited_to_one_item_as_a_string()
     {
         $fieldtype = (new Dictionary)->setField(new FormField('field', ['type' => 'dictionary', 'max_items' => '1']));
+
+        $this->assertSame(FormValueType::Choice, $fieldtype->valueType());
+    }
+
+    #[Test]
+    public function it_stores_a_single_choice_when_multiple_is_disabled()
+    {
+        $fieldtype = (new Dictionary)->setField(new FormField('field', ['type' => 'dictionary', 'multiple' => false]));
 
         $this->assertSame(FormValueType::Choice, $fieldtype->valueType());
     }

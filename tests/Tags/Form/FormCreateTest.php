@@ -8,6 +8,8 @@ use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Bus;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\MessageBag;
+use Illuminate\Support\ViewErrorBag;
 use Illuminate\Validation\ValidationException;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
@@ -1172,9 +1174,9 @@ EOT
 EOT
         ));
 
-        // button_label should default to "Next", then "Submit" on the last page.
+        // button_label should default to "Next Page", then "Submit" on the last page.
         // The back button is output when a previous_page_label is set or show_previous_button is true.
-        $this->assertStringContainsString('<div class="page">page_one - Page One (Page One Instructions) - button:Next - [Section A:name,]</div>', $output);
+        $this->assertStringContainsString('<div class="page">page_one - Page One (Page One Instructions) - button:Next Page - [Section A:name,]</div>', $output);
         $this->assertStringContainsString('<div class="page">page_two - Page Two - back:Back - button:Submit - [Section B:email,]</div>', $output);
     }
 
@@ -1210,7 +1212,7 @@ EOT
 EOT
         ));
 
-        $this->assertStringContainsString('<div class="page">page_one - button:Next</div>', $output);
+        $this->assertStringContainsString('<div class="page">page_one - button:Next Page</div>', $output);
         $this->assertStringContainsString('<div class="page">page_two - back:Previous Page - button:Submit</div>', $output);
     }
 
@@ -1272,9 +1274,9 @@ EOT
 {{ /form:survey }}
 EOT;
 
-        // Defaults to the first page; its button label is "Next" and there's no back button.
+        // Defaults to the first page; its button label is "Next Page" and there's no back button.
         $output = $this->normalizeHtml($this->tag($template));
-        $this->assertStringContainsString('<div class="page">page_one - Page One (Page One Instructions) - button:Next</div>', $output);
+        $this->assertStringContainsString('<div class="page">page_one - Page One (Page One Instructions) - button:Next Page</div>', $output);
 
         // Reflects the page query param; the last page's button label becomes "Submit".
         request()->merge(['page' => 'page_two']);
@@ -1627,6 +1629,51 @@ EOT
 
         $output = $this->tag('{{ form:newsletter }}{{ fields }}[{{ handle }}={{ value }}]{{ /fields }}{{ /form:newsletter }}');
         $this->assertStringContainsString('[email=]', $output);
+
+        $output = $this->tag('{{ form:contact }}{{ fields }}[{{ handle }}={{ old ?? "null" }}]{{ /fields }}{{ /form:contact }}');
+        $this->assertStringContainsString('[email=not-an-email]', $output);
+
+        $output = $this->tag('{{ form:newsletter }}{{ fields }}[{{ handle }}={{ old ?? "null" }}]{{ /fields }}{{ /form:newsletter }}');
+        $this->assertStringContainsString('[email=null]', $output);
+    }
+
+    #[Test]
+    public function it_renders_old_input_flashed_without_form_errors()
+    {
+        // Simulates old input flashed by something other than a form submission,
+        // for example a failed login or a custom controller redirecting with input.
+        $this->withSession(['_old_input' => ['name' => 'Frodo Braggins']]);
+        request()->setLaravelSession(app('session.store'));
+
+        $output = $this->tag('{{ form:contact }}{{ fields }}[{{ handle }}={{ old ?? "null" }}]{{ /fields }}{{ /form:contact }}');
+
+        $this->assertStringContainsString('[name=Frodo Braggins]', $output);
+        $this->assertStringContainsString('[email=null]', $output);
+        $this->assertStringContainsString('[message=null]', $output);
+
+        $output = $this->tag('{{ form:contact }}{{ fields }}[{{ handle }}={{ value }}]{{ /fields }}{{ /form:contact }}');
+
+        $this->assertStringContainsString('[name=Frodo Braggins]', $output);
+        $this->assertStringContainsString('[email=]', $output);
+    }
+
+    #[Test]
+    public function it_renders_old_input_flashed_with_a_non_form_error_bag()
+    {
+        // Simulates old input flashed by something other than a form submission,
+        // while a non-form error bag (e.g. from a failed login) is also in the session.
+        $this->withSession([
+            '_old_input' => ['name' => 'Frodo Braggins', 'email' => 'flashed@example.com'],
+            'errors' => (new ViewErrorBag)->put('default', new MessageBag(['email' => 'Invalid.'])),
+        ]);
+        request()->setLaravelSession(app('session.store'));
+
+        $output = $this->tag('{{ form:contact }}{{ fields }}[{{ handle }}={{ old ?? "null" }}]{{ /fields }}{{ /form:contact }}');
+
+        // The old input can't be attributed to another form submission, so it's rendered.
+        $this->assertStringContainsString('[name=Frodo Braggins]', $output);
+        $this->assertStringContainsString('[email=flashed@example.com]', $output);
+        $this->assertStringContainsString('[message=null]', $output);
     }
 
     #[Test]

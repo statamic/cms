@@ -17,6 +17,7 @@ use Statamic\Forms\ConfigFields;
 use Statamic\Forms\Connectors\Connector;
 use Statamic\Forms\Fieldtype as FormFieldtype;
 use Statamic\Statamic;
+use Statamic\Support\Arr;
 use Throwable;
 
 use function Statamic\trans as __;
@@ -445,10 +446,12 @@ class FormInstances extends FormFieldtype
     private function overrideBlueprint(FormContract $form): Blueprint
     {
         $access = ConfigFields::fields()['access'];
-        $access['fields'] = collect($access['fields'])->map(fn (array $field): array => [
-            ...$field,
-            'localizable' => true,
-        ]);
+        $access['fields'] = collect($access['fields'])
+            ->when(! $form->store(), fn ($fields) => $fields->except(['submission_limit', 'submission_limit_period']))
+            ->map(fn (array $field): array => [
+                ...Arr::except($field, 'if.store'),
+                'localizable' => true,
+            ]);
 
         $connections = [
             'display' => __('Connections'),
