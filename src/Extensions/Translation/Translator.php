@@ -44,7 +44,11 @@ class Translator extends BaseTranslator
         });
 
         // Add the JSON translations into an asterisk since there's one file for the whole locale.
-        $translations->put('*', $this->loader->load($this->locale, '*', '*'));
+        // Numeric keys are dropped because Laravel 12 renumbers them when merging JSON files.
+        $translations->put('*', Arr::where(
+            $this->loader->load($this->locale, '*', '*'),
+            fn ($value, $key) => is_string($key)
+        ));
 
         // The Javascript side is expecting one flattened object.
         return Arr::dot($translations);
