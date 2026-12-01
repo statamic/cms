@@ -37,7 +37,7 @@ const selectedOption = computed(() => {
     return options.value.find((option) => option.value === props.value) ?? null;
 });
 
-const noneOption = { value: null, label: 'No Icon', none: true };
+const noneOption = { value: null, label: 'Remove icon', none: true };
 
 const filteredOptions = computed(() => {
     const matches = fuzzysort
@@ -47,7 +47,8 @@ const filteredOptions = computed(() => {
         })
         .map((result) => result.obj);
 
-    return search.value ? matches : [noneOption, ...matches];
+    // There's nothing to remove when no icon is set, so the remove tile only shows when there is one
+    return search.value || !props.value ? matches : [noneOption, ...matches];
 });
 
 function request() {
@@ -182,21 +183,24 @@ request();
                         :key="option.none ? '__none__' : option.value"
                         type="button"
                         class="flex size-9 items-center justify-center"
-                        :aria-label="option.none ? __('Remove icon') : __(option.label)"
+                        :aria-label="__(option.label)"
                         :aria-pressed="option.value === value"
-                        :class="{
-                            'bg-gray-100 dark:bg-gray-900': option.value === value,
-                            'hover:bg-gray-100 dark:hover:bg-gray-900': option.value !== value,
-                            'rounded-lg': !option.none,
-                            'rounded-full': option.none,
-                        }"
+                        :class="
+                            option.none
+                                ? 'group rounded-full'
+                                : {
+                                      'rounded-lg': true,
+                                      'bg-gray-100 dark:bg-gray-900': option.value === value,
+                                      'hover:bg-gray-100 dark:hover:bg-gray-900': option.value !== value,
+                                  }
+                        "
                         :title="option.none ? undefined : __(option.label)"
-                        v-tooltip="option.none ? __('Remove icon') : null"
+                        v-tooltip="option.none ? __(option.label) : null"
                         @click="selectIcon(option.value)"
                     >
                         <span
                             v-if="option.none"
-                            class="flex size-8 items-center justify-center rounded-full border border-dashed border-gray-400 bg-gray-100 text-gray-800 dark:border-gray-500 dark:bg-gray-900 dark:text-gray-200"
+                            class="flex size-8 items-center justify-center rounded-full border border-dashed border-gray-400 bg-gray-100 text-gray-800 group-hover:border-gray-500 group-hover:bg-gray-200 group-focus-visible:border-gray-500 group-focus-visible:bg-gray-200 dark:border-gray-500 dark:bg-gray-900 dark:text-gray-200 dark:group-hover:border-gray-400 dark:group-hover:bg-gray-800 dark:group-focus-visible:border-gray-400 dark:group-focus-visible:bg-gray-800"
                         >
                             <Icon name="x" class="size-4" />
                         </span>
