@@ -1,3 +1,7 @@
+@php
+    use function Statamic\trans as __;
+@endphp
+
 <!doctype html>
 <html lang="en">
     <head>
