@@ -31,10 +31,11 @@ const iconClass = computed(() => {
         :class="['size-4 shrink-0', iconClass]"
         aria-hidden="true"
     />
-    <span class="linked-list__field-name min-w-0 flex-1">
+    <!-- A real button so the cell can be reached with Tab. Its click bubbles up to the cell, which does the selecting. -->
+    <button type="button" class="linked-list__field-name show-focus-within_target min-w-0 flex-1 cursor-pointer text-start focus:outline-none">
         <FieldNumber :field-key="field.handle" />
         {{ __(field.config?.display) || field.handle }}
-    </span>
+    </button>
     <span
         v-if="field.config?.hidden"
         class="inline-flex size-4 shrink-0"
