@@ -70,11 +70,12 @@ const pageDestinationOptions = computed(() => {
         });
 });
 
+// The last page has no Logic tab, so fall back to Settings, including when it opens on Logic.
 watch(page, () => {
     if (activeTab.value === ActionInspectorTabs.Logic && isLastPage.value) {
         activeTab.value = ActionInspectorTabs.Settings;
     }
-});
+}, { immediate: true });
 
 watchEdits(page, () => page.value.button_label, dirty);
 watchEdits(page, () => page.value.show_previous_button, dirty);

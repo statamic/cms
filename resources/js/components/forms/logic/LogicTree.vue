@@ -309,7 +309,7 @@ onUnmounted(() => {
                         </div>
 
                         <!-- The page buttons. They open the page's logic, as they do in the builder. -->
-                        <div v-if="hasActions(pageIndex)" class="flex justify-center px-2">
+                        <div v-if="hasActions(pageIndex)" :id="`actions-${page._id}`" class="flex justify-center px-2">
                             <div class="relative">
                                 <!-- Sits outside the button so the button stays centred under the column.
                                      The tooltip goes on a span, not the SVG: Chrome puts an SVG with a focus listener in the Tab order. -->
