@@ -9,6 +9,9 @@ use Statamic\Support\Arr;
 use Statamic\Support\Str;
 use Symfony\Component\HttpFoundation\File\UploadedFile;
 
+/**
+ * @phpstan-consistent-constructor
+ */
 class AssetUploader extends Uploader
 {
     private $asset;
@@ -59,6 +62,11 @@ class AssetUploader extends Uploader
 
     protected function getNewExtension()
     {
+        // GIFs, and files the preset couldn't be applied to, are stored as they were uploaded.
+        if (! $this->processedSourceFile) {
+            return null;
+        }
+
         if (! $preset = $this->asset->container()->sourcePreset()) {
             return null;
         }

@@ -2,8 +2,8 @@
 =================================================== */
 /* Here we extend Tailwind's classes to add additional functionality where we're sure it won't break anything. */
 
-/* If all the next siblings are hidden (by a Vue conditional), remove the bottom border. For example, /cp/seo-pro/site-defaults/edit#json-ld */
-.divide-y > *:not(:has(~ :not([style*="display: none"]))) {
+/* If all the next siblings are hidden publish fields, remove the bottom border. For example, /cp/seo-pro/site-defaults/edit#json-ld */
+.divide-y > *:not(:has(~ :not(.publish-field-hidden))) {
     border-block-end: none;
 }
 
@@ -31,7 +31,7 @@
 }
 
 @utility st-custom-scrollbar {
-    --sb-size: 3px;
+    --sb-size: 4px;
     --sb-thumb-color: var(--color-gray-400);
     &:where(.dark, .dark *) {
         --sb-thumb-color: var(--color-gray-500);
@@ -42,6 +42,7 @@
 
     &::-webkit-scrollbar {
         width: var(--sb-size);
+        height: 2px;
     }
 
     &::-webkit-scrollbar-track {
@@ -54,9 +55,115 @@
     }
 }
 
+/* =Jay. Mask the horizontal overflow of an element, e.g. in a long Bard Set header that overflows its container. Override the default mask by changing the --mask-stop variable. */
+@utility st-mask-horizontal-overflow {
+    --mask-stop: 1rem;
+    --mask: linear-gradient(to left, transparent 0%, black var(--mask-stop));
+    mask-image: var(--mask);
+    mask-repeat: no-repeat;
+    animation: mask-overflow-horizontal linear both;
+    animation-timeline: scroll(self inline);
+    animation-range: calc(100% - var(--mask-stop)) 100%;
+}
+
+@keyframes mask-overflow-horizontal {
+    from {
+        mask-image: var(--mask);
+    }
+
+    to {
+        mask-image: unset;
+    }
+}
+
+/*
+    Break out of .content-card horizontal padding and [data-max-width-wrapper] max-w-page
+    so content can span the card while staying aligned with padded siblings on scroll.
+
+    HTML Example:
+    <div class="content-card">
+        (direct descendants only)
+        <div class="st-full-bleed-content">
+            <div>…wide / scrollable content…</div>
+        </div>
+    </div>
+*/
+@utility st-full-bleed-content {
+    @apply -mx-2 sm:-mx-6 md:-mx-12 min-w-0;
+
+    & > * {
+        @apply min-w-0 pb-6;
+    }
+}
+
+/*
+    When a page renders full-height, full-bleed content (e.g. the forms logic
+    tree), build a definite-height flex chain from the scroll container down so
+    the region fills the viewport exactly and only its inner panels scroll,
+    rather than the page itself.
+*/
+#content-card:has(.st-full-bleed-content) {
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+}
+.content-card:has(.st-full-bleed-content) {
+    display: flex;
+    flex-direction: column;
+    flex: 1;
+    min-height: 0;
+    min-width: 0;
+    overflow-x: clip;
+    padding-bottom: 0;
+}
+[data-max-width-wrapper]:has(.st-full-bleed-content) {
+    display: flex;
+    flex-direction: column;
+    flex: 1;
+    min-height: 0;
+    margin-bottom: 0;
+    max-width: none !important;
+}
+
+/*
+    Show a block-start border once the page or an inner panel has scrolled.
+
+    - On the element: tracks the nearest ancestor scroll container (e.g. #main-content).
+    - On descendant .overflow-y-auto panels: tracks their own scroll (e.g. logic tree splitters).
+*/
+@utility st-separator-on-scroll {
+    &, & :where(.overflow-y-auto) {
+        border-block-start: 1px solid transparent;
+        animation: separator-on-scroll linear both;
+        animation-range: 0.5rem 100%;
+    }
+
+    animation-timeline: scroll(nearest block);
+
+    & :where(.overflow-y-auto) {
+        animation-timeline: scroll(self block);
+    }
+}
+
+@keyframes separator-on-scroll {
+    0% {
+        border-block-start-color: transparent;
+    }
+
+    0.01%,
+    100% {
+        border-block-start-color: var(--color-content-border);
+    }
+}
+
 /* UTILITIES / TEXT
 =================================================== */
-/* Avoid prefixing things with `st-text-` (st for Statamic) because `text-` is a Tailwind prefix */
+/* Prefix things with `st-text-` (st for Statamic) because `text-` is a Tailwind prefix */
+@utility st-text-trim-cap {
+    /* =Jay. This is the banger you probably want */
+    text-box: cap alphabetic;
+}
+
 @utility st-text-trim-start {
     text-box: trim-start;
     /* =Jay. When we have an SVG we probably don't want to text trim, for example in a Markdown field with button controls like Bold, Italic, etc. */
@@ -66,16 +173,38 @@
     }
     /* =Jay. Exceptions */
     /* e.g. for a fieldset, we don't want to trim the text when we have a label like on a collections field, Link Item button */
-    .form-group :has(> &) & {
+    .form-group * > & {
         text-box: unset;
     }
 }
-@utility st-text-trim-cap {
-    /* =Jay. Sometimes this is handy e.g. the text inside the command palette searchbox */
-    text-box: cap alphabetic;
-}
+
 @utility st-text-trim-ex-alphabetic {
+    /* =Jay. More useful for all lowercase text */
     text-box: ex alphabetic;
+}
+
+@utility st-text-trim-optical {
+    /* =Jay. Trim to x-height, then nudge the text down so it's centred halfway between x-height and cap height. Lowercase and Capitalised labels both look centred */
+    @supports (text-box: ex alphabetic) {
+        text-box: ex alphabetic;
+        padding-top: calc((1cap - 1ex) / 2);
+    }
+}
+
+@utility st-text-trim-optical-cap {
+    /* =Jay. Like st-text-trim-optical, but a touch nearer cap height, which suits smaller, tighter boxes like badges */
+    @supports (text-box: ex alphabetic) {
+        text-box: ex alphabetic;
+        padding-top: calc((1cap - 1ex) * 3 / 4);
+    }
+}
+
+@utility st-text-trim-truncate {
+    /* =Jay. st-text-trim-cap plus truncate. Tailwind's truncate uses overflow: hidden, which cuts off ascenders and descenders once the line box is trimmed, so this only clips sideways */
+    overflow-x: clip;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    text-box: cap alphabetic;
 }
 
 @utility placeholder-xs {
@@ -131,6 +260,13 @@
     outline-offset: var(--focus-outline-offset);
     outline-color: var(--focus-outline-color, currentColor);
     outline-style: var(--focus-outline-style, solid);
+}
+
+@layer utilities {
+    /* Keyboard reorder: no focus ring after Enter/Escape (moving uses focus-outline / table edge). */
+    [data-reorder-focus]:focus {
+        outline: none;
+    }
 }
 
 @utility focus-none {
@@ -261,73 +397,121 @@
 
 */
 @utility bg-architectural-lines {
-    &:not(:has(.page-tree-branch)) {
-        &::before {
+    position: relative;
+    &::before {
+        content: '';
+        pointer-events: none;
+        position: absolute;
+        inset: 0;
+        background-image: url('../../svg/architectural-lines.svg');
+        background-size: 100%;
+        /* Reduce the chances of the background circles overlapping the button */
+        @media (width < 1300px) {
+            background-position-y: 130%;
+        }
+    }
+    .dark &::before {
+        filter: invert(100%);
+        /* The negative margin is to compensate for the lack of a "raised panel" in dark mode */
+        @apply -mt-2;
+    }
+    /* Central horizontal line */
+    [data-ui-panel] {
+        > * {
+            position: relative;
+            z-index: var(--z-index-above);
+        }
+
+        &::after {
+            --height: 1px;
+            --line-color: hsl(0deg 0% 95%);
             content: '';
             pointer-events: none;
             position: absolute;
             inset: 0;
-            background-image: url('../../svg/architectural-lines.svg');
-            background-size: 100%;
-            /* Reduce the chances of the background circles overlapping the button */
-            @media (width < 1300px) {
-                background-position-y: 130%;
-            }
-            @media (width > 2000px) {
-                /* The lines become thicker because the svg gets stretched, so reduce opacity to compensate for this */
-                opacity: 0.7;
-            }
+            height: var(--height);
+            /* Bust out of the container to create a full-width horizontal line, ref https://www.smashingmagazine.com/2024/01/css-border-image-property/#full-width-backgrounds */
+            border-image: conic-gradient(var(--line-color) 0 0) fill 0//0 100vw;
+            top: calc(50% - var(--height));
         }
-        .dark &::before {
-            filter: invert(100%);
-            /* The negative margin is to compensate for the lack of a "raised panel" in dark mode */
-            @apply -mt-2;
+        .dark &::after {
+            --line-color: hsl(240deg 2.56% 15%);
         }
-        /* Central horizontal line */
-        [data-ui-panel] {
-            > * {
-                position: relative;
-                z-index: var(--z-index-above);
-            }
-
-            &::after {
-                --height: 1px;
-                --line-color: hsl(0deg 0% 95%);
+    }
+    footer {
+        button:only-child {
+            position: relative;
+            &::before, &::after {
                 content: '';
                 pointer-events: none;
                 position: absolute;
                 inset: 0;
-                height: var(--height);
-                /* Bust out of the container to create a full-width horizontal line, ref https://www.smashingmagazine.com/2024/01/css-border-image-property/#full-width-backgrounds */
-                border-image: conic-gradient(var(--line-color) 0 0) fill 0//0 100vw;
-                top: calc(50% - var(--height));
+                border: 1px solid black;
+                opacity: 0.06;
+                width: 60%;
+                aspect-ratio: 1;
+                left: 50%;
+                top: 50%;
+                transform: translate(-50%, -50%);
+                border-radius: 50%;
             }
-            .dark &::after {
-                --line-color: hsl(240deg 2.56% 15%);
-            }
-        }
-        footer {
-            button:only-child {
-                position: relative;
-                &::before, &::after {
-                    content: '';
-                    pointer-events: none;
-                    position: absolute;
-                    inset: 0;
-                    border: 1px solid black;
-                    opacity: 0.06;
-                    width: 60%;
-                    aspect-ratio: 1;
-                    left: 50%;
-                    top: 50%;
-                    transform: translate(-50%, -50%);
-                    border-radius: 50%;
-                }
-                &::before {
-                    width: 45%;
-                }
+            &::before {
+                width: 45%;
             }
         }
+    }
+}
+
+/* UTILITIES / DECORATION / GRAPH PAPER
+=================================================== */
+/* Notes...
+
+    URL example
+    -----------
+    /cp/forms/ > editing experience
+
+    What does it do?
+    ----------------
+    - Add a background image of graph paper to the element.
+
+*/
+/* HTML Example...
+
+    <div class="content-card bg-graph-paper"> <-- background graph paper added to this element
+    </div>
+
+*/
+@utility bg-graph-paper {
+    position: relative;
+
+    &::before {
+        border-radius: inherit;
+        content: '';
+        position: absolute;
+        top: var(--graph-paper-y-offset);
+        z-index: var(--z-index-below);
+        opacity: 0.7;
+        /* Effectively remove the right border */
+        width: calc(100% - 6px);
+        height: calc(100% - var(--graph-paper-y-offset));
+
+        /* https://css-pattern.com/graph-paper/ */
+        /* control the size */
+        --s: 120px;
+        --c1: var(--color-gray-200);
+        --c2: transparent;
+        --_g: #0000 90deg,var(--c1) 0;
+        background:
+          conic-gradient(from 90deg at 1px 1px,var(--_g)),
+          conic-gradient(from 90deg at 1px 1px,var(--_g)),
+          var(--c2);
+        background-size: var(--s) var(--s), calc(var(--s)/5) calc(var(--s)/5);
+        /* Effectively remove the left border */
+        background-position: -1px;
+    }
+    .dark &::before {
+        --c1: var(--color-gray-800);
+        opacity: 0.35;
     }
 }
 
@@ -377,6 +561,42 @@
 
 @utility shape-squircle {
     corner-shape: squircle;
+}
+
+/* UTILITIES / PILL
+=================================================== */
+/*
+    =Jay. Side padding worked out from the pill's height, so content looks centred inside the rounded ends
+    (https://bsky.app/profile/haz.dev/post/3n3d25hwyis2a). Needs a flex or grid element.
+    - Text end: base padding plus a little for the curve, r × (1 − π/4) ÷ 2.
+    - `st-pill-icon-start`: a leading icon sits on the same centre as the rounded end.
+    Inputs: `--pill-padding-block`, `--pill-padding-inline`, `--pill-icon`, and `--pill-height` when something else sets the height.
+*/
+@utility st-pill {
+    --pill-radius: calc(var(--pill-height, calc(1lh + 2 * var(--pill-padding-block, 0.5rem))) / 2);
+    --pill-text-end: calc(var(--pill-padding-inline, 0.75rem) + var(--pill-radius) * (1 - pi / 4) / 2);
+    align-items: center;
+    border-radius: 9999px;
+    padding-block: var(--pill-padding-block, 0.5rem);
+    padding-inline-start: var(--pill-start, var(--pill-text-end));
+    padding-inline-end: var(--pill-text-end);
+}
+
+@utility st-pill-icon-start {
+    --pill-start: calc(var(--pill-radius) - var(--pill-icon, 1rem) / 2);
+}
+
+/* =Jay. Just the curve correction, for a pill with its own padding (a badge). Pass `--pill-height` if it isn't one line tall. */
+@utility st-pill-edge {
+    --pill-edge: calc(var(--pill-height, 1lh) / 2 * (1 - pi / 4) / 2);
+
+    & > :first-child {
+        margin-inline-start: var(--pill-edge);
+    }
+
+    & > :last-child {
+        margin-inline-end: var(--pill-edge);
+    }
 }
 
 /* UTILITIES / ANIMATIONS

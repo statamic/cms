@@ -25,6 +25,7 @@ const props = defineProps({
     inset: { type: Boolean, default: false },
     /** When `true`, the button shows an animated loading icon */
     loading: { type: Boolean, default: false },
+    readOnly: { type: Boolean, default: false },
     /** When `true`, the button will be rounded */
     round: { type: Boolean, default: false },
     /** Controls the size of the button. Options: `2xs`, `xs`, `sm`, `base`, `lg` */
@@ -35,6 +36,8 @@ const props = defineProps({
     type: { type: String, default: 'button' },
     /** Controls the appearance of the button. Options: `default`, `primary`, `danger`, `filled`, `ghost`, `ghost-pressed`, `subtle`, `pressed` */
     variant: { type: String, default: 'default' },
+    /** Additional classes for the inner content wrapper around the default slot or text */
+    contentClass: { type: String, default: null },
 });
 
 const attrs = useAttrs();
@@ -42,7 +45,7 @@ const slots = useSlots();
 const hasDefaultSlot = !!slots.default;
 const tag = computed(() => {
     if (props.as) return props.as;
-    if (props.href && !props.disabled && !props.loading) {
+    if (props.href && !props.disabled && !props.loading && !props.readOnly) {
         return props.target === '_blank' ? 'a' : Link;
     }
     return 'button';
@@ -68,7 +71,7 @@ const buttonClasses = computed(() => {
                 subtle: 'bg-transparent hover:bg-gray-400/10 text-gray-500 hover:text-gray-700 dark:text-gray-300 dark:hover:bg-white/7 dark:hover:text-gray-200 [&_svg]:opacity-35',
                 pressed: [
                     'bg-linear-to-b from-gray-200 to-gray-150 text-gray-900 border border-gray-300 inset-shadow-sm/10',
-                    'dark:from-black dark:to-black dark:text-white dark:border-gray-700/80',
+                    'dark:from-gray-950 dark:to-gray-900 dark:text-white dark:border-gray-700/80',
                 ],
             },
             size: {
@@ -115,6 +118,12 @@ const buttonClasses = computed(() => {
     return twMerge(classes, attrs.class);
 });
 
+const contentClasses = computed(() => twMerge(
+    'flex content-center items-center',
+    props.size !== 'xs' && props.size !== 'sm' ? 'st-text-trim-start' : null,
+    props.contentClass,
+));
+
 const restAttrs = computed(() => {
     const { class: _, ...rest } = attrs;
     return rest;
@@ -126,7 +135,7 @@ const restAttrs = computed(() => {
         :is="tag"
         v-bind="restAttrs"
         :class="buttonClasses"
-        :disabled="disabled || loading"
+        :disabled="disabled || loading || readOnly"
         :data-ui-group-target="['subtle', 'ghost'].includes(props.variant) ? null : true"
         :href
         :target
@@ -135,7 +144,7 @@ const restAttrs = computed(() => {
         <Icon v-if="icon" :name="icon" />
         <Icon v-if="loading" name="loading" :size />
 
-        <div :class="{ 'st-text-trim-start': size !== 'xs' && size !== 'sm' }" class="flex content-center items-center">
+        <div :class="contentClasses">
             <slot v-if="hasDefaultSlot" />
             <template v-else>{{ text }}</template>
         </div>

@@ -23,11 +23,13 @@ use Statamic\Facades\Path;
 use Statamic\Facades\Site;
 use Statamic\Facades\URL;
 use Statamic\Facades\YAML;
+use Statamic\Fields\ArrayableString;
 use Statamic\Fields\Value;
 use Statamic\Fields\Values;
 use Statamic\Fieldtypes\Bard;
 use Statamic\Fieldtypes\Bard\Augmentor;
 use Statamic\Fieldtypes\Link\ArrayableLink;
+use Statamic\Fieldtypes\Video\Embed;
 use Statamic\Statamic;
 use Statamic\Support\Arr;
 use Statamic\Support\Dumper;
@@ -899,14 +901,8 @@ class CoreModifiers extends Modifier
         // available data. Then grab the requested variable from there.
         $array = $item instanceof Augmentable ? $item->toDeferredAugmentedArray() : $item->toArray();
 
-        if ($arrayValue = Arr::get($array, $var)) {
-            return $arrayValue;
-        }
-
-        // Finally, try to call a method on the object
-        $method = Str::slug($var);
-        if (method_exists($item, $method)) {
-            return $item->$method();
+        if (Arr::has($array, $var)) {
+            return Arr::get($array, $var);
         }
 
         // If after all is said and done, there's still nothing, just show the original value.
@@ -1139,6 +1135,11 @@ class CoreModifiers extends Modifier
         // Remove the hash (#) if present
         $hex = ltrim($value, '#');
 
+        // Expand shorthand values like "fff" or "fff8" to their full form
+        if (in_array(strlen($hex), [3, 4])) {
+            $hex = implode('', array_map(fn ($char) => $char.$char, str_split($hex)));
+        }
+
         // Parse the hex value into RGB components
         $rgb = sscanf($hex, '%02x%02x%02x');
 
@@ -1195,7 +1196,9 @@ class CoreModifiers extends Modifier
     /**
      * Check if an item exists in an array using "dot" notation.
      *
-     * @param  $value
+     * @param  array  $haystack
+     * @param  array  $params
+     * @param  array  $context
      * @return bool
      */
     public function inArray($haystack, $params, $context)
@@ -1526,14 +1529,18 @@ class CoreModifiers extends Modifier
     }
 
     /**
-     * Returns the last $params[0] characters of a string, or the last element of an array.
+     * Returns the last $params[0] characters of a string, or the last element of an array or Collection.
      *
-     * @return string
+     * @return mixed
      */
     public function last($value, $params)
     {
         if (is_array($value)) {
             return Arr::last($value);
+        }
+
+        if ($value instanceof Collection) {
+            return $value->last();
         }
 
         return Stringy::last($value, Arr::get($params, 0));
@@ -1560,7 +1567,7 @@ class CoreModifiers extends Modifier
             return $value->count();
         }
 
-        if ($value instanceof Arrayable) {
+        if ($value instanceof Arrayable && ! $value instanceof ArrayableString) {
             $value = $value->toArray();
         }
 
@@ -1651,16 +1658,33 @@ class CoreModifiers extends Modifier
      */
     public function mark($value, $params, $context)
     {
+        [$flags, $params] = collect($params)->partition(
+            fn (mixed $param): bool => is_string($param) && in_array(strtolower($param), ['substring:true', 'substring:false'], true)
+        );
+
+        $substring = ! $flags->contains(fn (string $flag): bool => strtolower($flag) === 'substring:false');
+
+        $params = $params->values()->all();
+
         if (! $words = $params[0] ?? $context['get']['q'] ?? null) {
             return $value;
         }
 
-        $params[0] = collect(preg_split('/\s+/', $words))
-            ->map(fn ($word) => preg_quote($word, '/'))
-            ->filter()
+        $pattern = collect(preg_split('/\s+/', $words))
+            ->map(fn (string $word): string => preg_quote($word, '/'))
+            ->filter(fn (string $word): bool => $word !== '')
             ->join('|');
 
-        return $this->regexMark($value, $params);
+        if ($substring || $pattern === '') {
+            $params[0] = $pattern;
+
+            return $this->regexMark($value, $params);
+        }
+
+        // The unicode flag lets the boundaries treat accented and non-Latin letters as word characters.
+        $params[0] = '(?<![\p{L}\p{N}_])(?:'.$pattern.')(?![\p{L}\p{N}_])';
+
+        return $this->markWithFlags($value, $params, 'isu');
     }
 
     /**
@@ -1705,7 +1729,6 @@ class CoreModifiers extends Modifier
     /**
      * Generate an md5 hash of a value.
      *
-     * @param  $params
      * @return string
      */
     public function md5($value)
@@ -2089,24 +2112,7 @@ class CoreModifiers extends Modifier
      */
     public function regexMark($value, $params)
     {
-        if (! $pattern = array_shift($params)) {
-            return $value;
-        }
-
-        $attributes = $this->buildAttributesFromParameters($params);
-
-        return Html::mapText($value, function ($text) use ($pattern, $attributes) {
-            $text = Html::decode($text);
-
-            return Str::mapRegex($text, "/({$pattern})/is", function ($part, $match) use ($attributes) {
-                $part = Html::entities($part);
-                if ($match) {
-                    $part = '<mark'.Html::attributes($attributes).'>'.$part.'</mark>';
-                }
-
-                return $part;
-            });
-        });
+        return $this->markWithFlags($value, $params, 'is');
     }
 
     /**
@@ -2803,7 +2809,15 @@ class CoreModifiers extends Modifier
      */
     public function toJson($value, $params)
     {
-        $options = Arr::get($params, 0) === 'pretty' ? JSON_PRETTY_PRINT : 0;
+        $options = 0;
+
+        if (in_array('pretty', $params)) {
+            $options |= JSON_PRETTY_PRINT;
+        }
+
+        if (in_array('safe', $params)) {
+            $options |= JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT;
+        }
 
         if (Compare::isQueryBuilder($value)) {
             $value = $value->get();
@@ -2897,7 +2911,6 @@ class CoreModifiers extends Modifier
      * Converts a Carbon instance to a timestamp.
      *
      * @param  Carbon  $value
-     * @param  array  $params
      * @return int
      */
     public function timestamp($value)
@@ -3193,60 +3206,11 @@ class CoreModifiers extends Modifier
      */
     public function embedUrl($url)
     {
-        if (Str::contains($url, 'vimeo')) {
-            $url = str_replace('/vimeo.com', '/player.vimeo.com/video', $url);
-
-            [$url, $hash] = $this->handleUnlistedVimeoUrls($url);
-
-            $paramsToAdd = '?dnt=1';
-            if ($hash) {
-                $paramsToAdd .= '&h='.$hash;
-            }
-
-            if (Str::contains($url, '?')) {
-                $url = str_replace('?', $paramsToAdd.'&', $url);
-            } else {
-                $url .= $paramsToAdd;
-            }
-
-            return $url;
+        if ($url instanceof Embed) {
+            return $url->embedUrl() ?? $url->url();
         }
 
-        if (Str::contains($url, 'youtu.be')) {
-            $url = str_replace('youtu.be', 'www.youtube.com/embed', $url);
-
-            // Check for start at point and replace it with correct parameter.
-            if (Str::contains($url, '?t=')) {
-                $url = str_replace('?t=', '?start=', $url);
-            }
-        }
-
-        if (Str::contains($url, 'youtube.com/watch?v=')) {
-            $url = str_replace('watch?v=', 'embed/', $url);
-
-            if (Str::contains($url, '&t=')) {
-                $url = str_replace('&t=', '?start=', $url);
-            }
-        }
-
-        if (Str::contains($url, 'youtube.com/shorts/')) {
-            $url = str_replace('shorts/', 'embed/', $url);
-        }
-
-        if (Str::contains($url, 'youtube.com')) {
-            $url = str_replace('youtube.com', 'youtube-nocookie.com', $url);
-        }
-
-        // This avoids SSL issues when using the non-www version
-        if (Str::contains($url, '//youtube-nocookie.com')) {
-            $url = str_replace('//youtube-nocookie.com', '//www.youtube-nocookie.com', $url);
-        }
-
-        if (Str::contains($url, '&') && ! Str::contains($url, '?')) {
-            $url = Str::replaceFirst('&', '?', $url);
-        }
-
-        return $url;
+        return Embed::embedUrlFor($url);
     }
 
     /**
@@ -3258,28 +3222,11 @@ class CoreModifiers extends Modifier
      */
     public function trackableEmbedUrl($url)
     {
-        if (Str::contains($url, 'vimeo')) {
-            return str_replace('/vimeo.com', '/player.vimeo.com/video', $url);
+        if ($url instanceof Embed) {
+            return $url->trackableEmbedUrl();
         }
 
-        if (Str::contains($url, 'youtu.be')) {
-            $url = str_replace('youtu.be', 'www.youtube.com/embed', $url);
-
-            // Check for start at point and replace it with correct parameter.
-            if (Str::contains($url, '?t=')) {
-                $url = str_replace('?t=', '?start=', $url);
-            }
-        }
-
-        if (Str::contains($url, 'youtube.com/watch?v=')) {
-            $url = str_replace('watch?v=', 'embed/', $url);
-        }
-
-        if (Str::contains($url, '&') && ! Str::contains($url, '?')) {
-            $url = Str::replaceFirst('&', '?', $url);
-        }
-
-        return $url;
+        return Embed::trackableEmbedUrlFor($url);
     }
 
     /**
@@ -3290,7 +3237,11 @@ class CoreModifiers extends Modifier
      */
     public function isEmbeddable($url)
     {
-        return Str::contains($url, ['youtu.be', 'youtube', 'vimeo']);
+        if ($url instanceof Embed) {
+            return $url->isEmbeddable();
+        }
+
+        return Embed::isEmbeddableUrl($url);
     }
 
     /**
@@ -3326,6 +3277,28 @@ class CoreModifiers extends Modifier
         return $attributes;
     }
 
+    private function markWithFlags($value, $params, string $flags)
+    {
+        if (! $pattern = array_shift($params)) {
+            return $value;
+        }
+
+        $attributes = $this->buildAttributesFromParameters($params);
+
+        return Html::mapText($value, function ($text) use ($pattern, $attributes, $flags) {
+            $text = Html::decode($text);
+
+            return Str::mapRegex($text, "/({$pattern})/{$flags}", function ($part, $match) use ($attributes) {
+                $part = Html::entities($part);
+                if ($match) {
+                    $part = '<mark'.Html::attributes($attributes).'>'.$part.'</mark>';
+                }
+
+                return $part;
+            });
+        });
+    }
+
     private function getMathModifierNumber($params, $context)
     {
         $number = $params[0];
@@ -3354,7 +3327,7 @@ class CoreModifiers extends Modifier
         }
 
         if (config('statamic.system.localize_dates_in_modifiers')) {
-            $value->setTimezone(Statamic::displayTimezone());
+            $value = $value->copy()->setTimezone(Statamic::displayTimezone());
         }
 
         return $value;
@@ -3373,24 +3346,6 @@ class CoreModifiers extends Modifier
         return $this->usingRuntimeMethodSyntax($context) ?
                 $params[$key] :
                 Arr::get($context, $params[$key], $params[$key]);
-    }
-
-    // unlisted vimeo urls are in the form vimeo.com/id/hash, but embeds pass the hash as a get param
-    private function handleUnlistedVimeoUrls($url)
-    {
-        $hash = '';
-
-        if (! Str::contains($url, 'progressive_redirect') && Str::substrCount($url, '/') > 4) {
-            $hash = Str::afterLast($url, '/');
-            $url = Str::beforeLast($url, '/');
-
-            if (Str::contains($hash, '?')) {
-                $url .= '?'.Str::after($hash, '?');
-                $hash = Str::before($hash, '?');
-            }
-        }
-
-        return [$url, $hash];
     }
 
     private function dumpingAllowed(array $params): bool

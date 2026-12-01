@@ -2,12 +2,14 @@
 
 namespace Statamic\Fieldtypes;
 
+use Closure;
+use Exception;
+use Illuminate\Http\Resources\Json\JsonResource;
 use Illuminate\Support\Collection;
 use Statamic\Contracts\Data\Localization;
 use Statamic\Contracts\Entries\Entry;
 use Statamic\Contracts\Taxonomies\Term as TermContract;
 use Statamic\CP\Column;
-use Statamic\Exceptions\AuthorizationException;
 use Statamic\Exceptions\TaxonomyNotFoundException;
 use Statamic\Exceptions\TermsFieldtypeBothOptionsUsedException;
 use Statamic\Exceptions\TermsFieldtypeTaxonomyOptionUsed;
@@ -158,7 +160,11 @@ class Terms extends Relationship
             ? $parent->locale()
             : Site::current()->handle(); // Use the "current" site so this will get localized appropriately on the front-end.
 
-        if ($single && Blink::has($key = 'terms-augment-'.$site.'-'.json_encode($values))) {
+        // Use the taxonomy-qualified IDs in the cache key, since a value stored by a field
+        // limited to a single taxonomy will not contain the taxonomy handle on its own.
+        $key = 'terms-augment-'.$site.'-'.json_encode($this->convertAugmentationValuesToIds($values));
+
+        if ($single && Blink::has($key)) {
             return Blink::get($key);
         }
 
@@ -181,7 +187,9 @@ class Terms extends Relationship
 
         $ids = $this->convertAugmentationValuesToIds($values);
 
-        $query = (new OrderedQueryBuilder(Term::query(), $ids))
+        $termQuery = Term::query();
+
+        $query = (new OrderedQueryBuilder($termQuery, $ids))
             ->whereIn('id', $ids)
             ->where('site', $site);
 
@@ -194,7 +202,13 @@ class Terms extends Relationship
             && $parent->collection()->taxonomies()->map->handle()->contains($this->field->handle());
 
         if ($shouldQueryCollection) {
-            $query->where('collection', $parent->collectionHandle());
+            // The ids come from the parent entry, so they're already "used" within its
+            // collection. We only need the collection supplied to the terms (for URLs),
+            // not the usage filter that where('collection') applies, which can be costly.
+            // Query builders that don't support this fall back to the previous behavior.
+            method_exists($termQuery, 'withCollectionContext')
+                ? $query->withCollectionContext($parent->collectionHandle())
+                : $query->where('collection', $parent->collectionHandle());
         }
 
         return $query;
@@ -211,7 +225,7 @@ class Terms extends Relationship
                 return "{$taxonomy}::{$value}";
             } else {
                 if (! Str::contains($value, '::')) {
-                    throw new \Exception("Ambigious taxonomy term value [$value]. Field [{$this->field->handle()}] is configured with multiple taxonomies.");
+                    throw new Exception("Ambigious taxonomy term value [$value]. Field [{$this->field->handle()}] is configured with multiple taxonomies.");
                 }
 
                 return $value;
@@ -290,7 +304,11 @@ class Terms extends Relationship
             return collect();
         }
 
-        $this->authorizeTaxonomyAccess($this->getConfiguredTaxonomies());
+        // When the user can't view any of the configured taxonomies, return an empty result
+        // set instead of throwing. The picker treats this like the filter-to-viewable case.
+        if ($this->getViewableTaxonomies($this->getConfiguredTaxonomies())->isEmpty()) {
+            return collect();
+        }
 
         $query = $this->getIndexQuery($request);
 
@@ -301,28 +319,44 @@ class Terms extends Relationship
         return $request->boolean('paginate', true) ? $query->paginate($request->filled('perPage') ? Statamic::cpPerPage($request->integer('perPage')) : 15) : $query->get();
     }
 
-    private function authorizeTaxonomyAccess(array $taxonomies): void
+    private function getViewableTaxonomies(array $taxonomies): Collection
     {
         $user = User::current();
 
-        $authorizedTaxonomies = collect($taxonomies)
+        return collect($taxonomies)
             ->map(fn (string $taxonomyHandle) => Taxonomy::findByHandle($taxonomyHandle))
             ->filter()
             ->filter(fn ($taxonomy) => $user->can('view', $taxonomy));
-
-        throw_if($authorizedTaxonomies->isEmpty(), new AuthorizationException);
     }
 
     public function getResourceCollection($request, $items)
     {
+        // Derive columns only from a taxonomy the user can view. With none viewable, return
+        // empty data and no columns rather than leaking the structure of an unviewable blueprint.
+        if (! $taxonomy = $this->getColumnTaxonomy($request)) {
+            return JsonResource::collection($items)->additional(['meta' => ['columns' => []]]);
+        }
+
         return (new TermsResource($items, $this))
-            ->blueprint($this->getBlueprint($request))
-            ->columnPreferenceKey("taxonomies.{$this->getFirstTaxonomyFromRequest($request)->handle()}.columns");
+            ->blueprint($taxonomy->termBlueprint())
+            ->columnPreferenceKey("taxonomies.{$taxonomy->handle()}.columns");
     }
 
-    protected function getBlueprint($request)
+    protected function getBlueprint($request = null)
     {
-        return $this->getFirstTaxonomyFromRequest($request)->termBlueprint();
+        return $this->getColumnTaxonomy($request)?->termBlueprint();
+    }
+
+    protected function getColumnTaxonomy($request = null)
+    {
+        $taxonomy = $this->getFirstTaxonomyFromRequest($request);
+
+        // Only derive columns from a taxonomy the user can view. If the first configured
+        // taxonomy isn't viewable, fall back to the first viewable configured taxonomy,
+        // or none at all when the user can view none of them.
+        return User::current()->can('view', $taxonomy)
+            ? $taxonomy
+            : $this->getViewableTaxonomies($this->getConfiguredTaxonomies())->first();
     }
 
     protected function getFirstTaxonomyFromRequest($request)
@@ -396,13 +430,16 @@ class Terms extends Relationship
         })->all();
     }
 
+    protected function authorizeItemData($id): bool
+    {
+        return $this->authorizeViewable($this->findTerm($id));
+    }
+
     protected function toItemArray($id)
     {
-        if ($this->usingSingleTaxonomy() && ! Str::contains($id, '::')) {
-            $id = "{$this->taxonomies()[0]}::{$id}";
-        }
+        $id = $this->normalizeTermId($id);
 
-        if (! $term = Term::find($id)) {
+        if (! $term = $this->findTerm($id)) {
             return $this->invalidItemArray($id);
         }
 
@@ -428,6 +465,22 @@ class Terms extends Relationship
         ];
     }
 
+    protected function normalizeTermId($id): string
+    {
+        if ($this->usingSingleTaxonomy() && ! Str::contains($id, '::')) {
+            return "{$this->taxonomies()[0]}::{$id}";
+        }
+
+        return $id;
+    }
+
+    protected function findTerm($id)
+    {
+        $id = $this->normalizeTermId($id);
+
+        return $this->itemCache[$id] ??= Term::find($id);
+    }
+
     protected function getColumns()
     {
         $columns = [Column::make('title')];
@@ -442,11 +495,8 @@ class Terms extends Relationship
     protected function getIndexQuery($request)
     {
         $query = Term::query();
-        $user = User::current();
 
-        $taxonomies = collect($this->getConfiguredTaxonomies())
-            ->map(fn (string $taxonomyHandle) => Taxonomy::findByHandle($taxonomyHandle))
-            ->filter(fn ($taxonomy) => $taxonomy && $user->can('view', $taxonomy))
+        $taxonomies = $this->getViewableTaxonomies($this->getConfiguredTaxonomies())
             ->map->handle()
             ->all();
 
@@ -555,7 +605,7 @@ class Terms extends Relationship
             ->when($taxonomies, fn ($query) => $query->whereIn('taxonomy', $taxonomies));
     }
 
-    public function relationshipQueryIdMapFn(): ?\Closure
+    public function relationshipQueryIdMapFn(): ?Closure
     {
         return $this->usingSingleTaxonomy()
             ? fn ($term) => Str::after($term->id(), '::')

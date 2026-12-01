@@ -61,6 +61,103 @@ class UsersTest extends TestCase
     }
 
     #[Test]
+    public function it_augments_the_current_user_when_value_is_the_current_string()
+    {
+        $this->actingAs(Facades\User::find('123'));
+
+        $augmented = $this->fieldtype(['max_items' => 1])->augment('current');
+
+        $this->assertInstanceOf(User::class, $augmented);
+        $this->assertEquals('123', $augmented->id());
+    }
+
+    #[Test]
+    public function it_augments_the_current_user_to_a_query_builder_when_value_is_the_current_string()
+    {
+        $this->actingAs(Facades\User::find('123'));
+
+        $augmented = $this->fieldtype()->augment('current');
+
+        $this->assertInstanceOf(Builder::class, $augmented);
+        $this->assertEquals(['123'], $augmented->get()->map->id()->all());
+    }
+
+    #[Test]
+    public function it_augments_to_null_when_value_is_the_current_string_and_no_user_is_authenticated()
+    {
+        $augmented = $this->fieldtype(['max_items' => 1])->augment('current');
+
+        $this->assertNull($augmented);
+    }
+
+    #[Test]
+    public function it_resolves_the_current_value_when_preprocessing_for_the_field()
+    {
+        $this->actingAs(Facades\User::find('123'));
+
+        $this->assertEquals(['123'], $this->fieldtype()->preProcess('current'));
+        $this->assertEquals(['123'], $this->fieldtype()->preProcess(['current']));
+        $this->assertEquals(['123', '456'], $this->fieldtype()->preProcess(['current', '456']));
+    }
+
+    #[Test]
+    public function it_keeps_the_current_value_when_preprocessing_the_config()
+    {
+        $this->actingAs(Facades\User::find('123'));
+
+        // The default picker keeps "current" as-is so it round-trips through the
+        // blueprint editor instead of being resolved to the current user's id.
+        $this->assertEquals(['current'], $this->fieldtype(['allow_current' => true])->preProcessConfig('current'));
+        $this->assertEquals(['current'], $this->fieldtype(['allow_current' => true])->preProcessConfig(['current']));
+    }
+
+    #[Test]
+    public function it_includes_a_current_user_option_when_allowed()
+    {
+        $this->actingAs($this->cpUserWithPermissions(['access cp', 'view users']));
+
+        $items = $this->fieldtype(['allow_current' => true])->getIndexItems(new Request(['paginate' => false]));
+
+        $this->assertEquals(['id' => 'current', 'title' => 'Current User', 'editable' => false], $items->first());
+    }
+
+    #[Test]
+    public function it_does_not_include_a_current_user_option_by_default()
+    {
+        $this->actingAs($this->cpUserWithPermissions(['access cp', 'view users']));
+
+        $items = $this->fieldtype()->getIndexItems(new Request(['paginate' => false]));
+
+        $this->assertFalse($items->contains(fn ($item) => $item['id'] === 'current'));
+    }
+
+    #[Test]
+    public function it_excludes_the_current_user_option_when_it_does_not_match_the_search()
+    {
+        $this->actingAs($this->cpUserWithPermissions(['access cp', 'view users']));
+
+        $fieldtype = $this->fieldtype(['allow_current' => true]);
+
+        $this->assertTrue(
+            $fieldtype->getIndexItems(new Request(['paginate' => false, 'search' => 'curr']))
+                ->contains(fn ($item) => $item['id'] === 'current')
+        );
+
+        $this->assertFalse(
+            $fieldtype->getIndexItems(new Request(['paginate' => false, 'search' => 'zzz']))
+                ->contains(fn ($item) => $item['id'] === 'current')
+        );
+    }
+
+    #[Test]
+    public function it_provides_item_data_for_the_current_user_option()
+    {
+        $data = $this->fieldtype(['allow_current' => true])->getItemData(['current']);
+
+        $this->assertEquals([['id' => 'current', 'title' => 'Current User', 'editable' => false]], $data->all());
+    }
+
+    #[Test]
     public function it_shallow_augments_to_a_collection_of_users()
     {
         $augmented = $this->fieldtype()->shallowAugment(['123', 456]);
@@ -99,15 +196,13 @@ class UsersTest extends TestCase
     }
 
     #[Test]
-    public function it_hides_email_from_index_items_without_view_users_permission()
+    public function it_returns_empty_index_items_without_view_users_permission()
     {
         $this->actingAs($this->cpUserWithPermissions(['access cp']));
 
         $items = $this->fieldtype()->getIndexItems(new Request(['paginate' => false]));
-        $namelessUser = $items->firstWhere('id', '789');
 
-        $this->assertArrayNotHasKey('email', $namelessUser);
-        $this->assertEquals('789', $namelessUser['title']);
+        $this->assertTrue($items->isEmpty());
     }
 
     #[Test]

@@ -5,6 +5,7 @@ namespace Tests\Fields;
 use Facades\Statamic\Fields\FieldtypeRepository;
 use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\Attributes\Test;
+use Statamic\Contracts\Forms\Form as FormContract;
 use Statamic\Facades\Field as Fields;
 use Statamic\Fields\Field;
 use Statamic\Fields\Fieldtype;
@@ -354,7 +355,56 @@ class FieldTest extends TestCase
             'required' => true,
             'read_only' => false, // deprecated
             'always_save' => false,
+            'reserve_space_when_hidden' => false,
         ], $field->toPublishArray());
+    }
+
+    #[Test]
+    public function to_publish_array_passes_through_reserve_space_when_hidden()
+    {
+        FieldtypeRepository::partialMock();
+
+        FieldtypeRepository::shouldReceive('find')
+            ->with('example')
+            ->andReturn(new class extends Fieldtype
+            {
+                protected $component = 'example';
+
+                protected $configFields = [];
+            });
+
+        $field = new Field('test', [
+            'type' => 'example',
+            'reserve_space_when_hidden' => true,
+        ]);
+
+        $this->assertTrue($field->toPublishArray()['reserve_space_when_hidden']);
+    }
+
+    #[Test]
+    public function the_publish_array_uses_config_provided_by_the_fieldtype()
+    {
+        FieldtypeRepository::partialMock();
+
+        FieldtypeRepository::shouldReceive('find')
+            ->with('example')
+            ->andReturn(new class extends Fieldtype
+            {
+                protected $configFields = [
+                    'options' => ['type' => 'array'],
+                ];
+
+                public function config(?string $key = null, $fallback = null)
+                {
+                    $config = array_merge(parent::config(), ['options' => ['one' => 'One', 'two' => 'Two']]);
+
+                    return $key ? ($config[$key] ?? $fallback) : $config;
+                }
+            });
+
+        $field = new Field('test', ['type' => 'example']);
+
+        $this->assertSame(['one' => 'One', 'two' => 'Two'], $field->toPublishArray()['options']);
     }
 
     #[Test]
@@ -698,5 +748,23 @@ class FieldTest extends TestCase
 
         $this->assertEquals($field, $return);
         $this->assertEquals($form, $field->form());
+    }
+
+    #[Test]
+    public function set_form_can_be_overridden_without_a_return_type()
+    {
+        $field = new FieldOverridingSetForm('test', ['type' => 'text']);
+
+        $field->setForm($form = new Form);
+
+        $this->assertEquals($form, $field->form());
+    }
+}
+
+class FieldOverridingSetForm extends Field
+{
+    public function setForm(FormContract $form)
+    {
+        return parent::setForm($form);
     }
 }

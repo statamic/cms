@@ -2,6 +2,7 @@
 
 namespace Statamic\Fieldtypes;
 
+use Faker\Generator;
 use Statamic\Facades\GraphQL;
 use Statamic\Fields\Fieldtype;
 
@@ -19,6 +20,12 @@ class Lists extends Fieldtype
                 'display' => __('Default Value'),
                 'instructions' => __('statamic::messages.fields_default_instructions'),
                 'type' => 'list',
+            ],
+            'add_row' => [
+                'display' => __('Add Item Label'),
+                'instructions' => __('statamic::fieldtypes.list.config.add_row'),
+                'type' => 'text',
+                'placeholder' => __('Add Item'),
             ],
         ];
     }
@@ -50,5 +57,15 @@ class Lists extends Fieldtype
     public function toGqlType()
     {
         return GraphQL::listOf(GraphQL::string());
+    }
+
+    public function previewValue(): mixed
+    {
+        return ['Lorem', 'Ipsum', 'Dolor'];
+    }
+
+    public function fakeValue(Generator $faker): mixed
+    {
+        return [$faker->word(), $faker->word(), $faker->word()];
     }
 }

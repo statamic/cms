@@ -1,20 +1,84 @@
 <script setup>
-import { Link, usePage, router } from '@inertiajs/vue3';
+import { Link, router } from '@inertiajs/vue3';
 import { Badge, Icon } from '@ui';
 import useNavigation from './navigation.js';
-import { nextTick, onMounted, onUnmounted, ref, watch } from 'vue';
+import { onMounted, onUnmounted, ref, watch } from 'vue';
 import DynamicHtmlRenderer from '@/components/DynamicHtmlRenderer.vue';
+import { setCpNavToggleHandler, clearCpNavToggleHandler } from './nav-toggle-channel.js';
 
 const { nav, setParentActive, setChildActive } = useNavigation();
 const localStorageKey = 'statamic.nav';
-const isOpen = ref(localStorage.getItem(localStorageKey) !== 'closed');
+
+function readInitialNavOpen() {
+    const stored = localStorage.getItem(localStorageKey);
+    const mobile = window.matchMedia('(width < 1024px)').matches;
+    // Desktop: preserve legacy default (open unless user chose "closed").
+    // Mobile: default to closed on load so the overlay does not cover the CP; only reopen if the user left it explicitly "open".
+    if (mobile) {
+        return stored === 'open';
+    }
+    return stored !== 'closed';
+}
+
+const isOpen = ref(readInitialNavOpen());
 const navRef = ref(null);
-const isMobile = ref(false);
+const isMobile = ref(window.matchMedia('(width < 1024px)').matches);
 const collapsedByViewport = ref(false);
 let clickListenerActive = false;
 let navigateEventListener = null;
+let clickOutsideEnableTimer = null;
+
+function toggle({ persist = true } = {}) {
+    isOpen.value = !isOpen.value;
+    // Reset viewport flag since user is explicitly toggling, so we should respect their preference
+    // even when viewport size changes (don't auto-expand if user manually closed it)
+    collapsedByViewport.value = false;
+    if (persist) {
+        localStorage.setItem(localStorageKey, isOpen.value ? 'open' : 'closed');
+    }
+}
+
+setCpNavToggleHandler(toggle);
+
+onUnmounted(() => {
+    clearCpNavToggleHandler(toggle);
+});
+
+function applyOpenState(open) {
+    const el = document.getElementById('main');
+    el?.classList.toggle('nav-closed', !open);
+    el?.classList.toggle('nav-open', open);
+
+    if (clickOutsideEnableTimer !== null) {
+        clearTimeout(clickOutsideEnableTimer);
+        clickOutsideEnableTimer = null;
+    }
+
+    // Delay enabling the click-outside listener to avoid catching the toggle click.
+    // Clear any pending timer so a fast close cannot leave clickListenerActive stuck true.
+    if (open) {
+        clickListenerActive = false;
+        clickOutsideEnableTimer = setTimeout(() => {
+            clickOutsideEnableTimer = null;
+            clickListenerActive = true;
+        }, 100);
+    } else {
+        clickListenerActive = false;
+    }
+}
+
+watch(isOpen, applyOpenState, { flush: 'post' });
 
 onMounted(() => {
+    // #main isn't in the document until the layout finishes mounting, so an immediate
+    // watcher run would silently miss it and leave the DOM out of sync with isOpen.
+    applyOpenState(isOpen.value);
+
+    const keyBinding = Statamic.$keys.bind(['command+\\', ['[']], (e) => {
+        e.preventDefault();
+        toggle();
+    });
+
     // Check if screen is less than lg breakpoint (1024px)
     const mediaQuery = window.matchMedia('(width < 1024px)');
     isMobile.value = mediaQuery.matches;
@@ -38,38 +102,12 @@ onMounted(() => {
             collapsedByViewport.value = false;
         }
     };
-    
-    mediaQuery.addEventListener('change', handleMediaChange);
-    
-    nextTick(() => {
-        watch(isOpen, (isOpen) => {
-            const el = document.getElementById('main');
-            el.classList.toggle('nav-closed', !isOpen);
-            el.classList.toggle('nav-open', isOpen);
-            
-            // Delay enabling the click-outside listener to avoid catching the toggle click
-            if (isOpen) {
-                setTimeout(() => {
-                    clickListenerActive = true;
-                }, 100);
-            } else {
-                clickListenerActive = false;
-            }
-        }, { immediate: true });
-    });
 
-    // Mark page as fully loaded after all resources are loaded
-    if (document.readyState === 'complete') {
-        document.documentElement.classList.add('page-fully-loaded');
-    } else {
-        window.addEventListener('load', () => {
-            document.documentElement.classList.add('page-fully-loaded');
-        });
-    }
+    mediaQuery.addEventListener('change', handleMediaChange);
 
     // Close nav when clicking outside (only on mobile)
     document.addEventListener('click', handleClickOutside);
-    
+
     // Close nav on mobile when navigating to a different page
     navigateEventListener = router.on('navigate', () => {
         if (isMobile.value && isOpen.value) {
@@ -77,35 +115,36 @@ onMounted(() => {
             localStorage.setItem(localStorageKey, 'closed');
         }
     });
-    
+
     onUnmounted(() => {
         document.removeEventListener('click', handleClickOutside);
         mediaQuery.removeEventListener('change', handleMediaChange);
         if (navigateEventListener) {
             navigateEventListener();
         }
+        if (clickOutsideEnableTimer !== null) {
+            clearTimeout(clickOutsideEnableTimer);
+            clickOutsideEnableTimer = null;
+        }
+        keyBinding.destroy();
     });
 });
 
 function handleClickOutside(event) {
     // Only handle click-outside on mobile (less than lg breakpoint)
     if (!isOpen.value || !clickListenerActive || !isMobile.value) return;
+    // Never treat the global header burger as an "outside" click — same gesture can race
+    // with document bubble listeners and cancel the toggle.
+    const target = event.target;
+    if (target instanceof Element && target.closest('[data-cp-global-nav-toggle]')) return;
     if (navRef.value && !navRef.value.contains(event.target)) {
         isOpen.value = false;
         localStorage.setItem(localStorageKey, 'closed');
     }
 }
 
-function toggle() {
-    isOpen.value = !isOpen.value;
-    // Reset viewport flag since user is explicitly toggling, so we should respect their preference
-    // even when viewport size changes (don't auto-expand if user manually closed it)
-    collapsedByViewport.value = false;
-    localStorage.setItem(localStorageKey, isOpen.value ? 'open' : 'closed');
-}
-
 function handleParentClick(event, item) {
-	if (event.defaultPrevented) return;
+    if (event.defaultPrevented) return;
 
     // Prevent opening in a new tab from updating the active state.
     if (event.ctrlKey || event.metaKey || event.which === 2) return;
@@ -120,7 +159,7 @@ function handleParentClick(event, item) {
 }
 
 function handleChildClick(event, item, child) {
-	if (event.defaultPrevented) return;
+    if (event.defaultPrevented) return;
 
     // Prevent opening in a new tab from updating the active state.
     if (event.ctrlKey || event.metaKey || event.which === 2) return;
@@ -145,12 +184,15 @@ function shouldRenderAsInertiaLink(item) {
     return isUrlWithinControlPanel(item.url);
 }
 
-Statamic.$keys.bind(['command+\\', ['[']], (e) => {
-    e.preventDefault();
-    toggle();
+Statamic.$events.$on('nav.open', (options) => {
+    if (isOpen.value) return;
+    toggle(options);
 });
 
-Statamic.$events.$on('nav.toggle', toggle);
+Statamic.$events.$on('nav.close', (options) => {
+    if (!isOpen.value) return;
+    toggle(options);
+});
 </script>
 
 <template>

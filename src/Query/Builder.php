@@ -42,6 +42,7 @@ abstract class Builder implements Contract
         '>=' => 'GreaterThanOrEqualTo',
         '<=' => 'LessThanOrEqualTo',
     ];
+    protected $likePatterns = [];
 
     public function __call($method, $args)
     {
@@ -72,7 +73,16 @@ abstract class Builder implements Contract
 
     public function offset($value)
     {
-        $this->offset = max(0, $value);
+        $value = max(0, $value);
+
+        // A large page number can overflow the offset arithmetic in forPage()/chunk() into a
+        // float, which array_slice() rejects. Clamp an out-of-range offset to PHP_INT_MAX so it
+        // yields an empty page instead of throwing.
+        if (is_float($value)) {
+            $value = $value >= PHP_INT_MAX ? PHP_INT_MAX : (int) $value;
+        }
+
+        $this->offset = $value;
 
         return $this;
     }
@@ -189,7 +199,7 @@ abstract class Builder implements Contract
 
     public function prepareValueAndOperator($value, $operator, $useDefault = false)
     {
-        $loweredOperator = strtolower((string) $operator);
+        $loweredOperator = is_string($operator) ? strtolower($operator) : $operator;
 
         if ($useDefault) {
             return [$operator, '='];
@@ -208,7 +218,7 @@ abstract class Builder implements Contract
 
     protected function invalidOperator($operator)
     {
-        if (is_null($operator)) {
+        if (! is_string($operator)) {
             return true;
         }
 
@@ -432,7 +442,7 @@ abstract class Builder implements Contract
             $value = Carbon::parse($value);
         }
 
-        $value = Carbon::parse($value->format('Y-m-d')); // we only care about the date part
+        $value = Carbon::instance($value)->setTimezone(config('app.timezone'))->startOfDay(); // we only care about the date part
 
         $this->wheres[] = [
             'type' => 'Date',
@@ -558,7 +568,7 @@ abstract class Builder implements Contract
             $value = Carbon::parse($value);
         }
 
-        $value = $value->format('H:i:s'); // we only care about the time part
+        $value = Carbon::instance($value)->setTimezone(config('app.timezone'))->format('H:i:s'); // we only care about the time part
 
         $this->wheres[] = [
             'type' => 'Time',
@@ -765,6 +775,10 @@ abstract class Builder implements Contract
 
     protected function filterTestEquals($item, $value)
     {
+        if ($item instanceof DateTimeInterface && $value instanceof DateTimeInterface) {
+            return $item == $value;
+        }
+
         return strtolower($item ?? '') === strtolower($value ?? '');
     }
 
@@ -803,7 +817,10 @@ abstract class Builder implements Contract
             $item = json_encode($item);
         }
 
-        $pattern = Pattern::sqlLikeToRegex($like);
+        // What's being looked for is the same for every item, so its pattern is only worked out for the first.
+        $pattern = is_string($like)
+            ? $this->likePatterns[$like] ??= Pattern::sqlLikeToRegex($like)
+            : Pattern::sqlLikeToRegex($like);
 
         return preg_match('/'.$pattern.'/imu', (string) $item);
     }

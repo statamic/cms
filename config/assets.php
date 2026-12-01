@@ -46,14 +46,37 @@ return [
         | Save Cached Images
         |--------------------------------------------------------------------------
         |
-        | Enabling this will make Glide save publicly accessible images. It will
-        | increase performance at the cost of the dynamic nature of HTTP based
-        | image manipulation. You will need to invalidate images manually.
+        | This controls how manipulated images are cached and served.
+        |
+        | false  - Images are generated on each HTTP request via Glide routes.
+        | true   - Images are eagerly generated during template rendering and
+        |          saved to a publicly accessible location.
+        | 'hybrid' - Images are generated on-demand on the first HTTP request,
+        |          then saved to a publicly accessible location so the web
+        |          server can serve them directly on subsequent requests.
+        |
+        | When using true or 'hybrid', you should configure the cache_path below.
         |
         */
 
         'cache' => false,
         'cache_path' => public_path('img'),
+
+        /*
+        |--------------------------------------------------------------------------
+        | Cached Image Permissions
+        |--------------------------------------------------------------------------
+        |
+        | The permissions given to the directories and files Glide creates when
+        | caching manipulated images to the local filesystem. Directory
+        | permissions are still subject to the process's umask.
+        |
+        */
+
+        'permissions' => [
+            'directory' => 0755,
+            'file' => 0644,
+        ],
 
         /*
         |--------------------------------------------------------------------------
@@ -69,6 +92,19 @@ return [
         'defaults' => [
             // 'quality' => 50,
         ],
+
+        /*
+        |--------------------------------------------------------------------------
+        | Crop Quality
+        |--------------------------------------------------------------------------
+        |
+        | The quality used when saving images cropped in the control panel. The
+        | user may override this per crop. When null, the quality defined in
+        | the "defaults" above will be used, otherwise it falls back to 90.
+        |
+        */
+
+        'crop_quality' => null,
 
         /*
         |--------------------------------------------------------------------------
@@ -135,8 +171,9 @@ return [
     | Control Panel Video Thumbnails
     |--------------------------------------------------------------------------
     |
-    | When enabled, Statamic will generate thumbnails for videos.
-    | Generated thumbnails are displayed in the Control Panel.
+    | When enabled, Statamic will generate thumbnails for videos when FFmpeg
+    | is available. Generated thumbnails are displayed in the Control Panel.
+    | Without FFmpeg, videos fall back to a filetype icon.
     |
     */
 
@@ -259,6 +296,7 @@ return [
     |
     | Statamic uses FFmpeg to extract thumbnails from videos to be shown in the
     | Control Panel. You may adjust the binary location and cache path here.
+    | The configured binary must exist and be executable.
     |
     */
 
@@ -281,6 +319,21 @@ return [
     'set_preview_images' => [
         'container' => 'assets',
         'folder' => 'set-previews',
+    ],
+
+    /*
+     *--------------------------------------------------------------------------
+     * Image Choice Images
+     *--------------------------------------------------------------------------
+     *
+     * The Image Choice fieldtype on forms allows you to present images for a
+     * visitor to choose from. Here you may specify the asset container and
+     * folder where these images are stored.
+     */
+
+    'image_choice_images' => [
+        'container' => 'assets',
+        'folder' => null,
     ],
 
 ];

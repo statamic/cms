@@ -13,6 +13,8 @@ use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Storage;
 use League\Flysystem\PathTraversalDetected;
+use League\Flysystem\UnableToWriteFile;
+use League\Glide\Server;
 use Mockery;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
@@ -43,10 +45,11 @@ use Statamic\Support\Arr;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 use Tests\PreventSavingStacheItemsToDisk;
 use Tests\TestCase;
+use Tests\WindowsHelpers;
 
 class AssetTest extends TestCase
 {
-    use PreventSavingStacheItemsToDisk;
+    use PreventSavingStacheItemsToDisk, WindowsHelpers;
 
     private $container;
 
@@ -610,7 +613,7 @@ class AssetTest extends TestCase
     #[Test]
     public function it_checks_if_its_a_video_file()
     {
-        $extensions = ['h264', 'mp4', 'm4v', 'ogv', 'webm'];
+        $extensions = ['h264', 'mp4', 'm4v', 'ogv', 'webm', 'mov', 'mpeg', 'mpg', 'mkv'];
 
         foreach ($extensions as $ext) {
             $this->assertTrue((new Asset)->path("path/to/asset.$ext")->isVideo());
@@ -838,6 +841,50 @@ class AssetTest extends TestCase
     }
 
     #[Test]
+    public function it_generates_meta_on_demand_if_it_doesnt_exist_on_a_disk_that_throws_exceptions()
+    {
+        Storage::fake('test', ['throw' => true]);
+
+        $file = UploadedFile::fake()->image('image.jpg', 30, 60); // creates a 723 byte image
+        Storage::disk('test')->putFileAs('foo', $file, 'image.jpg');
+        $realFilePath = Storage::disk('test')->path('foo/image.jpg');
+        touch($realFilePath, $timestamp = Carbon::parse('2021-02-22 09:41:42')->timestamp);
+
+        $container = Facades\AssetContainer::make('test')->disk('test');
+        $asset = (new Asset)->container($container)->path('foo/image.jpg');
+
+        $meta = [
+            'data' => [],
+            'size' => 723,
+            'last_modified' => $timestamp,
+            'width' => 30,
+            'height' => 60,
+            'mime_type' => 'image/jpeg',
+            'duration' => null,
+        ];
+
+        $this->assertEquals($meta, $asset->meta());
+        $this->assertEquals($meta, YAML::parse(Storage::disk('test')->get('foo/.meta/image.jpg.yaml')));
+    }
+
+    #[Test]
+    public function it_uploads_to_a_disk_that_throws_exceptions_while_the_last_modified_index_is_in_use()
+    {
+        Storage::fake('test', ['throw' => true]);
+
+        $container = Facades\AssetContainer::make('test')->disk('test')->save();
+
+        Facades\Stache::store('assets::test')->cacheIndexUsage('last_modified');
+
+        $asset = $container->makeAsset('image.jpg');
+
+        $asset->upload(UploadedFile::fake()->image('image.jpg', 30, 60));
+
+        $this->assertTrue(Storage::disk('test')->exists('.meta/image.jpg.yaml'));
+        $this->assertNotNull($asset->lastModified());
+    }
+
+    #[Test]
     public function it_generates_meta_on_demand_if_a_required_value_is_missing()
     {
         Storage::fake('test');
@@ -869,6 +916,61 @@ class AssetTest extends TestCase
         $asset->size();
 
         $this->assertEquals($completeMeta, YAML::parse(Storage::disk('test')->get('foo/.meta/image.jpg.yaml')));
+    }
+
+    #[Test]
+    public function it_doesnt_regenerate_meta_when_a_value_is_null()
+    {
+        Storage::fake('test');
+        Storage::disk('test')->put('foo/video.mp4', '');
+
+        $container = Facades\AssetContainer::make('test')->disk('test');
+        $asset = (new Asset)->container($container)->path('foo/video.mp4');
+
+        $meta = [
+            'data' => [],
+            'size' => 0,
+            'last_modified' => 1614000000,
+            'width' => null,
+            'height' => null,
+            'mime_type' => 'video/mp4',
+            'duration' => null,
+        ];
+
+        Storage::disk('test')->put('foo/.meta/video.mp4.yaml', YAML::dump($meta));
+
+        \Facades\Statamic\Assets\Attributes::shouldReceive('asset')->never();
+
+        $this->assertNull($asset->width());
+        $this->assertNull($asset->height());
+        $this->assertNull($asset->duration());
+        $this->assertEquals($meta, YAML::parse(Storage::disk('test')->get('foo/.meta/video.mp4.yaml')));
+    }
+
+    #[Test]
+    public function it_returns_all_meta_without_regenerating_when_the_key_is_null()
+    {
+        Storage::fake('test');
+        Storage::disk('test')->put('foo/video.mp4', '');
+
+        $container = Facades\AssetContainer::make('test')->disk('test');
+        $asset = (new Asset)->container($container)->path('foo/video.mp4');
+
+        $meta = [
+            'data' => [],
+            'size' => 0,
+            'last_modified' => 1614000000,
+            'width' => null,
+            'height' => null,
+            'mime_type' => 'video/mp4',
+            'duration' => null,
+        ];
+
+        Storage::disk('test')->put('foo/.meta/video.mp4.yaml', YAML::dump($meta));
+
+        \Facades\Statamic\Assets\Attributes::shouldReceive('asset')->never();
+
+        $this->assertEquals($meta, $asset->meta(null));
     }
 
     #[Test]
@@ -1288,6 +1390,7 @@ class AssetTest extends TestCase
         $disk->put('new/asset-1.txt', 'Another existing asset');
         $container = Facades\AssetContainer::make('test')->disk('local');
         Facades\AssetContainer::shouldReceive('save')->with($container);
+        Facades\AssetContainer::shouldReceive('find')->with('assets')->andReturnNull();
         Facades\AssetContainer::shouldReceive('findByHandle')->with('test')->andReturn($container);
         $asset = $container->makeAsset('old/asset.txt')->data(['foo' => 'bar']);
         $asset->save();
@@ -1308,6 +1411,7 @@ class AssetTest extends TestCase
         $disk->put('old/asset.txt', 'The asset contents');
         $container = Facades\AssetContainer::make('test')->disk('local');
         Facades\AssetContainer::shouldReceive('save')->with($container);
+        Facades\AssetContainer::shouldReceive('find')->with('assets')->andReturnNull();
         Facades\AssetContainer::shouldReceive('findByHandle')->with('test')->andReturn($container);
         $asset = $container->makeAsset('old/asset.txt')->data(['foo' => 'bar']);
         $asset->save();
@@ -1329,6 +1433,7 @@ class AssetTest extends TestCase
         $disk->put('new/asset.txt', 'Existing asset');
         $container = Facades\AssetContainer::make('test')->disk('local');
         Facades\AssetContainer::shouldReceive('save')->with($container);
+        Facades\AssetContainer::shouldReceive('find')->with('assets')->andReturnNull();
         Facades\AssetContainer::shouldReceive('findByHandle')->with('test')->andReturn($container);
         $asset = $container->makeAsset('old/asset.txt')->data(['foo' => 'bar']);
         $asset->save();
@@ -1891,6 +1996,34 @@ class AssetTest extends TestCase
         Event::assertNotDispatched(AssetCreated::class);
     }
 
+    #[Test]
+    public function it_throws_an_exception_when_the_uploaded_file_cannot_be_written_to_the_disk()
+    {
+        $this->markTestSkippedInWindows('Windows does not support Unix file permissions.');
+
+        Event::fake([AssetSaved::class, AssetUploaded::class, AssetCreated::class]);
+
+        $asset = (new Asset)->container($this->container)->path('asset.jpg')->syncOriginal();
+
+        Facades\AssetContainer::shouldReceive('findByHandle')->with('test_container')->andReturn($this->container);
+
+        chmod($root = Storage::disk('test')->path(''), 0555);
+
+        try {
+            $asset->upload(UploadedFile::fake()->image('asset.jpg', 13, 15));
+
+            $this->fail('An exception should have been thrown.');
+        } catch (UnableToWriteFile $e) {
+            $this->assertStringContainsString('asset.jpg', $e->getMessage());
+        } finally {
+            chmod($root, 0755);
+        }
+
+        Event::assertNotDispatched(AssetSaved::class);
+        Event::assertNotDispatched(AssetUploaded::class);
+        Event::assertNotDispatched(AssetCreated::class);
+    }
+
     private function uploadFileTest()
     {
         Event::fake();
@@ -2047,6 +2180,66 @@ class AssetTest extends TestCase
     }
 
     #[Test]
+    public function it_keeps_the_original_extension_when_uploading_a_gif_into_a_container_with_new_extension_format()
+    {
+        Event::fake();
+
+        config(['statamic.assets.image_manipulation.presets.enforce_png' => [
+            'fm' => 'png',
+        ]]);
+
+        $this->container->sourcePreset('enforce_png');
+
+        $asset = (new Asset)->container($this->container)->path('path/to/asset.gif')->syncOriginal();
+
+        Facades\AssetContainer::shouldReceive('findByHandle')->with('test_container')->andReturn($this->container);
+
+        // GIFs aren't run through the source preset, so they keep their format.
+        Facades\Glide::partialMock()->shouldReceive('server')->never();
+
+        $return = $asset->upload(UploadedFile::fake()->image('asset.gif', 20, 30));
+
+        $this->assertEquals($asset, $return);
+        Storage::disk('test')->assertMissing('path/to/asset.png');
+        Storage::disk('test')->assertExists('path/to/asset.gif');
+        $this->assertEquals('path/to/asset.gif', $asset->path());
+    }
+
+    #[Test]
+    public function it_keeps_the_original_extension_when_the_source_preset_fails_to_process_the_upload()
+    {
+        Event::fake();
+
+        config(['statamic.assets.image_manipulation.presets.enforce_png' => [
+            'fm' => 'png',
+        ]]);
+
+        $this->container->sourcePreset('enforce_png');
+
+        $asset = (new Asset)->container($this->container)->path('path/to/asset.jpg')->syncOriginal();
+
+        Facades\AssetContainer::shouldReceive('findByHandle')->with('test_container')->andReturn($this->container);
+
+        ImageValidator::partialMock()
+            ->shouldReceive('isValidImage')
+            ->with('jpg', 'image/jpeg')
+            ->andReturnTrue()
+            ->once();
+
+        // The original file is stored when the source preset can't be applied, so it keeps its format.
+        $server = Mockery::mock(Server::class);
+        $server->shouldReceive('makeImage')->andThrow(new \Exception('Unable to encode the image.'));
+        Facades\Glide::partialMock()->shouldReceive('server')->andReturn($server);
+
+        $return = $asset->upload(UploadedFile::fake()->image('asset.jpg', 20, 30));
+
+        $this->assertEquals($asset, $return);
+        Storage::disk('test')->assertMissing('path/to/asset.png');
+        Storage::disk('test')->assertExists('path/to/asset.jpg');
+        $this->assertEquals('path/to/asset.jpg', $asset->path());
+    }
+
+    #[Test]
     public function it_sanitizes_svgs_on_upload()
     {
         Event::fake();
@@ -2092,6 +2285,95 @@ class AssetTest extends TestCase
         $this->assertStringContainsString('</script>', $asset->contents());
     }
 
+    #[Test]
+    #[DataProvider('unnormalizedSvgExtensionProvider')]
+    public function it_sanitizes_svgs_on_upload_regardless_of_how_the_extension_is_written($extension)
+    {
+        if (trim($extension) !== $extension) {
+            $this->markTestSkippedInWindows('Windows does not allow filenames with trailing whitespace.');
+        }
+
+        Event::fake();
+
+        // Disable filename lowercasing so the uppercase extension actually
+        // reaches the disk, otherwise it'd be normalized before we could
+        // prove the sanitization check itself is case insensitive.
+        config()->set('statamic.assets.lowercase', false);
+
+        $asset = (new Asset)->container($this->container)->path($path = "path/to/asset.{$extension}")->syncOriginal();
+
+        Facades\AssetContainer::shouldReceive('findByHandle')->with('test_container')->andReturn($this->container);
+        Storage::disk('test')->assertMissing($path);
+
+        $return = $asset->upload(UploadedFile::fake()->createWithContent("asset.{$extension}", '<?xml version="1.0" encoding="UTF-8" standalone="no"?><svg xmlns="http://www.w3.org/2000/svg" width="500" height="500"><script type="text/javascript">alert(`Bad stuff could go in here.`);</script></svg>'));
+
+        $this->assertEquals($asset, $return);
+        Storage::disk('test')->assertExists($path);
+        $this->assertEquals($path, $asset->path());
+
+        // Ensure the inline scripts were stripped out.
+        $this->assertStringNotContainsString('<script', $asset->contents());
+        $this->assertStringNotContainsString('Bad stuff could go in here.', $asset->contents());
+        $this->assertStringNotContainsString('</script>', $asset->contents());
+    }
+
+    public static function unnormalizedSvgExtensionProvider()
+    {
+        return [
+            'uppercase' => ['SVG'],
+            'mixed case' => ['Svg'],
+            'trailing whitespace' => ['svg '],
+            'uppercase with trailing whitespace' => ['SVG '],
+        ];
+    }
+
+    #[Test]
+    #[DataProvider('xmlStylesheetSvgProvider')]
+    public function it_removes_xml_stylesheet_instructions_from_svgs_on_upload($svg)
+    {
+        Event::fake();
+
+        $asset = (new Asset)->container($this->container)->path('path/to/asset.svg')->syncOriginal();
+
+        Facades\AssetContainer::shouldReceive('findByHandle')->with('test_container')->andReturn($this->container);
+
+        $asset->upload(UploadedFile::fake()->createWithContent('asset.svg', $svg));
+
+        $this->assertStringNotContainsString('xml-stylesheet', $asset->contents());
+    }
+
+    #[Test]
+    #[DataProvider('xmlStylesheetSvgProvider')]
+    public function it_removes_xml_stylesheet_instructions_from_svgs_on_reupload($svg)
+    {
+        Event::fake();
+
+        $asset = (new Asset)->container($this->container)->path('path/to/asset.svg')->syncOriginal();
+
+        Facades\AssetContainer::shouldReceive('findByHandle')->with('test_container')->andReturn($this->container);
+
+        $asset->upload(UploadedFile::fake()->createWithContent('asset.svg', '<svg xmlns="http://www.w3.org/2000/svg"/>'));
+
+        Storage::fake('local')->put('path/to/replacement.svg', $svg);
+
+        $asset->reupload(new ReplacementFile('path/to/replacement.svg'));
+
+        $this->assertStringNotContainsString('xml-stylesheet', $asset->contents());
+    }
+
+    public static function xmlStylesheetSvgProvider()
+    {
+        // A processing instruction telling the browser to apply an inline xslt
+        // stylesheet, which would replace the image with arbitrary html.
+        $instruction = '<?xml-stylesheet type="text/xsl" href="data:text/xml;base64,PHhzbDpzdHlsZXNoZWV0Lz4="?>';
+
+        return [
+            'on its own' => [$instruction.'<svg xmlns="http://www.w3.org/2000/svg"/>'],
+            'after a declaration' => ['<?xml version="1.0"?>'.$instruction.'<svg xmlns="http://www.w3.org/2000/svg"/>'],
+            'on separate lines' => ['<?xml version="1.0"?>'."\n".$instruction."\n".'<svg xmlns="http://www.w3.org/2000/svg"/>'],
+        ];
+    }
+
     public static function nonGlideableFileExtensionsProvider()
     {
         return [
@@ -2115,6 +2397,10 @@ class AssetTest extends TestCase
 
         $this->container->sourcePreset('small');
 
+        // Glide only creates its temp directory when it actually processes an image, so
+        // create it up front. Otherwise there'd be nothing for the assertion below to check.
+        app('files')->makeDirectory($glideDir = storage_path('statamic/glide/tmp'), 0777, true, true);
+
         $asset = (new Asset)->container($this->container)->path("path/to/file.{$extension}")->syncOriginal();
 
         Facades\AssetContainer::shouldReceive('findByHandle')->with('test_container')->andReturn($this->container);
@@ -2126,7 +2412,6 @@ class AssetTest extends TestCase
         $return = $asset->upload(UploadedFile::fake()->createWithContent("file.{$extension}", '<svg width="20" height="30"></svg>'));
 
         $this->assertEquals($asset, $return);
-        $this->assertDirectoryExists($glideDir = storage_path('statamic/glide/tmp'));
         $this->assertEmpty(app('files')->allFiles($glideDir)); // no temp files
         Storage::disk('test')->assertExists("path/to/file.{$extension}");
         $this->assertEquals("path/to/file.{$extension}", $asset->path());
@@ -2376,6 +2661,32 @@ class AssetTest extends TestCase
         $asset = (new Asset)->container($container)->path('path/to/test.txt');
 
         $this->assertEquals('http://example.com/path/to/test.txt', $asset->absoluteUrl());
+    }
+
+    #[Test]
+    #[DataProvider('urlEncodingProvider')]
+    public function it_encodes_the_url($path, $expected)
+    {
+        $container = $this->mock(AssetContainer::class);
+        $container->shouldReceive('private')->andReturnFalse();
+        $container->shouldReceive('url')->andReturn('http://example.com/container');
+        $container->shouldReceive('absoluteUrl')->andReturn('http://example.com/container');
+        $asset = (new Asset)->container($container)->path($path);
+
+        $this->assertEquals('http://example.com/container'.$expected, $asset->url());
+        $this->assertEquals('http://example.com/container'.$expected, $asset->absoluteUrl());
+        $this->assertEquals('http://example.com/container'.$expected, (string) $asset);
+    }
+
+    public static function urlEncodingProvider()
+    {
+        return [
+            'nothing to encode' => ['path/to/test.txt', '/path/to/test.txt'],
+            'spaces' => ['path/to/Image X - Whatever_17.jpg', '/path/to/Image%20X%20-%20Whatever_17.jpg'],
+            'accents' => ['path/to/Dún Laoghaire_18 2.jpg', '/path/to/D%C3%BAn%20Laoghaire_18%202.jpg'],
+            'spaces in folders' => ['path to/my folder/test.txt', '/path%20to/my%20folder/test.txt'],
+            'literal percent sequences' => ['path/to/photo%20one.jpg', '/path/to/photo%2520one.jpg'],
+        ];
     }
 
     #[Test]

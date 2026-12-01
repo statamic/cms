@@ -47,6 +47,20 @@ class Date extends FieldtypeFilter
     {
         $operator = $values['operator'];
 
+        if ($this->fieldtype->config('mode') === 'range') {
+            match ($operator) {
+                '<' => $query->where("{$handle}->start", '<', Carbon::parse($values['value'])),
+                '>' => $query->where("{$handle}->end", '>', Carbon::parse($values['value'])),
+                'between' => $query
+                    ->whereDate("{$handle}->start", '<=', Carbon::parse($values['range_value']['end']))
+                    ->whereDate("{$handle}->end", '>=', Carbon::parse($values['range_value']['start'])),
+                'null' => $query->whereNull($handle),
+                'not-null' => $query->whereNotNull($handle),
+            };
+
+            return;
+        }
+
         if ($operator == 'between') {
             $query->whereDate($handle, '>=', Carbon::parse($values['range_value']['start']));
             $query->whereDate($handle, '<=', Carbon::parse($values['range_value']['end']));
@@ -81,7 +95,7 @@ class Date extends FieldtypeFilter
 
     public function isComplete($values): bool
     {
-        $values = array_filter($values);
+        $values = Arr::removeNullValues($values);
 
         if (! $operator = Arr::get($values, 'operator')) {
             return false;
