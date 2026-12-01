@@ -5,6 +5,7 @@ import { Badge, Icon, Subheading } from '@ui';
 import FieldNumber from '@/components/forms/FieldNumber.vue';
 import { categories, categoryColorClasses } from '@/components/forms/builder/categories';
 import { operatorLabel } from '@/components/forms/logic/operatorLabels';
+import { valueLabel } from '@/components/field-conditions/valueOptions';
 import { __ } from '@/bootstrap/globals';
 
 type Condition = {
@@ -70,7 +71,7 @@ const firstField = computed(() => {
 });
 
 const hasValue = (condition: Condition): boolean => condition.value !== null && condition.value !== undefined && condition.value !== '';
-const displayValue = (condition: Condition): string => (Array.isArray(condition.value) ? condition.value.join(', ') : String(condition.value));
+const displayValue = (condition: Condition): string => valueLabel(findField(condition.field), condition.operator, condition.value);
 
 const previewParts = computed<SummaryPart[]>(() =>
     completeConditions.value.flatMap((condition, index) => {

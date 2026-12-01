@@ -12,6 +12,7 @@ import {
 import PageRule from '@/components/forms/builder/pages/PageRule.vue';
 import FieldNumber from '@/components/forms/FieldNumber.vue';
 import { categories, categoryColorClasses } from '@/components/forms/builder/categories';
+import { valueLabel } from '@/components/field-conditions/valueOptions';
 import { operatorLabel } from './operatorLabels';
 
 const emit = defineEmits(['collapsed', 'expanded', 'removed', 'update:rule']);
@@ -59,10 +60,7 @@ const previewParts = computed(() => {
             parts.push({ type: 'operator', text: operatorLabel(condition.operator) });
 
             if (condition.value !== null && condition.value !== undefined && condition.value !== '') {
-                const displayValue = Array.isArray(condition.value)
-                    ? condition.value.join(', ')
-                    : String(condition.value);
-                parts.push({ type: 'value', text: displayValue });
+                parts.push({ type: 'value', text: valueLabel(getFieldConfig(condition.field), condition.operator, condition.value) });
             }
         } else {
             parts.push({ type: 'join', text: condition.join === 'or' ? __('or') : __('and') });
@@ -70,10 +68,7 @@ const previewParts = computed(() => {
             parts.push({ type: 'operator', text: operatorLabel(condition.operator) });
 
             if (condition.value !== null && condition.value !== undefined && condition.value !== '') {
-                const displayValue = Array.isArray(condition.value)
-                    ? condition.value.join(', ')
-                    : String(condition.value);
-                parts.push({ type: 'value', text: displayValue });
+                parts.push({ type: 'value', text: valueLabel(getFieldConfig(condition.field), condition.operator, condition.value) });
             }
         }
     });
