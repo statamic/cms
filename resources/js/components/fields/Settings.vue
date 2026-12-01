@@ -290,7 +290,7 @@ export default {
             update({
                 id: this.id,
                 type: this.type,
-                values: this.$refs.container.visibleValues,
+                values: this.$refs.container?.visibleValues ?? this.values,
                 fields: this.fields,
                 isInsideSet: this.isInsideSet,
             })
