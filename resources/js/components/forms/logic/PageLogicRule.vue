@@ -28,7 +28,6 @@ const props = defineProps({
 });
 
 const getFieldConfig = (handle) => props.suggestableFields.find(field => field.handle === handle);
-const getFieldDisplay = (handle) => __(getFieldConfig(handle)?.config?.display) || handle;
 
 const getIconClass = (category) => {
     const color = categories[category]?.color || 'gray';
@@ -69,7 +68,8 @@ const previewParts = computed(() => {
             }
         } else {
             parts.push({ type: 'join', text: condition.join === 'or' ? __('or') : __('and') });
-            parts.push({ type: 'field', text: getFieldDisplay(condition.field), field: fieldBadge(condition.field) });
+            const field = fieldBadge(condition.field);
+            parts.push({ type: 'field', text: field.display, field });
             parts.push({ type: 'operator', text: operatorLabel(condition.operator) });
 
             if (condition.value !== null && condition.value !== undefined && condition.value !== '') {

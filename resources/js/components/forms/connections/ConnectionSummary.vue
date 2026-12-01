@@ -81,7 +81,8 @@ const previewParts = computed<SummaryPart[]>(() =>
 
         if (index > 0) {
             parts.push({ type: PartType.Join, text: condition.join === 'or' ? __('or') : __('and') });
-            parts.push({ type: PartType.Field, text: fieldDisplay(condition.field), field: fieldBadge(condition.field) });
+            const field = fieldBadge(condition.field);
+            parts.push({ type: PartType.Field, text: field.display, field });
         }
 
         parts.push({ type: PartType.Operator, text: operatorLabel(condition.operator) });
