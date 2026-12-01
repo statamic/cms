@@ -10,7 +10,7 @@
                 ref="search"
                 autofocus
                 @keydown.esc="cancelSearch"
-                :placeholder="`${__('Search')}...`"
+                :placeholder="__('Search...')"
             />
         </div>
 
@@ -28,7 +28,7 @@
                             <ui-description :text="group.description" />
                         </ui-panel-header>
                         <div class="grid grid-cols-[repeat(auto-fill,minmax(180px,1fr))] gap-1.5">
-                        <div v-for="fieldtype in group.fieldtypes" :key="fieldtype.handle">
+                        <div v-for="fieldtype in group.fieldtypes" :key="fieldtype.handle" class="contain-layout">
                             <button
                                 class="flex items-center gap-2 w-full px-3 py-2.5 group bg-white dark:bg-gray-850 shadow-ui-sm rounded-xl border border-gray-200 dark:border-x-0 dark:border-b-0 dark:border-gray-700 cursor-pointer"
                                 type="button"
@@ -60,6 +60,10 @@ export default {
         Icon,
     },
 
+    inject: {
+        fieldtypeSelectorSource: { default: null },
+    },
+
     props: {
         allowTitle: {
             default: false,
@@ -74,7 +78,7 @@ export default {
 
     data: function () {
         return {
-            categories: {
+            categories: this.fieldtypeSelectorSource?.categories ?? {
                 text: {
                     title: __('Text & Rich Content'),
                     description: __('fieldtypes.picker.category.text.description'),
@@ -112,18 +116,11 @@ export default {
         fieldtypes() {
             if (!this.fieldtypesLoaded) return;
 
-            return loadedFieldtypes.value.data;
-        },
-
-        isFormBlueprint() {
-            return !!this.$config.get('isFormBlueprint');
+            return this.fieldtypeSelectorSource?.fieldtypes ?? loadedFieldtypes.value;
         },
 
         fieldtypesLoaded() {
-            // The cache is shared across every picker instance, but form and regular blueprints
-            // request different lists. Only treat it as loaded when the cached list matches the
-            // current blueprint mode, otherwise we'll refetch the correct one.
-            return Array.isArray(loadedFieldtypes.value?.data) && loadedFieldtypes.value.forms === this.isFormBlueprint;
+            return !!this.fieldtypeSelectorSource || Array.isArray(loadedFieldtypes.value);
         },
 
         allFieldtypes() {
@@ -174,7 +171,7 @@ export default {
 
                 this.allFieldtypes.forEach((fieldtype) => {
                     let categories = fieldtype.categories;
-                    if (categories.length === 0) categories = ['special'];
+                    if (categories.length === 0) categories = [this.fieldtypeSelectorSource?.defaultCategory ?? 'special'];
                     if (categories.includes(handle)) category.fieldtypes.push(fieldtype);
                 });
 
@@ -232,14 +229,8 @@ export default {
     created() {
         if (this.fieldtypesLoaded) return;
 
-        const forms = this.isFormBlueprint;
-
-        let url = cp_url('fields/fieldtypes?selectable=true');
-
-        if (forms) url += '&forms=true';
-
-        this.$axios.get(url)
-            .then((response) => (loadedFieldtypes.value = { forms, data: response.data }))
+        this.$axios.get(cp_url('fields/fieldtypes?selectable=true'))
+            .then((response) => (loadedFieldtypes.value = response.data))
             .catch((e) => {
                 this.$toast.error(e.response?.data?.message || __('Something went wrong'));
                 this.close();
@@ -252,9 +243,7 @@ export default {
                 return this.selectMeta(selection);
             }
 
-            const field = this.createField(selection.value);
-
-            this.$emit('selected', field);
+            this.$emit('selected', this.createField(selection.value));
             this.close();
         },
 
@@ -265,24 +254,30 @@ export default {
                 fieldtype = 'text';
             }
 
-            let field = this.createField(fieldtype);
+            const { config, icon } = this.createField(fieldtype);
 
-            field = Object.assign(
-                {
-                    display: __(`cp.${selection.value}`),
-                    handle: selection.value,
-                    type: fieldtype,
-                    isMeta: true,
-                },
-                field,
-            );
+            this.$emit('selected', {
+                icon,
+                config: Object.assign(
+                    {
+                        display: __(`cp.${selection.value}`),
+                        handle: selection.value,
+                        type: fieldtype,
+                        isMeta: true,
+                    },
+                    config,
+                ),
+            });
 
-            this.$emit('selected', field);
             this.close();
         },
 
         createField(handle) {
             const fieldtype = this.fieldtypes.find((f) => f.handle === handle);
+
+            if (this.fieldtypeSelectorSource?.createField) {
+                return this.fieldtypeSelectorSource.createField(fieldtype);
+            }
 
             // Build the initial empty field. The event listener will assign display, handle,
             // and id keys. This will be 'field_n' etc, where n would be the total root
@@ -291,7 +286,6 @@ export default {
                 type: fieldtype.handle,
                 display: __(':title Field', { title: fieldtype.title }),
                 handle: null, // The handle will be generated from the display by the "slug" fieldtype.
-                icon: fieldtype.icon,
                 instructions: null,
                 localizable: false,
                 width: 100,
@@ -307,8 +301,15 @@ export default {
                 defaults[configField.handle] = configField.default || null;
             });
 
-            // Smoosh the field together with the defaults.
-            return Object.assign(defaults, field);
+            // The icon is kept alongside the config rather than inside it. It belongs to the
+            // fieldtype, not the field, and would otherwise clobber the default value of a
+            // config field that happens to be handled "icon".
+            return {
+                icon: fieldtype.icon,
+
+                // Smoosh the field together with the defaults.
+                config: Object.assign(defaults, field),
+            };
         },
 
         close() {

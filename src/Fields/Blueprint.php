@@ -334,7 +334,15 @@ class Blueprint implements Arrayable, ArrayAccess, Augmentable, ContainsQueryabl
     {
         $this->parent = $parent;
 
-        $this->resetBlueprintCache()->resetFieldsCache();
+        $this->resetFieldsCache();
+
+        // The cache survives when the new parent uses the same blueprint. Give the new
+        // parent copies of the fields, so fields handed out earlier keep their parent.
+        if ($this->fieldsCache) {
+            $this->fieldsCache = $this->fieldsCache->newInstance()
+                ->setFields($this->fieldsCache->all()->map(fn ($field) => clone $field))
+                ->setParent($parent);
+        }
 
         return $this;
     }
@@ -632,6 +640,12 @@ class Blueprint implements Arrayable, ArrayAccess, Augmentable, ContainsQueryabl
             return $this;
         }
 
+        // A field from an imported fieldset can't be removed on its
+        // own, since it would take the rest of the fieldset with it.
+        if (isset($fields[$handle]['import'])) {
+            return $this;
+        }
+
         $fieldKey = $fields[$handle]['fieldIndex'];
         $sectionIndex = $fields[$handle]['sectionIndex'];
 
@@ -644,10 +658,18 @@ class Blueprint implements Arrayable, ArrayAccess, Augmentable, ContainsQueryabl
     private function getTabFields($tab)
     {
         return collect($this->contents['tabs'][$tab]['sections'])->flatMap(function ($section, $sectionIndex) {
-            return collect($section['fields'] ?? [])->map(function ($field, $fieldIndex) use ($sectionIndex) {
-                return $field + ['fieldIndex' => $fieldIndex, 'sectionIndex' => $sectionIndex];
+            return collect($section['fields'] ?? [])->flatMap(function ($field, $fieldIndex) use ($sectionIndex) {
+                $indexes = ['fieldIndex' => $fieldIndex, 'sectionIndex' => $sectionIndex];
+
+                // An imported fieldset is a single entry in the contents, but may
+                // contain any number of fields, each pointing back at the import.
+                if (isset($field['import'])) {
+                    return (new Fields([$field]))->all()->map(fn () => $field + $indexes)->all();
+                }
+
+                return [$field['handle'] => $field + $indexes];
             });
-        })->keyBy('handle');
+        });
     }
 
     protected function ensureFieldInTabHasConfig($handle, $tab, $config)
@@ -669,10 +691,13 @@ class Blueprint implements Arrayable, ArrayAccess, Augmentable, ContainsQueryabl
 
         $field = $this->contents['tabs'][$tab]['sections'][$sectionKey]['fields'][$fieldKey];
 
-        $fieldValue = Arr::get($field, 'field');
-        $isImportedField = is_string($fieldValue);
-
-        if ($isImportedField) {
+        if (isset($field['import'])) {
+            // An import keeps its overrides in a `config` array keyed by the
+            // field handles within the fieldset, before any prefix is applied.
+            $importedHandle = Str::after($handle, $field['prefix'] ?? '');
+            $existingConfig = Arr::get($field, "config.{$importedHandle}", []);
+            $this->contents['tabs'][$tab]['sections'][$sectionKey]['fields'][$fieldKey]['config'][$importedHandle] = array_merge($existingConfig, $config);
+        } elseif (is_string(Arr::get($field, 'field'))) {
             $existingConfig = Arr::get($field, 'config', []);
             $this->contents['tabs'][$tab]['sections'][$sectionKey]['fields'][$fieldKey]['config'] = array_merge($existingConfig, $config);
         } else {

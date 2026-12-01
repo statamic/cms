@@ -68,7 +68,7 @@ class Asset implements Arrayable, ArrayAccess, AssetContract, Augmentable, Conta
 
     const AUDIO_EXTENSIONS = ['aac', 'flac', 'm4a', 'mp3', 'ogg', 'wav'];
     const IMAGE_EXTENSIONS = ['jpg', 'jpeg', 'png', 'gif', 'webp', 'avif'];
-    const VIDEO_EXTENSIONS = ['h264', 'mp4', 'm4v', 'ogv', 'webm', 'mov'];
+    const VIDEO_EXTENSIONS = ['h264', 'mp4', 'm4v', 'ogv', 'webm', 'mov', 'mpeg', 'mpg', 'mkv'];
 
     protected $container;
     protected $path;
@@ -237,7 +237,7 @@ class Asset implements Arrayable, ArrayAccess, AssetContract, Augmentable, Conta
 
     public function meta($key = null)
     {
-        if (func_num_args() === 1) {
+        if (! is_null($key)) {
             return $this->metaValue($key);
         }
 
@@ -273,10 +273,12 @@ class Asset implements Arrayable, ArrayAccess, AssetContract, Augmentable, Conta
 
     private function metaValue($key)
     {
-        $value = Arr::get($this->meta(), $key);
+        $meta = $this->meta();
 
-        if (! is_null($value)) {
-            return $value;
+        // A null value is a legitimate result, e.g. a video getID3 can't read.
+        // Only meta that is missing the key entirely needs to be regenerated.
+        if (Arr::has($meta, $key)) {
+            return Arr::get($meta, $key);
         }
 
         $this->cacheStore()->forget($this->metaCacheKey());
@@ -417,7 +419,7 @@ class Asset implements Arrayable, ArrayAccess, AssetContract, Augmentable, Conta
             return null;
         }
 
-        return URL::assemble($this->container()->url(), $this->path());
+        return URL::assemble($this->container()->url(), $this->encodedPath());
     }
 
     public function absoluteUrl()
@@ -426,7 +428,12 @@ class Asset implements Arrayable, ArrayAccess, AssetContract, Augmentable, Conta
             return null;
         }
 
-        return URL::assemble($this->container()->absoluteUrl(), $this->path());
+        return URL::assemble($this->container()->absoluteUrl(), $this->encodedPath());
+    }
+
+    private function encodedPath()
+    {
+        return implode('/', array_map('rawurlencode', explode('/', $this->path())));
     }
 
     public function thumbnailUrl($preset = null)
