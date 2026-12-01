@@ -31,6 +31,7 @@ enum PartType {
 type SummaryPart = {
     type: PartType;
     text: string;
+    field?: ReturnType<typeof fieldBadge>;
 };
 
 const props = withDefaults(defineProps<{
@@ -54,11 +55,7 @@ const fieldIconClass = (field?: SuggestableField): string => {
 
 const completeConditions = computed(() => props.conditions.filter((condition) => condition.field));
 
-const firstField = computed(() => {
-    const handle = completeConditions.value[0]?.field;
-
-    if (!handle) return null;
-
+const fieldBadge = (handle: string) => {
     const field = findField(handle);
 
     return {
@@ -67,6 +64,12 @@ const firstField = computed(() => {
         icon: field?.icon || 'generic-field',
         iconClass: fieldIconClass(field),
     };
+};
+
+const firstField = computed(() => {
+    const handle = completeConditions.value[0]?.field;
+
+    return handle ? fieldBadge(handle) : null;
 });
 
 const hasValue = (condition: Condition): boolean => condition.value !== null && condition.value !== undefined && condition.value !== '';
@@ -78,7 +81,8 @@ const previewParts = computed<SummaryPart[]>(() =>
 
         if (index > 0) {
             parts.push({ type: PartType.Join, text: condition.join === 'or' ? __('or') : __('and') });
-            parts.push({ type: PartType.Field, text: fieldDisplay(condition.field) });
+            const field = fieldBadge(condition.field);
+            parts.push({ type: PartType.Field, text: field.display, field });
         }
 
         parts.push({ type: PartType.Operator, text: operatorLabel(condition.operator) });
@@ -117,7 +121,16 @@ const previewParts = computed<SummaryPart[]>(() =>
                     <span class="st-text-trim-ex-alphabetic">{{ part.text }}</span>
                 </Badge>
                 <span v-else-if="part.type === PartType.Value" class="font-mono text-gray-900 dark:text-gray-100">{{ part.text }}</span>
-                <span v-else class="text-gray-700 dark:text-gray-300">{{ part.text }}</span>
+                <Badge v-else pill color="white" class="ps-1.5 py-1 text-gray-950 gap-1">
+                    <FieldNumber :field-key="part.field.handle" class="me-0.5" />
+                    <Icon
+                        :name="part.field.icon"
+                        class="size-3.5 me-1 rounded-sm opacity-100!"
+                        :class="part.field.iconClass"
+                        aria-hidden="true"
+                    />
+                    <span class="st-text-trim-cap">{{ part.text }}</span>
+                </Badge>
             </template>
         </template>
     </Subheading>
