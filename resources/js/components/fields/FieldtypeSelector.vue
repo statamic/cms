@@ -10,7 +10,7 @@
                 ref="search"
                 autofocus
                 @keydown.esc="cancelSearch"
-                :placeholder="`${__('Search')}...`"
+                :placeholder="__('Search...')"
             />
         </div>
 
@@ -61,6 +61,11 @@ export default {
         Icon,
     },
 
+    inject: {
+        fieldtypeSelectorSource: { default: null },
+        fieldtypeContext: { default: () => ({}) },
+    },
+
     props: {
         allowTitle: {
             default: false,
@@ -73,13 +78,9 @@ export default {
         },
     },
 
-    inject: {
-        fieldtypeContext: { default: () => ({}) },
-    },
-
     data: function () {
         return {
-            categories: {
+            categories: this.fieldtypeSelectorSource?.categories ?? {
                 text: {
                     title: __('Text & Rich Content'),
                     description: __('fieldtypes.picker.category.text.description'),
@@ -117,19 +118,15 @@ export default {
         fieldtypes() {
             if (!this.fieldtypesLoaded) return;
 
-            return loadedFieldtypes.value[this.cacheKey];
-        },
-
-        isFormBlueprint() {
-            return !!this.$config.get('isFormBlueprint');
+            return this.fieldtypeSelectorSource?.fieldtypes ?? loadedFieldtypes.value[this.cacheKey];
         },
 
         cacheKey() {
-            return JSON.stringify({ forms: this.isFormBlueprint, context: this.fieldtypeContext });
+            return JSON.stringify(this.fieldtypeContext);
         },
 
         fieldtypesLoaded() {
-            return Array.isArray(loadedFieldtypes.value[this.cacheKey]);
+            return !!this.fieldtypeSelectorSource || Array.isArray(loadedFieldtypes.value[this.cacheKey]);
         },
 
         allFieldtypes() {
@@ -180,7 +177,7 @@ export default {
 
                 this.allFieldtypes.forEach((fieldtype) => {
                     let categories = fieldtype.categories;
-                    if (categories.length === 0) categories = ['special'];
+                    if (categories.length === 0) categories = [this.fieldtypeSelectorSource?.defaultCategory ?? 'special'];
                     if (categories.includes(handle)) category.fieldtypes.push(fieldtype);
                 });
 
@@ -249,7 +246,6 @@ export default {
             const key = this.cacheKey;
             const query = qs.stringify({
                 selectable: true,
-                forms: this.isFormBlueprint || undefined,
                 context: this.fieldtypeContext,
             });
 
@@ -298,6 +294,10 @@ export default {
 
         createField(handle) {
             const fieldtype = this.fieldtypes.find((f) => f.handle === handle);
+
+            if (this.fieldtypeSelectorSource?.createField) {
+                return this.fieldtypeSelectorSource.createField(fieldtype);
+            }
 
             // Build the initial empty field. The event listener will assign display, handle,
             // and id keys. This will be 'field_n' etc, where n would be the total root

@@ -38,14 +38,13 @@ const fieldtypes = [
     },
 ];
 
-async function mountSelector({ context = {}, get = () => Promise.resolve({ data: fieldtypes }), forms = false } = {}) {
+async function mountSelector({ context = {}, get = () => Promise.resolve({ data: fieldtypes }) } = {}) {
     const wrapper = mount(FieldtypeSelector, {
         props: { allowTitle: true },
         global: {
             provide: { fieldtypeContext: context },
             mocks: {
                 $axios: { get },
-                $config: { get: () => forms },
                 $toast: { error: () => {} },
             },
             stubs: {
@@ -108,7 +107,7 @@ test('the fieldtype icon does not leak into the created field config', () => {
     expect(pending.config.icon).toBe('default-icon');
 });
 
-test('picker caches isolate owners, nested paths and forms, including late responses', async () => {
+test('picker caches isolate owners and nested paths, including late responses', async () => {
     const context = ref({ blueprint: 'runway::post', field_path: [], nested: false });
     let resolveFirst;
     const get = vi.fn()
@@ -131,12 +130,6 @@ test('picker caches isolate owners, nested paths and forms, including late respo
     expect(cached.vm.allFieldtypes.map(field => field.value)).toEqual(['title', 'test']);
     expect(cachedGet).not.toHaveBeenCalled();
 
-    const formGet = vi.fn().mockResolvedValue({ data: [] });
-    const form = await mountSelector({ context, get: formGet, forms: true });
-    expect(form.vm.allFieldtypes.map(field => field.value)).toEqual(['title']);
-    expect(formGet).toHaveBeenCalledOnce();
-
     root.unmount();
     cached.unmount();
-    form.unmount();
 });

@@ -24,11 +24,10 @@ class FieldtypeContextTest extends TestCase
 
     #[Test]
     #[DataProvider('pickerContexts')]
-    public function picker_visibility_depends_on_context_without_changing_selectability(array $context, bool $forms, bool $visible): void
+    public function picker_visibility_depends_on_context_without_changing_selectability(array $context, bool $visible): void
     {
         $response = $this->getJson('/cp/fields/fieldtypes?'.http_build_query([
             'selectable' => true,
-            'forms' => $forms,
             'context' => $context,
         ]))->assertOk();
 
@@ -41,12 +40,11 @@ class FieldtypeContextTest extends TestCase
     public static function pickerContexts(): array
     {
         return [
-            'top level' => [['blueprint' => 'runway::post', 'nested' => 'false'], false, true],
-            'nested' => [['blueprint' => 'runway::post', 'nested' => 'true'], false, false],
-            'other owner' => [['blueprint' => 'collections.blog.post', 'nested' => 'false'], false, false],
-            'fieldset' => [['fieldset' => 'common'], false, false],
-            'no context' => [[], false, false],
-            'form' => [['blueprint' => 'runway::post', 'nested' => 'false'], true, false],
+            'top level' => [['blueprint' => 'runway::post', 'nested' => 'false'], true],
+            'nested' => [['blueprint' => 'runway::post', 'nested' => 'true'], false],
+            'other owner' => [['blueprint' => 'collections.blog.post', 'nested' => 'false'], false],
+            'fieldset' => [['fieldset' => 'common'], false],
+            'no context' => [[], false],
         ];
     }
 

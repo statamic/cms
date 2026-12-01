@@ -28,8 +28,7 @@ class FieldtypesController extends CpController
             });
 
         if ($request->selectable) {
-            $selectableMethod = $request->forms ? 'selectableInForms' : 'selectable';
-            $fieldtypes = $fieldtypes->filter->$selectableMethod()->filter->isVisible();
+            $fieldtypes = $fieldtypes->filter->selectable()->filter->isVisible();
         }
 
         return $fieldtypes->sortBy->handle()->values();
