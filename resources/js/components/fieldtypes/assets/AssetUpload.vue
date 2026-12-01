@@ -46,7 +46,7 @@
                         @select="retryAndOverwrite"
                     />
                     <DropdownItem
-                        :text="`${__('messages.uploader_choose_new_filename')}...`"
+                        :text="__('messages.uploader_choose_new_filename')"
                         @select="openNewFilenameModal"
                     />
                     <DropdownItem

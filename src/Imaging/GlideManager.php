@@ -65,6 +65,10 @@ class GlideManager
             'driver' => 'local',
             'root' => $root,
             'visibility' => 'public',
+            'permissions' => [
+                'file' => ['public' => Config::get('statamic.assets.image_manipulation.permissions.file', 0644)],
+                'dir' => ['public' => Config::get('statamic.assets.image_manipulation.permissions.directory', 0755)],
+            ],
         ]);
     }
 
@@ -194,9 +198,15 @@ class GlideManager
             'watermark' => 'mark',
         ];
 
-        return collect($params)->mapWithKeys(function ($value, $param) use ($legend) {
+        $params = collect($params)->mapWithKeys(function ($value, $param) use ($legend) {
             return [$legend[$param] ?? $param => $value];
         })->all();
+
+        if (isset($params['fm']) && strtolower($params['fm']) === 'jpeg') {
+            $params['fm'] = 'jpg';
+        }
+
+        return $params;
     }
 
     private function getCachePathCallable()
