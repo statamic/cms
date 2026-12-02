@@ -1,7 +1,8 @@
 <script setup lang="ts">
 import { Button, ConfirmationModal, Field, Icon, Input, TabContent, TabList, Tabs, TabTrigger, Textarea } from '@ui';
-import { computed, ref, watch } from 'vue';
+import { computed, ref } from 'vue';
 import { injectBuilderContext } from '@/pages/forms/Builder.vue';
+import { watchEdits } from '@/composables/forms/watch-edits';
 
 const { deletePage, dirty, inspecting: page, pages, showFieldDirection } = injectBuilderContext();
 
@@ -23,8 +24,8 @@ const placeholderTitle = computed(() => __('Page :current of :total', {
 const confirmDelete = () => confirmingDelete.value = true;
 const handleDeletePage = () => deletePage(page.value._id);
 
-watch(() => page.value.display, dirty);
-watch(() => page.value.instructions, dirty);
+watchEdits(page, () => page.value.display, dirty);
+watchEdits(page, () => page.value.instructions, dirty);
 </script>
 
 <template>
