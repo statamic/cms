@@ -54,7 +54,7 @@ const alertClasses = computed(() => {
             // text-box-edge is inherited, but a text-box shorthand further in (like Description's st-text-trim-start) resets it to the
             // ascender, so the edge is set on everything inside as well. The icon only moves where text-box is supported.
             [
-                '[&:not(:has([data-ui-heading],h1,h2,h3,h4,h5,h6))]:py-5!',
+                '[&:not(:has([data-ui-heading],h1,h2,h3,h4,h5,h6))]:py-5',
                 '[&:not(:has([data-ui-heading],h1,h2,h3,h4,h5,h6))]:[&>div]:[text-box:cap_alphabetic]',
                 '[&:not(:has([data-ui-heading],h1,h2,h3,h4,h5,h6))]:[&>div_*]:[text-box-edge:cap_alphabetic]',
                 '[&:not(:has([data-ui-heading],h1,h2,h3,h4,h5,h6))]:supports-[text-box:cap_alphabetic]:[&>svg]:my-[calc((1cap_-_1.25rem)/2)]',
