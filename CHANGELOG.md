@@ -1,5 +1,42 @@
 # Release Notes
 
+## 6.44.2 (2026-12-02)
+
+### What's fixed
+- Optically align content in pill chips and badges [#16104](https://github.com/statamic/cms/issues/16104) by @jaygeorge
+- Forms 2: Show the fieldtype above the name in the inspector sidebar [#16107](https://github.com/statamic/cms/issues/16107) by @jaygeorge
+- Forms 2: Stop lowercasing logic rule summaries, and line up their badges in Safari [#16122](https://github.com/statamic/cms/issues/16122) by @jaygeorge
+- Render the Control Panel page title in the head [#16101](https://github.com/statamic/cms/issues/16101) by @jaygeorge
+- Forms 2: Add missing placeholder instructions to the dictionary field [#16124](https://github.com/statamic/cms/issues/16124) by @lazerg
+- Forms 2: Pass the currency code to the currency field [#16126](https://github.com/statamic/cms/issues/16126) by @jasonbaciulis
+- Forms 2: Stop lowercasing connection summaries and line up their badges in Safari [#16133](https://github.com/statamic/cms/issues/16133) by @jaygeorge
+- Use "Next Page" as the default next button label [#16128](https://github.com/statamic/cms/issues/16128) by @duncanmcclean
+- Add multiple option to form Dictionary fieldtype [#16132](https://github.com/statamic/cms/issues/16132) by @duncanmcclean
+- Fix card panel subheadings splitting into columns [#16135](https://github.com/statamic/cms/issues/16135) by @duncanmcclean
+- Localize hardcoded set picker and GraphiQL strings [#16137](https://github.com/statamic/cms/issues/16137) by @duncanmcclean
+- Include ellipses in translatable strings [#16138](https://github.com/statamic/cms/issues/16138) by @duncanmcclean
+- Forms 2: Show condition fields as a pill in summaries [#16139](https://github.com/statamic/cms/issues/16139) by @jaygeorge
+- Restore sidebar animation on keyboard toggle [#16125](https://github.com/statamic/cms/issues/16125) by @jackmcdade
+- Make the icon picker's remove option easier to find [#16149](https://github.com/statamic/cms/issues/16149) by @jaygeorge
+- Tighten the icon picker grid on wide screens [#16150](https://github.com/statamic/cms/issues/16150) by @jaygeorge
+- Improve icon and text alignment for alerts [#16151](https://github.com/statamic/cms/issues/16151) by @jaygeorge
+- Forms 2: Improve the field actions' backing decoration [#16153](https://github.com/statamic/cms/issues/16153) by @jaygeorge
+- Forms 2: Show no icon on banners without one [#16148](https://github.com/statamic/cms/issues/16148) by @jaygeorge
+- Forms 2: Stop clicking between pages counting as an unsaved change [#16147](https://github.com/statamic/cms/issues/16147) by @jaygeorge
+- Format form summary counts and percentages with the formatting locale [#16144](https://github.com/statamic/cms/issues/16144) by @duncanmcclean
+- Hide condition controls when always showing or hiding a field [#16136](https://github.com/statamic/cms/issues/16136) by @duncanmcclean
+- Show option labels in form builder condition summaries [#16131](https://github.com/statamic/cms/issues/16131) by @duncanmcclean
+- Fix options table labels on Radio and Multi Choice fields [#16130](https://github.com/statamic/cms/issues/16130) by @duncanmcclean
+- Fix 0 being translated as "404" in the Control Panel on Laravel 12 [#16129](https://github.com/statamic/cms/issues/16129) by @duncanmcclean
+- Associate radio and checkbox group labels with ui/Field [#16127](https://github.com/statamic/cms/issues/16127) by @duncanmcclean
+- Fix `is_parent` on nav links to the site root with an anchor [#16067](https://github.com/statamic/cms/issues/16067) by @duncanmcclean
+- Reset the Stache store's file items at the start of a warm [#16024](https://github.com/statamic/cms/issues/16024) by @joshdaugherty
+- Paginate and search the user groups listing [#16106](https://github.com/statamic/cms/issues/16106) by @charlietennant
+- French translations [#16099](https://github.com/statamic/cms/issues/16099) by @ebeauchamps
+- Bump the github-actions group with 2 updates [#16100](https://github.com/statamic/cms/issues/16100) by @dependabot
+
+
+
 ## 6.44.1 (2026-11-27)
 
 ### What's fixed
