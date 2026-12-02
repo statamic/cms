@@ -108,7 +108,7 @@ const previewParts = computed<SummaryPart[]>(() =>
             :class="firstField.iconClass"
             aria-hidden="true"
         />
-        <span class="st-text-trim-cap min-w-0 overflow-x-clip text-ellipsis">{{ firstField.display }}</span>
+        <span class="st-text-trim-truncate min-w-0">{{ firstField.display }}</span>
     </Badge>
     <Subheading class="overflow-hidden text-ellipsis whitespace-nowrap text-xs flex items-center gap-1 py-px">
         <span v-if="completeConditions.length === 0">{{ fallback || __('Always') }}</span>
