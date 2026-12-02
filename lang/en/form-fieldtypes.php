@@ -1,6 +1,7 @@
 <?php
 
 return [
+    'banner.config.icon.instructions' => 'Choose an icon to show beside the content, or leave empty for none.',
     'image_choice.config.aspect_ratio.instructions' => 'Shape of the image area for each option.',
     'image_choice.config.columns.instructions' => 'How many options appear per row.',
     'opinion_scale.config.high_label.instructions' => 'Shown below the highest value.',
