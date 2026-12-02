@@ -98,18 +98,18 @@ const previewParts = computed<SummaryPart[]>(() =>
 </script>
 
 <template>
-    <Badge v-if="completeConditions.length" pill size="sm" color="white" class="font-medium text-gray-800 dark:text-gray-200">
+    <Badge v-if="completeConditions.length" pill size="sm" color="white" class="font-medium text-gray-800 dark:text-gray-200 shrink-0">
         {{ __('If') }}
     </Badge>
-    <Badge v-if="firstField" pill color="white" class="ps-1.5 py-1 text-gray-950 gap-1">
-        <FieldNumber :field-key="firstField.handle" class="me-0.5" />
+    <Badge v-if="firstField" pill color="white" class="ps-1.5 py-1 text-gray-950 gap-1 min-w-0">
+        <FieldNumber :field-key="firstField.handle" class="me-0.5 shrink-0" />
         <Icon
             :name="firstField.icon"
-            class="size-3.5 me-1 rounded-sm opacity-100!"
+            class="size-3.5 me-1 rounded-sm opacity-100! shrink-0"
             :class="firstField.iconClass"
             aria-hidden="true"
         />
-        <span class="st-text-trim-cap">{{ firstField.display }}</span>
+        <span class="st-text-trim-truncate min-w-0">{{ firstField.display }}</span>
     </Badge>
     <Subheading class="overflow-hidden text-ellipsis whitespace-nowrap text-xs flex items-center gap-1 py-px">
         <span v-if="completeConditions.length === 0">{{ fallback || __('Always') }}</span>
