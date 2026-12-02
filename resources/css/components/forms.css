@@ -43,12 +43,6 @@
             @apply bg-blue-950 border-blue-500/75;
         }
     }
-    /* Pull the field actions up a bit for the first row */
-    &[data-first-row] {
-        [data-editing-field-actions] {
-            top: -0.85rem;
-        }
-    }
     /* The actions' blue backing reaches the dashed outline on the right and at the top (just inside its 1px border, with the padding
        added back so the actions stay put), so it's one blue area with the outline's fill, rather than a rectangle with a strip of the
        field showing beside it. 4px of room on its other two sides, and corners rounded to match. Not in the collapsed view, which has
