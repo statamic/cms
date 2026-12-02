@@ -53,8 +53,8 @@ const recipients = (to: string[] | string): string =>
     >
         <template #header="{ item: email, collapsed }">
             <div class="flex items-center justify-between w-full gap-2 me-1">
-                <div class="flex items-center gap-1.75 min-w-0">
-                    <Badge size="lg" pill color="white" class="px-3 text-gray-950 gap-1 min-w-0">
+                <div class="flex items-center gap-1.75 flex-1 min-w-0">
+                    <Badge size="lg" pill color="white" class="px-3 text-gray-950 gap-1 min-w-0 max-w-1/2">
                         <Icon name="mail-sign-at" class="size-3.5 me-1 opacity-100! text-blue-600 dark:text-blue-400 shrink-0" aria-hidden="true" />
                         <span class="st-text-trim-optical-cap min-w-0 overflow-x-clip text-ellipsis">{{ email.to?.length ? __('Message sent to :email', { email: recipients(email.to) }) : __('New Email') }}</span>
                     </Badge>

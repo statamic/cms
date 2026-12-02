@@ -38,7 +38,7 @@ const showExamplePayload = ref<boolean>(props.modelValue.length === 0);
         @update:model-value="$emit('update:modelValue', $event)"
     >
         <template #header="{ item: webhook, collapsed }">
-            <Badge size="lg" pill color="white" class="px-3 text-gray-950 gap-1 min-w-0">
+            <Badge size="lg" pill color="white" class="px-3 text-gray-950 gap-1 min-w-0 max-w-1/2">
                 <Icon name="globe-setting" class="size-3.5 me-1 opacity-100! text-purple-600 dark:text-purple-400 shrink-0" aria-hidden="true" />
                 <span class="st-text-trim-optical-cap min-w-0 overflow-x-clip text-ellipsis">{{ webhook.url || __('New Webhook') }}</span>
             </Badge>
