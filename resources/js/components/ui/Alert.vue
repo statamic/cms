@@ -43,7 +43,8 @@ const alertClasses = computed(() => {
             '[&_h1]:text-inherit! [&_h2]:text-inherit! [&_h3]:text-inherit! [&_h4]:text-inherit! [&_h5]:text-inherit! [&_h6]:text-inherit! [&_[data-ui-heading]]:text-inherit!',
             '[&_[data-ui-heading]]:-mt-0.5',
             '[&_[data-ui-heading].text-lg]:-mt-1',
-            '[&_[data-ui-heading].text-2xl]:mt-[-0.45rem] [&_[data-ui-heading].text-2xl]:mb-2',
+            // :not(:last-child) so the 2xl heading's 8px outranks the 4px every heading gets above (it used to lose to it)
+            '[&_[data-ui-heading].text-2xl]:mt-[-0.45rem] [&_[data-ui-heading].text-2xl:not(:last-child)]:mb-2',
             '[&_p:not(:last-child)]:mb-3',
             '[&_[data-ui-description]:not(:last-child)]:mb-3',
             '[&_[data-ui-description]]:text-inherit!',
