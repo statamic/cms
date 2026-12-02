@@ -12,6 +12,7 @@ import {
 import FieldNumber from '@/components/forms/FieldNumber.vue';
 import FieldConditions from './FieldConditions.vue';
 import Converter from '@/components/field-conditions/Converter.js';
+import { valueLabel } from '@/components/field-conditions/valueOptions';
 import { operatorLabel } from './operatorLabels';
 
 const converter = new Converter();
@@ -30,7 +31,8 @@ const props = defineProps({
     fieldtypes: Array,
 });
 
-const getFieldDisplay = (handle) => __(props.suggestableFields.find(field => field.handle === handle)?.config?.display) || handle;
+const getFieldConfig = (handle) => props.suggestableFields.find(field => field.handle === handle);
+const getFieldDisplay = (handle) => __(getFieldConfig(handle)?.config?.display) || handle;
 
 const hasConditions = computed(() => props.conditions.if || props.conditions.unless || props.conditions.if_any || props.conditions.unless_any);
 const isHideCondition = computed(() => props.conditions.unless || props.conditions.unless_any);
@@ -52,7 +54,7 @@ const previewParts = computed(() => {
     parts.push({ type: 'operator', text: operatorLabel(operator) });
 
     if (value && value !== 'empty') {
-        parts.push({ type: 'value', text: String(value) });
+        parts.push({ type: 'value', text: valueLabel(getFieldConfig(fieldHandle), operator, value) });
     }
 
     if (entries.length > 1) {
