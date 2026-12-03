@@ -1,7 +1,7 @@
 <script setup>
 import Fieldtype from '@/components/fieldtypes/fieldtype.js';
 import { __ } from '@/bootstrap/globals';
-import { computed, onBeforeUnmount, onMounted, ref, useTemplateRef } from 'vue';
+import { computed, onBeforeUnmount, onMounted, ref, useId, useTemplateRef } from 'vue';
 
 const emit = defineEmits(Fieldtype.emits);
 const props = defineProps(Fieldtype.props);
@@ -23,6 +23,7 @@ const selectedValue = computed(() => (props.value === null || props.value === un
 const isDisabled = computed(() => props.config.disabled || isReadOnly.value);
 const ariaLabel = computed(() => __(props.config.display ?? 'Opinion scale'));
 const hasLabels = computed(() => Boolean(props.config.low_label || props.config.middle_label || props.config.high_label));
+const labelsId = useId();
 
 // When the scale is too wide for one row (2.25rem buttons, 0.5rem gaps), split it into two even rows and list the labels against their values
 const root = useTemplateRef('root');
@@ -45,8 +46,12 @@ const measure = () => {
     frame = null;
     const parent = root.value?.parentElement;
     // In 16px units, so the maths below holds when the root font size changes
-    const rem = parseFloat(getComputedStyle(document.documentElement).fontSize) / 16;
-    if (parent) available.value = parent.clientWidth / rem;
+    const rem = (parseFloat(getComputedStyle(document.documentElement).fontSize) || 16) / 16;
+    if (!parent) return;
+    // The parent's content width, without its padding
+    const style = getComputedStyle(parent);
+    const width = parent.clientWidth - (parseFloat(style.paddingInlineStart) || 0) - (parseFloat(style.paddingInlineEnd) || 0);
+    available.value = width / rem;
 };
 
 // Measured on the next frame, so swapping layouts doesn't trigger a ResizeObserver loop error
@@ -73,6 +78,7 @@ onBeforeUnmount(() => {
             :style="evenRows ? { gridTemplateColumns: `repeat(${halfCount}, calc(var(--spacing) * 9))` } : null"
             role="radiogroup"
             :aria-label="ariaLabel"
+            :aria-describedby="hasLabels ? labelsId : null"
         >
             <label
                 v-for="scaleValue in meta.scaleValues"
@@ -95,7 +101,7 @@ onBeforeUnmount(() => {
         </div>
 
         <!-- Each label against its value, the value in a small chip like the buttons -->
-        <ul v-if="hasLabels && wrapped" class="mt-3 grid grid-cols-[auto_1fr] items-center gap-x-2 gap-y-1.5 px-0.75 text-xs text-gray-500 dark:text-gray-400">
+        <ul v-if="hasLabels && wrapped" :id="labelsId" class="mt-3 grid grid-cols-[auto_1fr] items-center gap-x-2 gap-y-1.5 px-0.75 text-xs text-gray-500 dark:text-gray-400">
             <li v-for="item in legendItems" :key="item.key" class="col-span-2 grid grid-cols-subgrid items-center">
                 <span class="flex size-5 items-center justify-center rounded-sm border border-gray-300 bg-white font-mono text-[0.625rem] font-medium text-gray-950 tabular-nums shadow-ui-xs dark:border-gray-700 dark:bg-gray-925 dark:text-white">{{ item.value }}</span>
                 <span>{{ item.label }}</span>
@@ -103,6 +109,7 @@ onBeforeUnmount(() => {
         </ul>
         <div
             v-else-if="hasLabels"
+            :id="labelsId"
             class="grid w-full grid-cols-[1fr_auto_1fr] gap-2 px-0.75 text-xs text-gray-500 dark:text-gray-400"
         >
             <span v-if="config.low_label" class="col-start-1 justify-self-start text-start">
