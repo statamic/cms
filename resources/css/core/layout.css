@@ -284,6 +284,17 @@ main.nav-closed {
         }
     }
 }
+
+/* The tabs don't fit the header, so show the dropdown instead (set in forms/Layout.vue) */
+.global-header-nav-wrapper[data-collapsed] {
+    .global-header-nav {
+        display: none;
+    }
+    .global-header-nav-popover {
+        display: block;
+    }
+}
+
 /* GROUP THREE PANEL STATES / GLOBAL HEADER NAV (TOP MENU) / MOBILE POPOVER
 =================================================== */
 /* Mobile popover for .global-header-nav (forms tabs in header slot) */

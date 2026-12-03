@@ -1,5 +1,5 @@
 <script setup>
-import { computed } from 'vue';
+import { computed, onMounted, onUnmounted, useTemplateRef } from 'vue';
 import { Link, usePage } from '@inertiajs/vue3';
 import { Button } from '@ui';
 
@@ -25,6 +25,34 @@ const activeSectionLabel = computed(() => {
     return navItems.value.find((item) => isActive(item.href))?.label ?? navItems.value[0]?.label ?? '';
 });
 
+const navWrapper = useTemplateRef('navWrapper');
+let header, resizeObserver;
+
+// Shows the tabs, and swaps them for the dropdown if the header then overflows (longer translations need more room)
+function fitNav() {
+    const wrapper = navWrapper.value;
+    const focused = wrapper.contains(document.activeElement) ? document.activeElement : null;
+    wrapper.removeAttribute('data-collapsed');
+    if (header.scrollWidth > header.clientWidth) wrapper.setAttribute('data-collapsed', '');
+
+    // If the focused tab or dropdown just disappeared, hand focus to whichever replaced it
+    if (focused && !focused.checkVisibility()) {
+        [...wrapper.querySelectorAll('.global-header-nav a.active, #anchor-global-header-nav')]
+            .find((el) => el.checkVisibility())
+            ?.focus();
+    }
+}
+
+onMounted(() => {
+    header = navWrapper.value?.closest('[data-global-header]');
+    if (!header) return;
+    resizeObserver = new ResizeObserver(fitNav);
+    // Its children too: the header keeps its size when the Save button or site selector fills in
+    [header, ...header.children].forEach((el) => resizeObserver.observe(el));
+});
+
+onUnmounted(() => resizeObserver?.disconnect());
+
 const closeMobileNavPopover = () => {
     const popover = document.getElementById('popover-global-header-nav');
     popover?.hidePopover?.();
@@ -33,7 +61,7 @@ const closeMobileNavPopover = () => {
 
 <template>
     <Teleport to="#global-header-slot">
-        <div class="flex items-center justify-center">
+        <div ref="navWrapper" class="global-header-nav-wrapper flex items-center justify-center">
             <div v-if="navItems.length > 1" class="global-header-nav-popover lg:hidden">
                 <Button
                     id="anchor-global-header-nav"
