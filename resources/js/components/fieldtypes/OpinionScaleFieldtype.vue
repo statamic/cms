@@ -28,7 +28,7 @@ const hasLabels = computed(() => Boolean(props.config.low_label || props.config.
 <template>
     <div class="inline-flex w-fit max-w-full flex-col gap-2" data-opinion-scale>
         <div
-            class="flex gap-2"
+            class="flex flex-wrap gap-2"
             role="radiogroup"
             :aria-label="ariaLabel"
         >
