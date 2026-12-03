@@ -69,6 +69,17 @@ $additionalStrings = [
     'Time Picker',
     'Website',
     'Yes/No',
+
+    // Nav item in CoreNav.php, translated at runtime by NavItem, so the scanner can't find it.
+    'CP Nav',
+    // Default name of the sidebar tab, built at runtime by Tab::display() from the handle.
+    'Sidebar',
+    // Dictionary titles, built at runtime by HasTitle::title() from the humanized handle.
+    'Countries',
+    'Currencies',
+    'Languages',
+    'Locales',
+    'Timezones',
 ];
 
 // Additional keys to be translated that aren't picked up by the scanner.
