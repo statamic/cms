@@ -24,7 +24,7 @@ const isDisabled = computed(() => props.config.disabled || isReadOnly.value);
 const ariaLabel = computed(() => __(props.config.display ?? 'Opinion scale'));
 const hasLabels = computed(() => Boolean(props.config.low_label || props.config.middle_label || props.config.high_label));
 
-// When the scale is too wide for one row (36px buttons, 8px gaps), split it into two even rows and list the labels against their values
+// When the scale is too wide for one row (2.25rem buttons, 0.5rem gaps), split it into two even rows and list the labels against their values
 const root = useTemplateRef('root');
 const available = ref(Infinity);
 const rowWidth = (count) => count * 36 + (count - 1) * 8;
@@ -44,7 +44,9 @@ const legendItems = computed(() => [
 const measure = () => {
     frame = null;
     const parent = root.value?.parentElement;
-    if (parent) available.value = parent.clientWidth;
+    // In 16px units, so the maths below holds when the root font size changes
+    const rem = parseFloat(getComputedStyle(document.documentElement).fontSize) / 16;
+    if (parent) available.value = parent.clientWidth / rem;
 };
 
 // Measured on the next frame, so swapping layouts doesn't trigger a ResizeObserver loop error
@@ -68,7 +70,7 @@ onBeforeUnmount(() => {
         <!-- Two even rows when it doesn't fit on one, wrapping freely if two rows don't fit either -->
         <div
             :class="evenRows ? 'grid gap-2' : 'flex flex-wrap gap-2'"
-            :style="evenRows ? { gridTemplateColumns: `repeat(${halfCount}, 2.25rem)` } : null"
+            :style="evenRows ? { gridTemplateColumns: `repeat(${halfCount}, calc(var(--spacing) * 9))` } : null"
             role="radiogroup"
             :aria-label="ariaLabel"
         >
