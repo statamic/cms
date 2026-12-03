@@ -1,7 +1,7 @@
 <script setup>
 import Fieldtype from '@/components/fieldtypes/fieldtype.js';
 import { __ } from '@/bootstrap/globals';
-import { computed } from 'vue';
+import { computed, onBeforeUnmount, onMounted, ref, useTemplateRef } from 'vue';
 
 const emit = defineEmits(Fieldtype.emits);
 const props = defineProps(Fieldtype.props);
@@ -23,12 +23,41 @@ const selectedValue = computed(() => (props.value === null || props.value === un
 const isDisabled = computed(() => props.config.disabled || isReadOnly.value);
 const ariaLabel = computed(() => __(props.config.display ?? 'Opinion scale'));
 const hasLabels = computed(() => Boolean(props.config.low_label || props.config.middle_label || props.config.high_label));
+
+// When the scale is too wide for one row (36px buttons, 8px gaps), split it into two even rows and list the labels against their values
+const root = useTemplateRef('root');
+const available = ref(Infinity);
+const rowWidth = (count) => count * 36 + (count - 1) * 8;
+const count = computed(() => props.meta.scaleValues?.length ?? 0);
+const halfCount = computed(() => Math.ceil(count.value / 2));
+const wrapped = computed(() => available.value < rowWidth(count.value));
+const evenRows = computed(() => wrapped.value && available.value >= rowWidth(halfCount.value));
+const middleValue = computed(() => props.meta.scaleValues?.[Math.floor((count.value - 1) / 2)]);
+const lowValue = computed(() => props.meta.scaleValues?.[0]);
+const highValue = computed(() => props.meta.scaleValues?.[count.value - 1]);
+const legendItems = computed(() => [
+    props.config.low_label && { value: lowValue.value, label: __(props.config.low_label) },
+    props.config.middle_label && { value: middleValue.value, label: __(props.config.middle_label) },
+    props.config.high_label && { value: highValue.value, label: __(props.config.high_label) },
+].filter(Boolean));
+
+let observer = null;
+onMounted(() => {
+    const parent = root.value?.parentElement;
+    if (!parent) return;
+    observer = new ResizeObserver(() => (available.value = parent.clientWidth));
+    observer.observe(parent);
+    available.value = parent.clientWidth;
+});
+onBeforeUnmount(() => observer?.disconnect());
 </script>
 
 <template>
-    <div class="inline-flex w-fit max-w-full flex-col gap-2" data-opinion-scale>
+    <div ref="root" class="inline-flex w-fit max-w-full flex-col gap-2" data-opinion-scale>
+        <!-- Two even rows when it doesn't fit on one, wrapping freely if two rows don't fit either -->
         <div
-            class="flex flex-wrap gap-2"
+            :class="evenRows ? 'grid gap-2' : 'flex flex-wrap gap-2'"
+            :style="evenRows ? { gridTemplateColumns: `repeat(${halfCount}, 2.25rem)` } : null"
             role="radiogroup"
             :aria-label="ariaLabel"
         >
@@ -52,8 +81,15 @@ const hasLabels = computed(() => Boolean(props.config.low_label || props.config.
             </label>
         </div>
 
+        <!-- Each label against its value, the value in a small chip like the buttons -->
+        <ul v-if="hasLabels && wrapped" class="mt-3 grid grid-cols-[auto_1fr] items-center gap-x-2 gap-y-1.5 px-0.75 text-xs text-gray-500 dark:text-gray-400">
+            <li v-for="item in legendItems" :key="item.value" class="col-span-2 grid grid-cols-subgrid items-center">
+                <span class="flex size-5 items-center justify-center rounded-sm border border-gray-300 bg-white font-mono text-[0.625rem] font-medium text-gray-950 tabular-nums shadow-ui-xs dark:border-gray-700 dark:bg-gray-925 dark:text-white">{{ item.value }}</span>
+                <span>{{ item.label }}</span>
+            </li>
+        </ul>
         <div
-            v-if="hasLabels"
+            v-else-if="hasLabels"
             class="grid w-full grid-cols-[1fr_auto_1fr] gap-2 px-0.75 text-xs text-gray-500 dark:text-gray-400"
         >
             <span v-if="config.low_label" class="col-start-1 justify-self-start text-start">
