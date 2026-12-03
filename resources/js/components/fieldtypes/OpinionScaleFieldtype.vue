@@ -41,15 +41,26 @@ const legendItems = computed(() => [
     props.config.high_label && { value: highValue.value, label: __(props.config.high_label) },
 ].filter(Boolean));
 
+const measure = () => {
+    frame = null;
+    const parent = root.value?.parentElement;
+    if (parent) available.value = parent.clientWidth;
+};
+
+// Measured on the next frame, so swapping layouts doesn't trigger a ResizeObserver loop error
 let observer = null;
+let frame = null;
 onMounted(() => {
     const parent = root.value?.parentElement;
     if (!parent) return;
-    observer = new ResizeObserver(() => (available.value = parent.clientWidth));
+    observer = new ResizeObserver(() => (frame ??= requestAnimationFrame(measure)));
     observer.observe(parent);
-    available.value = parent.clientWidth;
+    measure();
 });
-onBeforeUnmount(() => observer?.disconnect());
+onBeforeUnmount(() => {
+    observer?.disconnect();
+    if (frame) cancelAnimationFrame(frame);
+});
 </script>
 
 <template>
