@@ -234,14 +234,19 @@ main.nav-closed {
 /* Used for three panel layouts */
 .global-header-nav {
     --item-padding: calc(var(--spacing) * 4);
+    /* How far the active pill sits inside the link */
+    --pill-inset-x: calc(var(--item-padding) / 4);
+    --pill-inset-y: calc(var(--spacing) * 0.75);
     ul {
         display: flex;
     }
     li {
-        padding: 0.75rem var(--item-padding);
         @apply text-xs;
     }
     a {
+        /* The padding is on the link, not the li, so the whole tab is clickable */
+        display: block;
+        padding: 0.75rem var(--item-padding);
         position: relative;
         /* Mixed from the header colour rather than taken from the grey scale, so the links suit any header (a theme's greys can be tinted, like Peak's slate) */
         color: color-mix(in oklab, var(--theme-color-global-header-bg), white 65%);
@@ -262,17 +267,16 @@ main.nav-closed {
     @supports (anchor-name: --my-anchor) {
         ul:has(.active) {
             &::before {
-                --height-increase: calc(var(--spacing) * 4.5);
                 content: '';
                 position: absolute;
-                width: calc(anchor-size(width) + var(--item-padding) * 1.5);
-                height: calc(anchor-size(height) + var(--height-increase));
+                width: calc(anchor-size(width) - var(--pill-inset-x) * 2);
+                height: calc(anchor-size(height) - var(--pill-inset-y) * 2);
                 background: var(--theme-color-global-header-bg);
                 border-radius: 5px;
                 border-block-start: 1px solid rgb(255 255 255 / 0.15);
                 position-anchor: --active;
-                left: calc(anchor(left) - var(--item-padding) * 1.5 / 2);
-                top: calc(anchor(top) - var(--height-increase) / 2);
+                left: calc(anchor(left) + var(--pill-inset-x));
+                top: calc(anchor(top) + var(--pill-inset-y));
                 transition-property: top, left;
                 transition-duration: 0.5s;
                 transition-timing-function: cubic-bezier(0.215, 0.610, 0.355, 1);
