@@ -236,7 +236,7 @@ main.nav-closed {
     --item-padding: calc(var(--spacing) * 4);
     /* How far the active pill sits inside the link */
     --pill-inset-x: calc(var(--item-padding) / 4);
-    --pill-inset-y: calc(var(--spacing) * 0.75);
+    --pill-inset-y: var(--spacing);
     ul {
         display: flex;
     }
