@@ -36,9 +36,9 @@ const middleValue = computed(() => props.meta.scaleValues?.[Math.floor((count.va
 const lowValue = computed(() => props.meta.scaleValues?.[0]);
 const highValue = computed(() => props.meta.scaleValues?.[count.value - 1]);
 const legendItems = computed(() => [
-    props.config.low_label && { value: lowValue.value, label: __(props.config.low_label) },
-    props.config.middle_label && { value: middleValue.value, label: __(props.config.middle_label) },
-    props.config.high_label && { value: highValue.value, label: __(props.config.high_label) },
+    props.config.low_label && { key: 'low', value: lowValue.value, label: __(props.config.low_label) },
+    props.config.middle_label && { key: 'middle', value: middleValue.value, label: __(props.config.middle_label) },
+    props.config.high_label && { key: 'high', value: highValue.value, label: __(props.config.high_label) },
 ].filter(Boolean));
 
 const measure = () => {
@@ -96,7 +96,7 @@ onBeforeUnmount(() => {
 
         <!-- Each label against its value, the value in a small chip like the buttons -->
         <ul v-if="hasLabels && wrapped" class="mt-3 grid grid-cols-[auto_1fr] items-center gap-x-2 gap-y-1.5 px-0.75 text-xs text-gray-500 dark:text-gray-400">
-            <li v-for="item in legendItems" :key="item.value" class="col-span-2 grid grid-cols-subgrid items-center">
+            <li v-for="item in legendItems" :key="item.key" class="col-span-2 grid grid-cols-subgrid items-center">
                 <span class="flex size-5 items-center justify-center rounded-sm border border-gray-300 bg-white font-mono text-[0.625rem] font-medium text-gray-950 tabular-nums shadow-ui-xs dark:border-gray-700 dark:bg-gray-925 dark:text-white">{{ item.value }}</span>
                 <span>{{ item.label }}</span>
             </li>
