@@ -25,57 +25,54 @@ const ariaLabel = computed(() => __(props.config.display ?? 'Opinion scale'));
 const hasLabels = computed(() => Boolean(props.config.low_label || props.config.middle_label || props.config.high_label));
 const labelsId = useId();
 
-// When the scale is too wide for one row (2.25rem buttons, 0.5rem gaps), split it into two even rows and list the labels against their values
-const root = useTemplateRef('root');
-const available = ref(Infinity);
-const rowWidth = (count) => count * 36 + (count - 1) * 8;
+// Too wide for one row? Then two even rows if they fit (else free wrapping), and the labels become a legend
+const containerWidth = ref(Infinity);
+const rem = (value) => value * (parseFloat(getComputedStyle(document.documentElement).fontSize) || 16);
+const rowWidth = (count) => rem(count * 2.25 + (count - 1) * 0.5); // size-9 buttons, gap-2
 const count = computed(() => props.meta.scaleValues?.length ?? 0);
-const halfCount = computed(() => Math.ceil(count.value / 2));
-const wrapped = computed(() => available.value < rowWidth(count.value));
-const evenRows = computed(() => wrapped.value && available.value >= rowWidth(halfCount.value));
-const middleValue = computed(() => props.meta.scaleValues?.[Math.floor((count.value - 1) / 2)]);
-const lowValue = computed(() => props.meta.scaleValues?.[0]);
-const highValue = computed(() => props.meta.scaleValues?.[count.value - 1]);
-const legendItems = computed(() => [
-    props.config.low_label && { key: 'low', value: lowValue.value, label: __(props.config.low_label) },
-    props.config.middle_label && { key: 'middle', value: middleValue.value, label: __(props.config.middle_label) },
-    props.config.high_label && { key: 'high', value: highValue.value, label: __(props.config.high_label) },
-].filter(Boolean));
+const wrapped = computed(() => containerWidth.value < rowWidth(count.value));
+const columns = computed(() => {
+    const half = Math.ceil(count.value / 2);
+    return wrapped.value && containerWidth.value >= rowWidth(half) ? half : null;
+});
 
+const legendItems = computed(() => {
+    const values = props.meta.scaleValues ?? [];
+    return [
+        { key: 'low', value: values[0], label: props.config.low_label },
+        { key: 'middle', value: values[Math.floor((values.length - 1) / 2)], label: props.config.middle_label },
+        { key: 'high', value: values.at(-1), label: props.config.high_label },
+    ].filter((item) => item.label);
+});
+
+// Watches the field's content width. Measured straight away on mount so a narrow field never flashes one row,
+// then on the next frame after a resize so swapping layouts doesn't set off a ResizeObserver loop error.
+const root = useTemplateRef('root');
 const measure = () => {
-    frame = null;
-    const parent = root.value?.parentElement;
-    // In 16px units, so the maths below holds when the root font size changes
-    const rem = (parseFloat(getComputedStyle(document.documentElement).fontSize) || 16) / 16;
-    if (!parent) return;
-    // The parent's content width, without its padding
-    const style = getComputedStyle(parent);
-    const width = parent.clientWidth - (parseFloat(style.paddingInlineStart) || 0) - (parseFloat(style.paddingInlineEnd) || 0);
-    available.value = width / rem;
+    const parent = root.value.parentElement;
+    const { paddingInlineStart, paddingInlineEnd } = getComputedStyle(parent);
+    containerWidth.value = parent.clientWidth - (parseFloat(paddingInlineStart) || 0) - (parseFloat(paddingInlineEnd) || 0);
 };
-
-// Measured on the next frame, so swapping layouts doesn't trigger a ResizeObserver loop error
-let observer = null;
-let frame = null;
+let observer, frame;
 onMounted(() => {
-    const parent = root.value?.parentElement;
-    if (!parent) return;
-    observer = new ResizeObserver(() => (frame ??= requestAnimationFrame(measure)));
-    observer.observe(parent);
     measure();
+    observer = new ResizeObserver(() => {
+        cancelAnimationFrame(frame);
+        frame = requestAnimationFrame(measure);
+    });
+    observer.observe(root.value.parentElement);
 });
 onBeforeUnmount(() => {
     observer?.disconnect();
-    if (frame) cancelAnimationFrame(frame);
+    cancelAnimationFrame(frame);
 });
 </script>
 
 <template>
     <div ref="root" class="inline-flex w-fit max-w-full flex-col gap-2" data-opinion-scale>
-        <!-- Two even rows when it doesn't fit on one, wrapping freely if two rows don't fit either -->
         <div
-            :class="evenRows ? 'grid gap-2' : 'flex flex-wrap gap-2'"
-            :style="evenRows ? { gridTemplateColumns: `repeat(${halfCount}, calc(var(--spacing) * 9))` } : null"
+            :class="columns ? 'grid gap-2' : 'flex flex-wrap gap-2'"
+            :style="columns ? { gridTemplateColumns: `repeat(${columns}, calc(var(--spacing) * 9))` } : null"
             role="radiogroup"
             :aria-label="ariaLabel"
             :aria-describedby="hasLabels ? labelsId : null"
@@ -104,7 +101,7 @@ onBeforeUnmount(() => {
         <ul v-if="hasLabels && wrapped" :id="labelsId" class="mt-3 grid grid-cols-[auto_1fr] items-center gap-x-2 gap-y-1.5 px-0.75 text-xs text-gray-500 dark:text-gray-400">
             <li v-for="item in legendItems" :key="item.key" class="col-span-2 grid grid-cols-subgrid items-center">
                 <span class="flex size-5 items-center justify-center rounded-sm border border-gray-300 bg-white font-mono text-[0.625rem] font-medium text-gray-950 tabular-nums shadow-ui-xs dark:border-gray-700 dark:bg-gray-925 dark:text-white">{{ item.value }}</span>
-                <span>{{ item.label }}</span>
+                <span>{{ __(item.label) }}</span>
             </li>
         </ul>
         <div
