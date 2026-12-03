@@ -31,13 +31,16 @@ let header, resizeObserver;
 // Shows the tabs, and swaps them for the dropdown if the header then overflows (longer translations need more room)
 function fitNav() {
     const wrapper = navWrapper.value;
-    const tabHadFocus = wrapper.querySelector('.global-header-nav')?.contains(document.activeElement);
+    const focused = wrapper.contains(document.activeElement) ? document.activeElement : null;
     wrapper.removeAttribute('data-collapsed');
-    if (header.scrollWidth <= header.clientWidth) return;
+    if (header.scrollWidth > header.clientWidth) wrapper.setAttribute('data-collapsed', '');
 
-    wrapper.setAttribute('data-collapsed', '');
-    // The focused tab just disappeared, so hand focus to the dropdown that replaced it
-    if (tabHadFocus) wrapper.querySelector('#anchor-global-header-nav')?.focus();
+    // If the focused tab or dropdown just disappeared, hand focus to whichever replaced it
+    if (focused && !focused.checkVisibility()) {
+        [...wrapper.querySelectorAll('.global-header-nav a.active, #anchor-global-header-nav')]
+            .find((el) => el.checkVisibility())
+            ?.focus();
+    }
 }
 
 onMounted(() => {
