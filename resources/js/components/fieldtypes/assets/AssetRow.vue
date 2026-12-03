@@ -37,7 +37,7 @@
                 >
                     {{ label }}
                 </button>
-                <!-- Small badge in narrow fields, like grid view, kept on the right (ms-auto) when it wraps or there's no filename. The label clips sideways only, so long translations truncate without cutting off capitals. -->
+                <!-- Small badge in narrow fields, like grid view. On the right beside the filename, or with no filename (ms-auto); under the filename when it wraps. The label clips sideways only, so long translations truncate without cutting off capitals. -->
                 <template v-if="!readOnly && showSetAlt && needsAlt">
                     <ui-badge
                         v-for="size in ['sm', 'default']"
@@ -45,8 +45,8 @@
                         as="button"
                         :size
                         color="sky"
-                        class="ms-auto min-w-0 [&>span]:min-w-0 [&>span]:overflow-x-clip [&>span]:text-ellipsis"
-                        :class="size === 'sm' ? '@xs:hidden' : 'hidden @xs:inline-flex'"
+                        class="min-w-0 [&>span]:min-w-0 [&>span]:overflow-x-clip [&>span]:text-ellipsis"
+                        :class="[size === 'sm' ? '@xs:hidden' : 'hidden @xs:inline-flex', { 'ms-auto': !showFilename }]"
                         :text="__('Set Alt')"
                         :title="__('Set Alt')"
                         @click="editOrOpen"
