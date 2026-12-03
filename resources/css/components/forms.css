@@ -43,11 +43,18 @@
             @apply bg-blue-950 border-blue-500/75;
         }
     }
-    /* Pull the field actions up a bit for the first row */
-    &[data-first-row] {
-        [data-editing-field-actions] {
-            top: -0.85rem;
-        }
+    /* Stretch the actions' backing to the outline's top and end, padded back so the actions stay put (not in the collapsed view) */
+    &:not([data-fields-collapsed="true"] *) [data-editing-field-actions] {
+        inset-block-start: calc(-0.5rem + 1px);
+        inset-inline-end: calc(-1rem - 1px);
+        padding-block: 5px 0.25rem;
+        padding-inline: 0.25rem calc(1rem + 3px);
+        border-start-end-radius: 9px;
+        border-end-start-radius: var(--radius-lg);
+    }
+    &[data-first-row]:not([data-fields-collapsed="true"] *) [data-editing-field-actions] {
+        inset-block-start: calc(-1.25rem + 1px);
+        padding-block-start: calc(0.4rem - 1px);
     }
     /* Editing a button like "Next page" and "Submit" */
     :has(> button&) {

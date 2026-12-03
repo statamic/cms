@@ -1,8 +1,9 @@
 <script setup lang="ts">
 import { Combobox, Field, Icon, Input, Radio, RadioGroup } from '@ui';
-import { computed, watch } from 'vue';
+import { computed } from 'vue';
 import { usePage } from '@inertiajs/vue3';
 import { injectBuilderContext } from '@/pages/forms/Builder.vue';
+import { watchEdits } from '@/composables/forms/watch-edits';
 import { __ } from '@/bootstrap/globals';
 
 const { dirty, inspecting: fieldsetImport } = injectBuilderContext();
@@ -18,7 +19,7 @@ const fieldsetSuggestions = computed(() =>
 const selectedFieldset = computed(() => fieldsets.find((fieldset) => fieldset.handle === fieldsetImport.value.fieldset));
 const selectedFieldsetHasSections = computed(() => selectedFieldset.value?.has_sections === true);
 
-watch(() => fieldsetImport.value.fieldset, () => {
+watchEdits(fieldsetImport, () => fieldsetImport.value.fieldset, () => {
     dirty();
 
     if (!selectedFieldsetHasSections.value) {
@@ -26,8 +27,8 @@ watch(() => fieldsetImport.value.fieldset, () => {
     }
 });
 
-watch(() => fieldsetImport.value.prefix, dirty);
-watch(() => fieldsetImport.value.section_behavior, dirty);
+watchEdits(fieldsetImport, () => fieldsetImport.value.prefix, dirty);
+watchEdits(fieldsetImport, () => fieldsetImport.value.section_behavior, dirty);
 </script>
 
 <template>

@@ -56,6 +56,21 @@ test('always show emits no condition keys', async () => {
     expect(lastEmitted(wrapper)).toEqual({});
 });
 
+test.each([
+    ['always', false],
+    ['always_hide', false],
+    ['if', true],
+    ['unless', true],
+])('condition controls are shown only when there are conditions (%s)', async (when, shown) => {
+    const wrapper = await mountBuilder({ handle: 'email', if: { name: 'bob', age: 'equals 3' } }, { showAlwaysHideOption: true });
+
+    wrapper.vm.when = when;
+    await flushPromises();
+
+    expect(wrapper.text().includes('Custom method passes')).toBe(shown);
+    expect(wrapper.find('[aria-label="Remove condition"]').exists()).toBe(shown);
+});
+
 test('hidden is not emitted when the always hide option is not shown', async () => {
     const wrapper = await mountBuilder({ handle: 'email', if: { name: 'bob' } });
 
