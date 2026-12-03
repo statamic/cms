@@ -111,7 +111,8 @@ const previewParts = computed<SummaryPart[]>(() =>
         />
         <span class="st-text-trim-truncate min-w-0">{{ firstField.display }}</span>
     </Badge>
-    <Subheading class="overflow-hidden text-ellipsis whitespace-nowrap text-xs flex items-center gap-1 py-px">
+    <!-- Fade the end of the summary when it's too long to fit, finishing just before the Preview button -->
+    <Subheading class="overflow-hidden text-ellipsis whitespace-nowrap text-xs flex items-center gap-1 py-px st-mask-horizontal-overflow [--mask-start:0.5rem] [--mask-stop:3rem]">
         <span v-if="completeConditions.length === 0">{{ fallback || __('Always') }}</span>
         <template v-else>
             <template v-for="(part, index) in previewParts" :key="index">
