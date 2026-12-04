@@ -150,7 +150,7 @@ return [
     'form_configure_email_views_instructions' => 'Laissez ces deux champs vides pour utiliser la mise en page par défaut.',
     'form_configure_handle_instructions' => 'Utilisé pour référencer ce formulaire sur le frontal. Ceci ne sera pas facile à modifier par la suite.',
     'form_configure_honeypot_behavior_instructions' => 'Détermine le traitement des soumissions détectées par le « honeypot » (piège à robots). Elles peuvent être ignorées silencieusement, ou bien stockées et marquées comme spam pour être examinées.',
-    'form_configure_honeypot_instructions' => 'Le nom du champ à utiliser pour le pièges à robots. Les pièges à robots sont des champs spéciaux utilisés pour réduire le nombre de spams.',
+    'form_configure_honeypot_instructions' => 'Le nom du champ à utiliser pour le piège à robots. C’est un champ spécial utilisé pour réduire le nombre de spams.',
     'form_configure_intro' => 'Les formulaires sont utilisés pour collecter des informations auprès de vos visiteurs et envoyer des évènements et des notifications quand il y a de nouvelles soumissions.',
     'form_configure_mailer_instructions' => 'Choisissez le logiciel de messagerie pour envoyer cet e-mail. Laissez vide pour revenir au logiciel de messagerie par défaut.',
     'form_configure_require_login_instructions' => 'Autorisez uniquement les utilisateurs connectés à soumettre ce formulaire.',

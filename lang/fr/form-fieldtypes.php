@@ -19,6 +19,7 @@ return [
     'upload.title' => 'Téléverser un fichier',
     'website.title' => 'Site web',
     'yes_no.title' => 'Oui/Non',
+    'banner.config.icon.instructions' => 'Choisissez une icône à afficher à côté du contenu, ou laissez vide si vous n’en souhaitez pas.',
     'image_choice.config.aspect_ratio.instructions' => 'Forme de la zone d’image pour chaque option.',
     'image_choice.config.columns.instructions' => 'Nombre d’options affichées par ligne.',
     'opinion_scale.config.high_label.instructions' => 'S’affiche sous la valeur la plus élevée.',
