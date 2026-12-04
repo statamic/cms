@@ -181,12 +181,13 @@
                         'bard-drag-handle': isInBardField,
                     }"
                 >
+                    <!-- The short layout below 30rem, so the row doesn't wrap even in the longest translations -->
                     <Button
                         v-if="canBrowse"
                         icon="folder-open"
                         size="sm"
                         tabindex="0"
-                        class="shrink-0 @sm:hidden"
+                        class="shrink-0 @[30rem]:hidden"
                         :text="__('Browse')"
                         :aria-label="__('Browse Assets')"
                         @click="openSelector"
@@ -196,22 +197,22 @@
                         v-if="canBrowse"
                         icon="folder-open"
                         tabindex="0"
-                        class="hidden shrink-0 @sm:inline-flex"
+                        class="hidden shrink-0 @[30rem]:inline-flex"
                         :text="__('Browse Assets')"
                         @click="openSelector"
                         @keyup.space.enter="openSelector"
                     />
 
-                    <div class="min-w-0 grow hidden not-[.link-fieldtype_&]:flex items-center gap-2 text-xs whitespace-nowrap text-gray-600 dark:text-gray-400" v-if="canUpload">
-                        <ui-icon name="upload-cloud" class="size-5 shrink-0 text-gray-500 hidden @sm:block" />
+                    <div class="min-w-0 grow hidden not-[.link-fieldtype_&]:flex items-center gap-2 text-xs text-gray-600 dark:text-gray-400 whitespace-nowrap @[30rem]:whitespace-normal @[30rem]:basis-[min-content]" v-if="canUpload">
+                        <ui-icon name="upload-cloud" class="size-5 shrink-0 text-gray-500 hidden @[30rem]:block" />
                         <div class="min-w-0">
-                            <span class="hidden @sm:inline">{{ __('Drop asset here or') }}&nbsp;</span>
-                            <span v-if="canBrowse" class="@sm:hidden">{{ __('or') }}&nbsp;</span>
-                            <!-- Shorter next to Browse in a narrow field, so it fits on one line -->
-                            <button type="button" class="underline underline-offset-2 cursor-pointer hover:text-gray-925 dark:hover:text-gray-200" @click.prevent="uploadFile">
-                                <span v-if="canBrowse" class="@sm:hidden">{{ __('upload') }}</span>
-                                <span :class="{ 'hidden @sm:inline': canBrowse }">{{ __('choose a file') }}</span>
-                            </button><span class="hidden @sm:inline">.</span>
+                            <span class="hidden @[30rem]:inline">{{ __('Drop asset here or') }}&nbsp;</span>
+                            <span v-if="canBrowse" class="@[30rem]:hidden">{{ __('or') }}&nbsp;</span>
+                            <!-- Keeps the full stop with the link, so it can't wrap onto a line of its own -->
+                            <span class="whitespace-nowrap"><button type="button" class="underline underline-offset-2 cursor-pointer hover:text-gray-925 dark:hover:text-gray-200" @click.prevent="uploadFile">
+                                <span v-if="canBrowse" class="@[30rem]:hidden">{{ __('upload') }}</span>
+                                <span :class="{ 'hidden @[30rem]:inline': canBrowse }">{{ __('choose a file') }}</span>
+                            </button><span class="hidden @[30rem]:inline">.</span></span>
                         </div>
                     </div>
 
@@ -219,7 +220,8 @@
                         v-if="selectedFilesText"
                         size="sm"
                         pill
-                        class="ms-auto self-center shrink-0 tabular-nums px-1.5!"
+                        class="ms-auto shrink-0 tabular-nums px-1.5!"
+                        :class="meta.rename_folder ? 'self-center' : 'self-start'"
                         :text="`${assets.length}/${maxFiles}`"
                         :aria-label="selectedFilesText"
                     />
