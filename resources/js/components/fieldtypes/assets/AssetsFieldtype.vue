@@ -100,7 +100,7 @@
                         v-else
                         type="button"
                         class="absolute inset-0 flex size-full flex-col items-center justify-center gap-3 p-3 text-gray-600 enabled:cursor-pointer enabled:hover:bg-gray-100 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-blue-500 disabled:opacity-50 dark:text-gray-400 dark:enabled:hover:bg-gray-800"
-                        :class="{ 'disabled:opacity-100': hasPendingDynamicFolder }"
+                        :class="{ 'disabled:opacity-100': hasPendingDynamicFolder && !config.disabled && !isReadOnly }"
                         :disabled="config.disabled || loading || isReadOnly || (!canBrowse && !canUpload)"
                         @click="canBrowse ? openSelector() : uploadFile()"
                     >
