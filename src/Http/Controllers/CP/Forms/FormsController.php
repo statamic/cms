@@ -333,7 +333,7 @@ class FormsController extends CpController
             $after = $positions[$handle]['afterSection'] ?? null;
             $merged = false;
             foreach ($fields as $sectionHandle => $section) {
-                if ($section['display'] == __($config['display'])) {
+                if ($section['display'] == __((string) $config['display'])) {
                     if ($before || $after) {
                         throw new InvalidArgumentException("The [{$config['display']}] section already exists, so beforeSection and afterSection can't be used.");
                     }
