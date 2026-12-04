@@ -202,13 +202,15 @@
                         @keyup.space.enter="openSelector"
                     />
 
-                    <div class="min-w-0 grow basis-[min-content] hidden not-[.link-fieldtype_&]:flex items-center gap-2 text-xs text-gray-600 dark:text-gray-400" v-if="canUpload">
+                    <div class="min-w-0 grow hidden not-[.link-fieldtype_&]:flex items-center gap-2 text-xs whitespace-nowrap text-gray-600 dark:text-gray-400" v-if="canUpload">
                         <ui-icon name="upload-cloud" class="size-5 shrink-0 text-gray-500 hidden @sm:block" />
                         <div class="min-w-0">
                             <span class="hidden @sm:inline">{{ __('Drop asset here or') }}&nbsp;</span>
                             <span v-if="canBrowse" class="@sm:hidden">{{ __('or') }}&nbsp;</span>
                             <button type="button" class="underline underline-offset-2 cursor-pointer hover:text-gray-925 dark:hover:text-gray-200" @click.prevent="uploadFile">
-                                {{ __('choose a file') }}
+                                <!-- Shorter next to Browse in a narrow field, so it fits on one line -->
+                                <span v-if="canBrowse" class="@sm:hidden">{{ __('upload') }}</span>
+                                <span :class="{ 'hidden @sm:inline': canBrowse }">{{ __('choose a file') }}</span>
                             </button><span class="hidden @sm:inline">.</span>
                         </div>
                     </div>
@@ -217,7 +219,7 @@
                         v-if="selectedFilesText"
                         size="sm"
                         pill
-                        class="ms-auto self-start shrink-0 tabular-nums px-1.5!"
+                        class="ms-auto self-center shrink-0 tabular-nums px-1.5!"
                         :text="`${assets.length}/${maxFiles}`"
                         :aria-label="selectedFilesText"
                     />
