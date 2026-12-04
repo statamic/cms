@@ -10,8 +10,9 @@
         }"
     >
         <div
-            v-if="hasPendingDynamicFolder"
-            class="w-full rounded-md border border-dashed px-4 py-3 text-sm text-gray-700 dark:border-gray-300 dark:text-gray-200"
+            v-if="hasPendingDynamicFolder && !isFull"
+            :class="{ 'mb-2': isCompact }"
+            class="w-full rounded-xl border border-dashed px-4 py-3 text-sm text-gray-700 dark:border-gray-300 dark:text-gray-200 [&_code]:bg-gray-100! [&_code]:text-gray-800! [&_code]:rounded-sm [&_code]:px-1 dark:[&_code]:bg-gray-800! dark:[&_code]:text-gray-200!"
             v-html="pendingText"
         />
 
@@ -99,14 +100,22 @@
                         v-else
                         type="button"
                         class="absolute inset-0 flex size-full flex-col items-center justify-center gap-3 p-3 text-gray-600 enabled:cursor-pointer enabled:hover:bg-gray-100 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-blue-500 disabled:opacity-50 dark:text-gray-400 dark:enabled:hover:bg-gray-800"
+                        :class="{ 'disabled:opacity-100': hasPendingDynamicFolder }"
                         :disabled="config.disabled || loading || isReadOnly || (!canBrowse && !canUpload)"
                         @click="canBrowse ? openSelector() : uploadFile()"
                     >
-                        <ui-icon :name="loading ? 'loading' : 'upload-cloud'" class="size-4 shrink-0" />
-                        <div class="text-base sm:text-sm">
-                            <span v-if="canUpload">{{ __('Drop asset here or') }}&nbsp;</span>
-                            <span class="underline underline-offset-2">{{ canBrowse ? __('select an asset') : __('choose a file') }}</span>
-                        </div>
+                        <!-- Until the folder is known, the drop zone says why it can't be used yet -->
+                        <template v-if="hasPendingDynamicFolder">
+                            <ui-icon name="padlock-locked" class="size-4 shrink-0" />
+                            <div class="text-center text-sm text-gray-500 dark:text-gray-400 [&_code]:bg-gray-100! [&_code]:text-gray-800! [&_code]:rounded-sm [&_code]:px-1 dark:[&_code]:bg-gray-800! dark:[&_code]:text-gray-200!" v-html="pendingText" />
+                        </template>
+                        <template v-else>
+                            <ui-icon :name="loading ? 'loading' : 'upload-cloud'" class="size-4 shrink-0" />
+                            <div class="text-base sm:text-sm">
+                                <span v-if="canUpload">{{ __('Drop asset here or') }}&nbsp;</span>
+                                <span class="underline underline-offset-2">{{ canBrowse ? __('select an asset') : __('choose a file') }}</span>
+                            </div>
+                        </template>
                     </button>
                     <div
                         v-show="dragging && !showSelector"
