@@ -2,6 +2,7 @@
 
 namespace Statamic\Imaging;
 
+use Closure;
 use Facades\Statamic\Imaging\ImageValidator;
 use Illuminate\Support\Facades\Storage;
 use League\Flysystem\Filesystem;
@@ -84,7 +85,7 @@ class ImageGenerator
      */
     public function generateByPath($path, array $params)
     {
-        return Glide::cacheStore()->rememberForever(
+        return $this->findOrGenerate(
             static::manipulationCacheKey('path', $path, $params),
             fn () => $this->doGenerateByPath($path, $params)
         );
@@ -110,7 +111,7 @@ class ImageGenerator
      */
     public function generateByUrl($url, array $params)
     {
-        return Glide::cacheStore()->rememberForever(
+        return $this->findOrGenerate(
             static::manipulationCacheKey('url', $url, $params),
             fn () => $this->doGenerateByUrl($url, $params)
         );
@@ -174,7 +175,7 @@ class ImageGenerator
             collect(Glide::cacheStore()->get($manifestCacheKey, []))->push($manipulationCacheKey)->unique()->all()
         );
 
-        return Glide::cacheStore()->rememberForever(
+        return $this->findOrGenerate(
             $manipulationCacheKey,
             fn () => $this->doGenerateByAsset($asset, $params)
         );
@@ -205,6 +206,19 @@ class ImageGenerator
         }
 
         return "{$type}::{$id}::".md5(json_encode($params));
+    }
+
+    private function findOrGenerate(string $cacheKey, Closure $callback)
+    {
+        $store = Glide::cacheStore();
+
+        if (($path = $store->get($cacheKey)) && $this->server->getCache()->fileExists($path)) {
+            return $path;
+        }
+
+        $store->forget($cacheKey);
+
+        return $store->rememberForever($cacheKey, $callback);
     }
 
     public static function assetCacheManifestKey($asset)
