@@ -1,0 +1,294 @@
+import { markRaw, reactive, ref, watch } from 'vue';
+
+// Prototype: a mocked review workflow on top of revisions. Nothing here reaches PHP: who you're viewing as, each entry's review, its
+// suggestions, comments and activity are kept in localStorage, so the demos can switch between the writer and the approver.
+
+const storageKey = 'prototype-workflow';
+
+const read = () => {
+    try {
+        return JSON.parse(localStorage.getItem(storageKey)) ?? {};
+    } catch {
+        return {};
+    }
+};
+
+const saved = read();
+
+export const people = { writer: 'Erin', approver: 'Jason' };
+// Anyone who can be @mentioned in a comment
+export const mentionable = ['Erin', 'Jason', 'Jack', 'Duncan'];
+
+export const workflow = reactive({
+    // 'writer' suggests changes and submits them for review, 'approver' accepts or rejects them and publishes
+    role: saved.role ?? 'writer',
+    // Keyed by entry reference: { state: 'in_review' | 'changes_requested', note, by, at }
+    reviews: saved.reviews ?? {},
+    // Keyed by entry reference, then field path: { before, after, by, at }
+    suggestions: saved.suggestions ?? {},
+    // Keyed by entry reference: [{ id, path (null for the whole entry), label, quote, resolved, comments: [{ id, by, text, at }] }]
+    threads: saved.threads ?? {},
+    // Keyed by entry reference: [{ type, by, at, text }], newest last
+    activity: saved.activity ?? {},
+    // The entry form that has the workflow on, so its fields know to take part
+    activeReference: null,
+    // The thread being written, for a field's comment button to open: { path, quote }
+    composing: null,
+});
+
+watch(
+    workflow,
+    ({ role, reviews, suggestions, threads, activity }) =>
+        localStorage.setItem(storageKey, JSON.stringify({ role, reviews, suggestions, threads, activity })),
+    { deep: true },
+);
+
+
+export const me = () => people[workflow.role];
+
+// Focuses an element even when its own `focus` has been overwritten: the textarea fieldtype passes a `focus` prop that falls through to
+// the <textarea>, so its focus() is undefined
+export const focusOn = (el, options) => el && HTMLElement.prototype.focus.call(el, options);
+
+// Selected text
+
+// Words selected in one of the entry's fields, for the Comment bubble just above where they end: { path, label, quote, input, end }, where
+// end is { x, y }, the top of the selection's last line at its end, in the field's own box (its [data-workflow-field] element)
+export const selection = ref(null);
+// Hidden while the mouse is down, so it doesn't jump about as you drag
+let dragging = false;
+
+// An input or textarea has no on-screen box for its selected text, so a hidden copy of it, styled the same, is measured instead
+const copiedStyles = [
+    'boxSizing', 'width', 'paddingTop', 'paddingRight', 'paddingBottom', 'paddingLeft', 'borderTopWidth', 'borderRightWidth',
+    'borderBottomWidth', 'borderLeftWidth', 'borderStyle', 'fontFamily', 'fontSize', 'fontWeight', 'fontStyle', 'fontVariant',
+    'fontFeatureSettings', 'letterSpacing', 'lineHeight', 'textTransform', 'textIndent', 'wordSpacing', 'tabSize',
+];
+
+function inputSelectionRects(input) {
+    const style = getComputedStyle(input);
+    const copy = document.createElement('div');
+    copiedStyles.forEach((name) => (copy.style[name] = style[name]));
+    Object.assign(copy.style, {
+        position: 'fixed',
+        top: '0',
+        left: '0',
+        visibility: 'hidden',
+        overflow: 'hidden',
+        whiteSpace: input.tagName === 'TEXTAREA' ? 'pre-wrap' : 'pre',
+        overflowWrap: input.tagName === 'TEXTAREA' ? 'break-word' : 'normal',
+    });
+    const { value, selectionStart, selectionEnd } = input;
+    const selected = document.createElement('span');
+    selected.textContent = value.slice(selectionStart, selectionEnd);
+    copy.append(value.slice(0, selectionStart), selected, value.slice(selectionEnd) || '.');
+    document.body.append(copy);
+    const origin = copy.getBoundingClientRect();
+    const box = input.getBoundingClientRect();
+    const rects = [...selected.getClientRects()]
+        .filter((r) => r.width)
+        .map((r) => ({
+            left: box.left + r.left - origin.left - input.scrollLeft,
+            right: box.left + r.right - origin.left - input.scrollLeft,
+            top: box.top + r.top - origin.top - input.scrollTop,
+        }));
+    copy.remove();
+    return rects;
+}
+
+function readSelection() {
+    const active = document.activeElement;
+    // Focus has moved on to the Comment button itself, so keep what was selected
+    if (active?.closest?.('[data-workflow-selection-button]')) return;
+    if (dragging) return;
+
+    const field = active?.closest?.('[data-workflow-field]');
+    if (!field) return (selection.value = null);
+    const box = field.getBoundingClientRect();
+    const at = (x, y) => ({ x: x - box.left, y: y - box.top });
+
+    let quote;
+    let rects;
+    if (typeof active.selectionStart === 'number' && active.matches('input, textarea')) {
+        quote = active.value.slice(active.selectionStart, active.selectionEnd).trim();
+        rects = quote ? inputSelectionRects(active) : [];
+    } else {
+        // Rich text (Bard): the selection's own lines
+        const range = window.getSelection()?.rangeCount ? window.getSelection().getRangeAt(0) : null;
+        quote = range && field.contains(range.commonAncestorContainer) ? range.toString().trim() : '';
+        rects = quote ? [...range.getClientRects()].filter((r) => r.width) : [];
+    }
+    if (!quote || !rects.length) return (selection.value = null);
+
+    const last = rects.at(-1);
+    selection.value = { path: field.dataset.workflowField, label: field.dataset.workflowLabel, input: markRaw(active), quote, end: at(last.right, last.top) };
+}
+
+// Starts a thread on what's selected, from the Comment button or ⌘⌥M. Focus goes back to the field once it's sent or cancelled.
+export function commentOnSelection() {
+    const s = selection.value;
+    if (!s) return;
+    workflow.composing = { path: s.path, label: s.label, quote: s.quote, trigger: markRaw(s.input) };
+    selection.value = null;
+}
+
+let watching = 0;
+const onPointerDown = (event) => {
+    if (!event.target.closest?.('[data-workflow-field]')) return;
+    dragging = true;
+    selection.value = null;
+};
+const onPointerUp = () => {
+    dragging = false;
+    setTimeout(readSelection);
+};
+const onKey = (event) => {
+    const shortcut = event.code === 'KeyM' && event.altKey && (event.metaKey || event.ctrlKey);
+    if (shortcut && selection.value) {
+        event.preventDefault();
+        commentOnSelection();
+    }
+};
+const onSelectionChange = () => readSelection();
+
+// The entry form watches selections while it's open
+export function watchSelections() {
+    if (watching++) return;
+    document.addEventListener('selectionchange', onSelectionChange);
+    document.addEventListener('select', onSelectionChange, true);
+    document.addEventListener('focusin', onSelectionChange);
+    document.addEventListener('pointerdown', onPointerDown);
+    document.addEventListener('pointerup', onPointerUp);
+    document.addEventListener('keydown', onKey);
+}
+
+export function stopWatchingSelections() {
+    if (--watching) return;
+    document.removeEventListener('selectionchange', onSelectionChange);
+    document.removeEventListener('select', onSelectionChange, true);
+    document.removeEventListener('focusin', onSelectionChange);
+    document.removeEventListener('pointerdown', onPointerDown);
+    document.removeEventListener('pointerup', onPointerUp);
+    document.removeEventListener('keydown', onKey);
+    selection.value = null;
+    dragging = false;
+}
+
+// Highlights the words open threads quote in rich text, with the CSS Custom Highlight API (text inputs can't highlight part of their text)
+export function paintQuotes(root, reference) {
+    if (!window.CSS?.highlights || !window.Highlight) return;
+    const ranges = [];
+    threadsFor(reference)
+        .filter((t) => t.quote && !t.resolved)
+        .forEach((thread) => {
+            const editor = root.querySelector(`[data-workflow-field="${CSS.escape(thread.path)}"] [contenteditable="true"]`);
+            if (!editor) return;
+            const walker = document.createTreeWalker(editor, NodeFilter.SHOW_TEXT);
+            for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+                const i = node.data.indexOf(thread.quote);
+                if (i < 0) continue;
+                const range = new Range();
+                range.setStart(node, i);
+                range.setEnd(node, i + thread.quote.length);
+                ranges.push(range);
+                break;
+            }
+        });
+    CSS.highlights.set('workflow-comment', new Highlight(...ranges));
+}
+const id = () => Math.random().toString(36).slice(2, 10);
+
+function log(reference, type, text = null) {
+    (workflow.activity[reference] ??= []).push({ type, by: me(), at: Date.now(), text });
+}
+
+// Review
+
+export function submitForReview(reference, note) {
+    workflow.reviews[reference] = { state: 'in_review', note, by: me(), at: Date.now() };
+    log(reference, 'submitted', note);
+}
+
+export function sendBack(reference, note) {
+    workflow.reviews[reference] = { state: 'changes_requested', note, by: me(), at: Date.now() };
+    log(reference, 'sent-back', note);
+}
+
+export function approve(reference) {
+    delete workflow.reviews[reference];
+    log(reference, 'approved');
+}
+
+// Suggestions
+
+// The suggestions still waiting for an answer, by field path
+export function suggestionsFor(reference) {
+    return Object.fromEntries(Object.entries(workflow.suggestions[reference] ?? {}).filter(([, s]) => !s.accepted));
+}
+
+// Every suggestion, accepted ones too, for filling in the form: an accepted one stays until it's saved, so leaving the page doesn't lose it
+export function allSuggestionsFor(reference) {
+    return workflow.suggestions[reference] ?? {};
+}
+
+// Keeps what the field held before the first change, and drops the suggestion once it's typed back to that
+export function recordSuggestion(reference, path, before, after) {
+    const all = (workflow.suggestions[reference] ??= {});
+    const first = all[path]?.before ?? before;
+    if (JSON.stringify(first) === JSON.stringify(after)) {
+        delete all[path];
+        return;
+    }
+    all[path] = { before: first, after, by: me(), at: Date.now() };
+}
+
+// Accepting keeps the change in the form, until it's saved; rejecting drops it
+export function resolveSuggestion(reference, path, accepted) {
+    const suggestion = workflow.suggestions[reference]?.[path];
+    if (!suggestion || suggestion.accepted) return;
+    if (accepted) suggestion.accepted = true;
+    else delete workflow.suggestions[reference][path];
+    log(reference, accepted ? 'accepted' : 'rejected', path);
+    return suggestion;
+}
+
+// Once the working copy is saved, the accepted changes are in it
+export function forgetAccepted(reference) {
+    const all = workflow.suggestions[reference] ?? {};
+    Object.keys(all).forEach((path) => all[path].accepted && delete all[path]);
+}
+
+// Comments
+
+export function threadsFor(reference) {
+    return workflow.threads[reference] ?? [];
+}
+
+export function startThread(reference, { path = null, label = null, quote = null, text }) {
+    const thread = { id: id(), path, label, quote, resolved: false, comments: [{ id: id(), by: me(), text, at: Date.now() }] };
+    (workflow.threads[reference] ??= []).push(thread);
+    return thread;
+}
+
+export function reply(thread, text) {
+    thread.comments.push({ id: id(), by: me(), text, at: Date.now() });
+}
+
+export function setResolved(thread, resolved) {
+    thread.resolved = resolved;
+}
+
+export function startAgain(reference) {
+    delete workflow.reviews[reference];
+    delete workflow.suggestions[reference];
+    delete workflow.threads[reference];
+    delete workflow.activity[reference];
+}
+
+export function timeAgo(at) {
+    const minutes = Math.round((Date.now() - at) / 60000);
+    if (minutes < 1) return __('just now');
+    if (minutes < 60) return __(':count min ago', { count: minutes });
+    if (minutes < 60 * 24) return __(':count hr ago', { count: Math.round(minutes / 60) });
+    return __(':count days ago', { count: Math.round(minutes / 60 / 24) });
+}

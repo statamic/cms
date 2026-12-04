@@ -4,6 +4,7 @@ import { Badge, Icon } from '@ui';
 import useNavigation from './navigation.js';
 import { onBeforeUnmount, onMounted, onUnmounted, ref, watch } from 'vue';
 import DynamicHtmlRenderer from '@/components/DynamicHtmlRenderer.vue';
+import WorkflowDemos from '@/components/workflow/WorkflowDemos.vue';
 import { setCpNavToggleHandler, clearCpNavToggleHandler } from './nav-toggle-channel.js';
 
 const { nav, setParentActive, setChildActive } = useNavigation();
@@ -254,5 +255,7 @@ Statamic.$events.$on('nav.close', (options) => {
                 </li>
             </ul>
         </div>
+        <!-- Prototype: buttons for demoing the content workflow -->
+        <WorkflowDemos />
     </nav>
 </template>

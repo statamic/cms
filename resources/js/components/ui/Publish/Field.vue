@@ -1,5 +1,6 @@
 <script setup>
 import { computed, useTemplateRef, watch, ref, inject } from 'vue';
+import clone from '@/util/clone.js';
 import { injectContainerContext } from './Container.vue';
 import { injectFieldsContext } from './FieldsProvider.vue';
 import { useUiDirection } from '@/composables/ui-direction';
@@ -11,6 +12,8 @@ import {
 } from '@ui';
 import FieldActions from '@/components/field-actions/FieldActions.vue';
 import ShowField from '@/components/field-conditions/ShowField.js';
+import WorkflowFieldControls from '@/components/workflow/WorkflowFieldControls.vue';
+import { workflow, recordSuggestion } from '@/components/workflow/use-workflow.js';
 
 const props = defineProps({
     config: {
@@ -49,6 +52,7 @@ const {
     blurField,
     container,
     name: containerName,
+    reference: containerReference,
     direction: contentDirection,
 } = injectContainerContext();
 const {
@@ -106,8 +110,33 @@ const shouldShowFieldActions = computed(() => {
 function valueUpdated(value) {
     const existingValue = data_get(containerValues.value, fullPath.value);
     if (value === existingValue) return;
+    // Prototype: a writer's change is a suggestion, kept for the whole top-level field (so a change inside a Bard set counts too)
+    const suggesting = inWorkflow.value && workflow.role === 'writer';
+    const rootBefore = suggesting ? clone(data_get(containerValues.value, rootFieldPath.value)) : null;
     setFieldValue(fullPath.value, value);
     desync();
+    if (suggesting) {
+        recordSuggestion(containerReference.value, rootFieldPath.value, rootBefore, clone(data_get(containerValues.value, rootFieldPath.value)));
+        forgetDirty();
+    }
+}
+
+// Prototype: whether this field takes part in the entry's review workflow (suggestions and comments), on the top-level fields of the
+// entry form that has it switched on
+const inWorkflow = computed(
+    () => !!workflow.activeReference && containerReference?.value === workflow.activeReference && !fieldPathPrefix.value && !asConfig.value,
+);
+
+// Prototype: suggestions save themselves (see use-workflow.js), so the form isn't left with unsaved changes. After the container's own
+// watcher has marked it dirty.
+function forgetDirty() {
+    setTimeout(() => Statamic.$dirty.remove(containerName.value));
+}
+
+// Prototype: Reject or Undo puts back what the field held before the suggestion
+function workflowSetValue(value) {
+    setFieldValue(fullPath.value, value);
+    forgetDirty();
 }
 
 function metaUpdated(value) {
@@ -314,6 +343,16 @@ const fieldtypeComponentEvents = computed(() => ({
                     </template>
                     <ui-button size="sm" class="[&_svg]:translate-y-0.5" inset icon="synced" variant="ghost" v-tooltip="__('messages.field_synced_with_origin')" v-if="!isReadOnly && isSyncable" v-show="isSynced" @click="desync" />
                     <ui-button size="sm" class="[&_svg]:translate-y-0.5" inset icon="unsynced" variant="ghost" v-tooltip="__('messages.field_desynced_from_origin')" v-if="!isReadOnly && isSyncable" v-show="!isSynced" @click="sync" />
+                    <!-- Prototype: a suggestion's badge, and the comment button, in the review workflow -->
+                    <WorkflowFieldControls
+                        v-if="inWorkflow"
+                        part="label"
+                        :reference="containerReference"
+                        :path="fullPath"
+                        :label="__(config.display)"
+                        :field-id="fieldId"
+                        @set-value="workflowSetValue"
+                    />
                     <span v-if="shouldMarkReadOnly" class="ms-2 text-2xs font-normal text-gray-500 dark:text-gray-400">
                         <Icon name="padlock-locked" class="inline size-3! -mt-0.5 me-0.5 align-middle" />
                         {{ __('Read Only') }}
@@ -327,14 +366,26 @@ const fieldtypeComponentEvents = computed(() => ({
             <div class="text-xs text-red-600" v-if="!fieldtypeComponentExists && fieldtypeComponent !== 'spacer-fieldtype'">
                 Component <code v-text="fieldtypeComponent"></code> does not exist.
             </div>
-            <div v-if="fieldtypeComponentExists" @focusin="focused" @focusout="blurred" :class="{ 'pointer-events-none select-none': isLocked }">
+            <!-- Prototype: in the review workflow, the field's box marks where selected text can be commented on -->
+            <div
+                v-if="fieldtypeComponentExists"
+                @focusin="focused"
+                @focusout="blurred"
+                :class="{ 'pointer-events-none select-none': isLocked, relative: inWorkflow }"
+                :data-workflow-field="inWorkflow ? fullPath : null"
+                :data-workflow-label="inWorkflow ? __(config.display) : null"
+            >
                 <Component
                     ref="fieldtype"
                     :is="fieldtypeComponent"
                     v-bind="fieldtypeComponentProps"
                     v-on="fieldtypeComponentEvents"
                 />
+                <!-- Prototype: a Comment button by selected text, straight after the field so Tab reaches it next -->
+                <WorkflowFieldControls v-if="inWorkflow" part="selection" :reference="containerReference" :path="fullPath" :label="__(config.display)" />
             </div>
+            <!-- Prototype: what the suggestion changed, and (with comments under each field) its threads -->
+            <WorkflowFieldControls v-if="inWorkflow" part="below" :reference="containerReference" :path="fullPath" :label="__(config.display)" />
         </Field>
     </slot>
 </template>

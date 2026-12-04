@@ -39,8 +39,26 @@
             <ui-badge icon="padlock-locked" :text="__('Read Only')" v-if="readOnly" />
 
             <div class="flex items-center gap-2 sm:gap-3">
+                <!-- Prototype: the writer suggests, and suggestions save themselves, so there's no Save for them -->
+                <Badge
+                    v-if="workflowOn && workflow.role === 'writer'"
+                    icon="pencil"
+                    class="border-emerald-400 bg-emerald-50 text-emerald-800 dark:bg-emerald-900/30 dark:text-emerald-300"
+                    :text="__('Suggesting')"
+                    v-tooltip="__('Your changes are suggestions for :name to accept, and save as you go', { name: workflowPeople.approver })"
+                />
+                <!-- Prototype: opens the entry's comments, with how many are open -->
+                <Button
+                    v-if="workflowOn"
+                    ref="commentsButton"
+                    data-workflow-comments
+                    icon="mail-chat-bubble-text"
+                    :text="openThreadCount ? __('Comments (:count)', { count: openThreadCount }) : __('Comments')"
+                    @click="openComments"
+                />
+
                 <save-button-options
-                    v-if="!readOnly"
+                    v-if="!readOnly && !(workflowOn && workflow.role === 'writer')"
                     :show-options="!revisionsEnabled && !isInline"
                     :preferences-prefix="preferencesPrefix"
                 >
@@ -53,8 +71,31 @@
                     />
                 </save-button-options>
 
+                <!-- Prototype: the content workflow's buttons, in place of Publish (see components/workflow) -->
+                <template v-if="workflowOn">
+                    <Button
+                        v-if="workflow.role === 'writer'"
+                        variant="primary"
+                        :icon="review?.state === 'in_review' ? 'time-clock' : null"
+                        :text="review?.state === 'in_review' ? __('In review') : __('Submit for review')"
+                        :disabled="review?.state === 'in_review' || !suggestionCount"
+                        v-tooltip="!suggestionCount && review?.state !== 'in_review' ? __('Make a change to suggest it') : null"
+                        @click="workflowModal = 'submit'"
+                    />
+                    <template v-else-if="review?.state === 'in_review'">
+                        <Button :text="__('Send back')" @click="workflowModal = 'send-back'" />
+                        <Button
+                            variant="primary"
+                            :text="__('Approve & Publish')"
+                            :disabled="!canSave"
+                            v-tooltip="suggestionCount ? __('Accepts the :count suggestions left, then publishes', { count: suggestionCount }) : null"
+                            @click="approveAndPublish"
+                        />
+                    </template>
+                </template>
+
                 <save-button-options
-                    v-if="revisionsEnabled && !isCreating"
+                    v-if="revisionsEnabled && !isCreating && !(workflowOn && (workflow.role === 'writer' || review?.state === 'in_review'))"
                     :show-options="!isInline"
                     :preferences-prefix="preferencesPrefix"
                 >
@@ -102,6 +143,27 @@
                 <PublishTabs>
                     <template #actions>
                         <div class="space-y-6">
+                            <!-- Prototype: the review workflow's suggestions and comments, at the top of the sidebar -->
+                            <template v-if="workflowOn">
+                                <Panel v-if="suggestionCount">
+                                    <PanelHeader>
+                                        <Heading :text="__('Suggestions (:count)', { count: suggestionCount })" />
+                                    </PanelHeader>
+                                    <Card>
+                                        <WorkflowSuggestions :reference="initialReference" :labels="fieldLabels" @set-value="setWorkflowValue" @go-to-field="goToField" />
+                                    </Card>
+                                </Panel>
+                                <!-- A field's threads sit under the field, so only the entry's own are here -->
+                                <Panel ref="commentsPanel">
+                                    <PanelHeader>
+                                        <Heading :text="__('Comments on the entry')" />
+                                    </PanelHeader>
+                                    <Card>
+                                        <WorkflowComments :reference="initialReference" :path="null" />
+                                    </Card>
+                                </Panel>
+                            </template>
+
                             <!-- Live Preview / Visit URL Buttons -->
                             <div class="flex flex-wrap gap-3 lg:gap-4" v-if="showLivePreviewButton || showVisitUrlButton">
                                 <Button
@@ -164,6 +226,30 @@
                                         <Icon name="warning-diamond" />
                                         {{ __('Unsaved Changes') }}
                                     </Subheading>
+                                    <!-- Prototype: where the working copy is in the review workflow -->
+                                    <template v-if="workflowOn && review">
+                                        <Subheading v-if="review.state === 'in_review'" class="flex items-center gap-2 text-blue-700 dark:text-blue-400">
+                                            <Icon name="time-clock" />
+                                            {{ workflow.role === 'writer' ? __('Waiting for :name to review', { name: workflowPeople.approver }) : __('Waiting for your review') }}
+                                        </Subheading>
+                                        <div v-else class="space-y-1">
+                                            <Subheading class="flex items-center gap-2 text-yellow-700 dark:text-yellow-500">
+                                                <Icon name="mail-chat-bubble-text" />
+                                                {{ __(':name sent it back', { name: review.by }) }}
+                                            </Subheading>
+                                            <p v-if="review.note" class="ps-6 text-sm text-gray-700 dark:text-gray-300">“{{ review.note }}”</p>
+                                        </div>
+                                    </template>
+                                </Card>
+                            </Panel>
+
+                            <!-- Prototype: what's happened to it in review -->
+                            <Panel v-if="workflowOn">
+                                <PanelHeader>
+                                    <Heading :text="__('Activity')" />
+                                </PanelHeader>
+                                <Card>
+                                    <WorkflowActivity :reference="initialReference" :labels="fieldLabels" />
                                 </Card>
                             </Panel>
 
@@ -227,6 +313,23 @@
             @failed="publishActionFailed"
         />
 
+        <!-- Prototype: a note with the review, from the writer when submitting, or the approver when sending it back -->
+        <confirmation-modal
+            :open="workflowModal !== null"
+            :title="workflowModal === 'submit' ? __('Submit for review') : __('Send back')"
+            :button-text="workflowModal === 'submit' ? __('Submit') : __('Send back')"
+            :disabled="workflowModal === 'send-back' && !workflowNote.trim()"
+            @confirm="finishWorkflowModal"
+            @cancel="workflowModal = null"
+        >
+            <ui-field
+                :label="workflowModal === 'submit' ? __('Note for :name', { name: workflowPeople.approver }) : __('What needs changing?')"
+                :instructions="workflowModal === 'submit' ? __('Optional') : null"
+            >
+                <Textarea v-model="workflowNote" :rows="3" />
+            </ui-field>
+        </confirmation-modal>
+
         <confirmation-modal
             :open="selectingOrigin"
             :title="__('Create Localization')"
@@ -285,6 +388,8 @@ import {
     PublishLocalizations as LocalizationsCard,
     LivePreview,
 	Stack,
+    Textarea,
+    Badge,
 } from '@ui';
 import resetValuesFromResponse from '@/util/resetValuesFromResponse.js';
 import resetMetaFromResponse from '@/util/resetMetaFromResponse.js';
@@ -293,6 +398,26 @@ import shortcutLabel from '@/util/shortcutLabel.js';
 import { computed, ref } from 'vue';
 import { Pipeline, Request, BeforeSaveHooks, AfterSaveHooks, PipelineStopped } from '@ui/Publish/SavePipeline.js';
 import { router } from '@inertiajs/vue3';
+// Prototype: the content workflow and its options toggle
+import WorkflowComments from '../workflow/WorkflowComments.vue';
+import WorkflowSuggestions from '../workflow/WorkflowSuggestions.vue';
+import WorkflowActivity from '../workflow/WorkflowActivity.vue';
+import {
+    workflow,
+    people as workflowPeople,
+    submitForReview,
+    sendBack,
+    approve,
+    suggestionsFor,
+    threadsFor,
+    resolveSuggestion,
+    allSuggestionsFor,
+    forgetAccepted,
+    watchSelections,
+    stopWatchingSelections,
+    paintQuotes,
+    focusOn,
+} from '../workflow/use-workflow.js';
 
 export default {
     mixins: [HasPreferences, HasActions],
@@ -324,6 +449,11 @@ export default {
         Switch,
         Select,
 	    Stack,
+        Textarea,
+        WorkflowComments,
+        WorkflowSuggestions,
+        WorkflowActivity,
+        Badge,
     },
 
     props: {
@@ -407,6 +537,10 @@ export default {
             autosaveIntervalInstance: null,
             syncFieldConfirmationText: __('messages.sync_entry_field_confirmation_text'),
             pendingLocalization: null,
+            // Prototype: which note modal is open ('submit' or 'send-back') and what's typed in it
+            workflowModal: null,
+            workflowNote: '',
+            publishAfterSave: false,
         };
     },
 
@@ -417,6 +551,8 @@ export default {
 		return {
 			savingRef: computed(() => savingRef),
 			errorsRef: computed(() => errorsRef),
+			workflow,
+			workflowPeople,
 		};
 	},
 
@@ -454,6 +590,29 @@ export default {
             if (!this.isInline) return null;
 
             return __('Save & Close (:shortcut)', { shortcut: shortcutLabel('mod+shift+s') });
+        },
+
+        // Prototype: the review workflow is on for entries with revisions
+        workflowOn() {
+            return this.revisionsEnabled && !this.isCreating;
+        },
+
+        review() {
+            return this.workflow.reviews[this.initialReference] ?? null;
+        },
+
+        suggestionCount() {
+            return Object.keys(suggestionsFor(this.initialReference)).length;
+        },
+
+        openThreadCount() {
+            return threadsFor(this.initialReference).filter((t) => !t.resolved).length;
+        },
+
+        // Each top-level field's label, by handle, for naming fields in the suggestions and activity
+        fieldLabels() {
+            const fields = (this.fieldset?.tabs ?? []).flatMap((tab) => tab.sections.flatMap((section) => section.fields));
+            return Object.fromEntries(fields.map((field) => [field.handle, __(field.display || field.handle)]));
         },
 
         canPublish() {
@@ -605,6 +764,12 @@ export default {
                         this.extraValues = response.data.data.extraValues;
                         this.trackDirtyStateTimeout = setTimeout(() => (this.trackDirtyState = true), 500);
                         this.emitSaved(response);
+                        // Prototype: the accepted suggestions are saved now. Approve & Publish then opens the publish panel.
+                        if (this.workflowOn) forgetAccepted(this.initialReference);
+                        if (this.publishAfterSave) {
+                            this.publishAfterSave = false;
+                            this.confirmingPublish = true;
+                        }
                         return;
                     }
 
@@ -638,6 +803,7 @@ export default {
                 })
                 .catch((e) => {
                     this.closeAfterSave = false;
+                    this.publishAfterSave = false;
 
                     if (!(e instanceof PipelineStopped)) {
                         this.$toast.error(__('Something went wrong'));
@@ -807,8 +973,66 @@ export default {
             this.tabsVisible = true;
         },
 
+        // Prototype: send the review on, with the note typed in the modal
+        finishWorkflowModal() {
+            const note = this.workflowNote.trim();
+            if (this.workflowModal === 'submit') {
+                submitForReview(this.initialReference, note);
+                this.$toast.success(__('Sent to :name for review', { name: this.workflowPeople.approver }));
+            } else {
+                sendBack(this.initialReference, note);
+                this.$toast.success(__('Sent back to :name', { name: this.workflowPeople.writer }));
+            }
+            this.workflowModal = null;
+            this.workflowNote = '';
+            // The button that opened the modal is now disabled or gone, so once it's closed, focus goes to the first field
+            setTimeout(() => {
+                if (document.activeElement && document.activeElement !== document.body) return;
+                focusOn(this.$el.querySelector('.publish-fields input, .publish-fields textarea'));
+            }, 400);
+        },
+
+        // Prototype: shows the entry's suggestions (or takes them away) as the workflow's switched on (or off), without leaving the form
+        // with unsaved changes, as they're kept by the workflow
+        syncWorkflow() {
+            workflow.activeReference = this.workflowOn ? this.initialReference : null;
+            const suggestions = Object.entries(allSuggestionsFor(this.initialReference));
+            if (!suggestions.length || !this.$refs.container) return;
+            suggestions.forEach(([path, s]) => this.$refs.container.setFieldValue(path, this.workflowOn ? s.after : s.before));
+            setTimeout(() => this.$refs.container?.clearDirtyState());
+        },
+
+        setWorkflowValue(path, value) {
+            this.$refs.container.setFieldValue(path, value);
+            setTimeout(() => this.$refs.container?.clearDirtyState());
+        },
+
+        // Accepts what's left, saves the working copy, then opens the usual publish panel
+        approveAndPublish() {
+            Object.keys(suggestionsFor(this.initialReference)).forEach((path) => resolveSuggestion(this.initialReference, path, true));
+            this.publishAfterSave = true;
+            this.save();
+        },
+
+        // Takes you to the first open thread, under its field, or to the entry's own comments
+        openComments() {
+            const target = this.$el.querySelector('[data-workflow-thread]:not([data-resolved])') ?? this.$refs.commentsPanel?.$el;
+            target?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+            focusOn(target?.querySelector('textarea, button') ?? target, { preventScroll: true });
+        },
+
+        // Brings a field into view and focuses it, from a suggestion or a thread
+        goToField(path) {
+            const field = this.$el.querySelector(`[data-workflow-field="${CSS.escape(path)}"]`)?.closest('[data-ui-input-group]');
+            if (!field) return;
+            field.scrollIntoView({ behavior: 'smooth', block: 'center' });
+            focusOn(field.querySelector('input, textarea, [contenteditable="true"]'), { preventScroll: true });
+        },
+
         publishActionCompleted({ published, isWorkingCopy, response }) {
             this.saving = false;
+            // Prototype: publishing the working copy approves it, which ends its review
+            if (this.workflowOn && this.review) approve(this.initialReference);
             if (published !== undefined) {
                 this.$refs.container.setFieldValue('published', published);
                 this.initialPublished = published;
@@ -952,6 +1176,15 @@ export default {
         }
 
         this.addToCommandPalette();
+
+        // Prototype: the review workflow, with selected text to comment on, and the words open threads quote highlighted in rich text
+        this.syncWorkflow();
+        this.$watch('workflowOn', () => this.syncWorkflow());
+        watchSelections();
+        const paint = () => this.$nextTick(() => this.workflowOn && paintQuotes(this.$el, this.initialReference));
+        this.$watch(() => threadsFor(this.initialReference), paint, { deep: true });
+        this.$watch('values', debounce(paint, 300), { deep: true });
+        setTimeout(paint, 500);
     },
 
     created() {
@@ -969,6 +1202,10 @@ export default {
     },
 
     beforeUnmount() {
+        if (workflow.activeReference === this.initialReference) workflow.activeReference = null;
+        workflow.composing = null;
+        stopWatchingSelections();
+        if (window.CSS?.highlights) CSS.highlights.delete('workflow-comment');
         if (this.autosaveIntervalInstance) clearInterval(this.autosaveIntervalInstance);
 	    clearTimeout(this.trackDirtyStateTimeout);
 	    this.saveKeyBinding.destroy();
