@@ -5,6 +5,7 @@ namespace Statamic\Forms;
 use Carbon\Carbon;
 use Illuminate\Support\Facades\Bus;
 use Statamic\Contracts\Data\Augmentable;
+use Statamic\Contracts\Forms\Form as FormContract;
 use Statamic\Contracts\Forms\Submission as SubmissionContract;
 use Statamic\Contracts\Query\ContainsQueryableValues;
 use Statamic\Data\ContainsData;
@@ -18,7 +19,9 @@ use Statamic\Events\SubmissionDeleted;
 use Statamic\Events\SubmissionFinalized;
 use Statamic\Events\SubmissionSaved;
 use Statamic\Events\SubmissionSaving;
+use Statamic\Facades\Blink;
 use Statamic\Facades\File;
+use Statamic\Facades\Form as FormFacade;
 use Statamic\Facades\FormConnector;
 use Statamic\Facades\FormSubmission;
 use Statamic\Facades\Site as Sites;
@@ -44,9 +47,9 @@ class Submission implements Augmentable, ContainsQueryableValues, SubmissionCont
     private $id;
 
     /**
-     * @var Form
+     * @var string
      */
-    public $form;
+    private $form;
 
     protected $afterSaveCallbacks = [];
     protected $withEvents = true;
@@ -153,7 +156,25 @@ class Submission implements Augmentable, ContainsQueryableValues, SubmissionCont
      */
     public function form($form = null)
     {
-        return $this->fluentlyGetOrSet('form')->args(func_get_args());
+        return $this
+            ->fluentlyGetOrSet('form')
+            ->setter(function ($form) {
+                if ($form instanceof FormContract) {
+                    Blink::put("form-{$form->handle()}", $form);
+
+                    return $form->handle();
+                }
+
+                return $form;
+            })
+            ->getter(function ($form) {
+                if ($form instanceof FormContract) {
+                    return $form;
+                }
+
+                return $form ? Blink::once("form-{$form}", fn () => FormFacade::find($form)) : null;
+            })
+            ->args(func_get_args());
     }
 
     /**
@@ -493,13 +514,13 @@ class Submission implements Augmentable, ContainsQueryableValues, SubmissionCont
     public function augmentedArrayData()
     {
         return array_merge($this->toArray(), [
-            'form' => $this->form,
+            'form' => $this->form(),
         ]);
     }
 
     public function blueprint()
     {
-        return $this->form->blueprint();
+        return $this->form()->blueprint();
     }
 
     public function fileData()
@@ -535,6 +556,10 @@ class Submission implements Augmentable, ContainsQueryableValues, SubmissionCont
 
     public function __get($key)
     {
+        if ($key === 'form') {
+            return $this->form();
+        }
+
         return $this->get($key);
     }
 }
