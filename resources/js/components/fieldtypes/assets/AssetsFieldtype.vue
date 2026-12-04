@@ -11,8 +11,8 @@
     >
         <div
             v-if="hasPendingDynamicFolder && !isFull"
-            :class="{ 'mb-2': isCompact }"
-            class="w-full rounded-xl border border-dashed px-4 py-3 text-sm text-gray-700 dark:border-gray-300 dark:text-gray-200 [&_code]:bg-gray-100! [&_code]:text-gray-800! [&_code]:rounded-sm [&_code]:px-1 dark:[&_code]:bg-gray-800! dark:[&_code]:text-gray-200!"
+            :class="[pendingCodeChip, { 'mb-2': isCompact }]"
+            class="w-full rounded-xl border border-dashed px-4 py-3 text-sm text-gray-700 dark:border-gray-300 dark:text-gray-200"
             v-html="pendingText"
         />
 
@@ -107,7 +107,7 @@
                         <!-- Until the folder is known, the drop zone says why it can't be used yet -->
                         <template v-if="hasPendingDynamicFolder">
                             <ui-icon name="padlock-locked" class="size-4 shrink-0" />
-                            <div class="text-center text-sm text-gray-500 dark:text-gray-400 [&_code]:bg-gray-100! [&_code]:text-gray-800! [&_code]:rounded-sm [&_code]:px-1 dark:[&_code]:bg-gray-800! dark:[&_code]:text-gray-200!" v-html="pendingText" />
+                            <div class="text-center text-sm text-gray-500 dark:text-gray-400" :class="pendingCodeChip" v-html="pendingText" />
                         </template>
                         <template v-else>
                             <ui-icon :name="loading ? 'loading' : 'upload-cloud'" class="size-4 shrink-0" />
@@ -385,6 +385,9 @@ import ItemActions from '@/components/actions/ItemActions.vue';
 import useCheckerboard from '@/composables/checkerboard.js';
 import { dedupeInFlight } from '@/util/dedupeInFlight.js';
 
+// Shows the field name in the pending folder message as a grey chip, rather than the CP's accent-coloured code
+const pendingCodeChip = '[&_code]:bg-gray-100! [&_code]:text-gray-800! [&_code]:rounded-sm [&_code]:px-1 dark:[&_code]:bg-gray-800! dark:[&_code]:text-gray-200!';
+
 export default {
     components: {
         AssetTile,
@@ -410,6 +413,7 @@ export default {
     setup() {
         const checkerboard = useCheckerboard();
         return {
+            pendingCodeChip,
             checkerboardIcon: checkerboard.icon,
             checkerboardMode: checkerboard.mode,
             cycleCheckerboard: checkerboard.cycle,
