@@ -1025,6 +1025,7 @@
     "Updater": "Trình cập nhật",
     "Updates": "Cập nhật",
     "Upload": "Tải lên",
+    "upload": "tải lên",
     "Upload failed. The file is larger than is allowed by your server.": "Tải lên thất bại. Tập tin này lớn hơn máy phục vụ của bạn cho phép.",
     "Upload failed. The file might be larger than is allowed by your server.": "Tải lên thất bại. Tập tin có thể lớn hơn máy phục vụ của bạn.",
     "Upload file": "Tải lên tập tin",

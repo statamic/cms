@@ -1025,6 +1025,7 @@
     "Updater": "Uppdaterare",
     "Updates": "Uppdateringar",
     "Upload": "Ladda upp",
+    "upload": "ladda upp",
     "Upload failed. The file is larger than is allowed by your server.": "Uppladdningen misslyckades. Filen är större än vad din server tillåter.",
     "Upload failed. The file might be larger than is allowed by your server.": "Uppladdningen misslyckades. Filen kan vara större än vad din server tillåter.",
     "Upload file": "Ladda upp fil",

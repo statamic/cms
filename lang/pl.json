@@ -1025,6 +1025,7 @@
     "Updater": "Aktualizacje",
     "Updates": "Aktualizacje",
     "Upload": "Prześlij",
+    "upload": "prześlij",
     "Upload failed. The file is larger than is allowed by your server.": "Przesyłanie nie powiodło się. Plik jest większy niż pozwala na to twój serwer.",
     "Upload failed. The file might be larger than is allowed by your server.": "Przesyłanie nie powiodło się. Plik może być większy niż pozwala na to twój serwer.",
     "Upload file": "Prześlij plik",

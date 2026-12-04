@@ -1539,6 +1539,7 @@
     "Updates": "Updates",
     "updating Statamic": "Statamic bijwerken",
     "Upload": "Uploaden",
+    "upload": "uploaden",
     "Upload failed. The file is larger than is allowed by your server.": "Upload mislukt. Het bestand is groter dan toegestaan door je server.",
     "Upload failed. The file might be larger than is allowed by your server.": "Upload mislukt. Het bestand is mogelijk groter dan toegestaan door je server.",
     "Upload files - store them permanently or use them temporarily.": "Een veld voor bestanden die je permanent kunt opslaan of tijdelijk kunt gebruiken.",
