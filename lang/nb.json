@@ -1081,6 +1081,7 @@
     "Updater": "Oppdatering",
     "Updates": "Oppdateringer",
     "Upload": "Last opp",
+    "upload": "last opp",
     "Upload failed. The file is larger than is allowed by your server.": "Opplasting mislyktes. Filen overskrider filstørrelsesgrensen på serveren din.",
     "Upload failed. The file might be larger than is allowed by your server.": "Opplasting mislyktes. Filen overskrider kanskje filstørrelsesgrensen på serveren din.",
     "Upload file": "Last opp fil",

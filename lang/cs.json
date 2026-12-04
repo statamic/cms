@@ -1026,6 +1026,7 @@
     "Updater": "Updater",
     "Updates": "Aktualizace",
     "Upload": "Nahrát",
+    "upload": "nahrát",
     "Upload failed. The file is larger than is allowed by your server.": "Nahrávání selhalo. Soubor je větší než je povoleno vaším serverem.",
     "Upload failed. The file might be larger than is allowed by your server.": "Nahrávání selhalo. Soubor může být větší než je povoleno vaším serverem.",
     "Upload file": "Nahrát soubor",

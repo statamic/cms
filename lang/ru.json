@@ -1234,6 +1234,7 @@
     "Updates": "Обновления",
     "updating Statamic": "обновление Statamic",
     "Upload": "Загрузить",
+    "upload": "загрузить",
     "Upload failed. The file is larger than is allowed by your server.": "Загрузка не удалась. Файл больше, чем разрешено вашим сервером.",
     "Upload failed. The file might be larger than is allowed by your server.": "Загрузка не удалась. Файл может быть больше, чем разрешено вашим сервером.",
     "URL": "URL",

@@ -1025,6 +1025,7 @@
     "Updater": "أداة التحديث",
     "Updates": "التحديثات",
     "Upload": "رفع",
+    "upload": "رفع",
     "Upload failed. The file is larger than is allowed by your server.": "فشل الرفع. الملف أكبر من الحجم المسموح به من قبل الخادم.",
     "Upload failed. The file might be larger than is allowed by your server.": "فشل الرفع. قد يكون حجم الملف أكبر من الحجم المسموح به من قبل الخادم.",
     "Upload file": "رفع ملف",
