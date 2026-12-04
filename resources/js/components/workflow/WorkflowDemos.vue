@@ -159,13 +159,16 @@ const sections = [
         demos: [
             {
                 label: 'Suggest changes',
-                text: `${people.writer} edits the Spring newsletter. Her changes become suggestions, with what changed shown word by word`,
+                text: `${people.writer} edits the Spring newsletter. Her changes become suggestions, and the badge shows what changed in the field, word by word`,
                 run: async (h) => {
                     startAgain(entryReference);
                     await openAs('writer', h);
                     await h.append(title, ': April');
                     await h.wait(500);
                     await h.append(intro, ' Booking opens on Monday.');
+                    await h.wait(800);
+                    // Her badge shows what changed, laid over the field
+                    await h.click(inField('intro', 'button[aria-expanded]'));
                 },
             },
             {

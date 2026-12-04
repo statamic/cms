@@ -1,5 +1,13 @@
+<script>
+import { reactive } from 'vue';
+// The fields showing their suggestion, shared by the badge in the label and the parts in and under the field
+const comparing = reactive(new Set());
+// The fields with a text box to show it in, so the part below stays empty. Only the part in the field can tell, so it's shared.
+const inFields = reactive(new Set());
+</script>
+
 <script setup>
-import { computed, markRaw, nextTick, ref } from 'vue';
+import { computed, markRaw, nextTick, onBeforeUnmount, ref, useTemplateRef, watch } from 'vue';
 import { Badge, Icon } from '@ui';
 import diffWords from './diff-words.js';
 import WorkflowComments from './WorkflowComments.vue';
@@ -7,8 +15,9 @@ import { workflow, suggestionsFor, threadsFor, resolveSuggestion, selection, com
 import shortcutLabel from '@/util/shortcutLabel.js';
 
 // Prototype: a field's part in the review workflow. In its label row: a suggestion's badge (with Accept and Reject for the approver, Undo
-// for the writer), and a comment button with the count of open threads. Under the field: what the suggestion changed, word by word, and
-// its threads.
+// for the writer), and a comment button with the count of open threads. The badge shows what the suggestion changed, word by word, laid
+// over the field's text (part="field"), as the AI branch's Changed by AI badge does; a field with no text box of its own (like Bard) shows
+// it under the field instead (part="below"), along with its threads.
 const props = defineProps({
     part: { type: String, required: true },
     reference: { type: String, required: true },
@@ -33,8 +42,54 @@ const openCount = computed(() => threads.value.filter((t) => !t.resolved).length
 const isApprover = computed(() => workflow.role === 'approver');
 const composingHere = computed(() => workflow.composing?.path === props.path);
 
-// The diff starts open, so the change is plain to see; the badge folds it away
-const open = ref(true);
+// Closed to start with, so the field reads as it now is; the badge opens the changes
+const key = computed(() => `${props.reference}:${props.path}`);
+const open = computed({ get: () => comparing.has(key.value), set: (value) => (value ? comparing.add(key.value) : comparing.delete(key.value)) });
+
+// In the field: laid over its text box, with the box's own padding, type and border, so the words sit where the box's do
+const anchor = useTemplateRef('anchor');
+const box = ref(null);
+const boxStyle = ref({});
+
+// The field's box, round its fieldtype (see Field.vue)
+const fieldBox = (el) => el?.closest('[data-workflow-field]');
+
+function measure() {
+    const wrapper = fieldBox(anchor.value);
+    const field = wrapper?.querySelector('.bard-fieldtype, .replicator-fieldtype, .grid-fieldtype')
+        ? null
+        : wrapper?.querySelector('input:not([aria-hidden]), textarea:not([aria-hidden])');
+    box.value = field ?? null;
+    if (!field) return;
+    const css = getComputedStyle(field);
+    boxStyle.value = {
+        padding: css.padding,
+        fontFamily: css.fontFamily,
+        fontSize: css.fontSize,
+        fontWeight: css.fontWeight,
+        letterSpacing: css.letterSpacing,
+        lineHeight: css.lineHeight,
+        color: css.color,
+        borderWidth: css.borderWidth,
+        borderRadius: css.borderRadius,
+    };
+}
+
+if (props.part === 'field') {
+    watch(open, () => nextTick(measure), { immediate: true });
+    // Going into the field to edit it puts it back to plain text, so you're typing into what you can see
+    watch(anchor, (el, old) => {
+        fieldBox(old)?.removeEventListener('focusin', stopComparing);
+        fieldBox(el)?.addEventListener('focusin', stopComparing);
+    });
+    watch(box, (has) => (has ? inFields.add(key.value) : inFields.delete(key.value)), { immediate: true });
+    onBeforeUnmount(() => inFields.delete(key.value));
+}
+const showBelow = computed(() => !inFields.has(key.value));
+
+function stopComparing() {
+    open.value = false;
+}
 
 const text = (value) => (value == null ? '' : typeof value === 'string' ? value : null);
 const parts = computed(() => {
@@ -137,8 +192,22 @@ function comment(event) {
         <Icon name="mail-chat-bubble-text" class="size-4" />
     </button>
 
-    <div v-else-if="part === 'below' && ((suggestion && open) || (threads.length || composingHere))" class="mt-2 space-y-2">
-        <p v-if="suggestion && open" class="rounded-lg border border-emerald-200 bg-emerald-50/40 px-3 py-2 text-xs/5 text-gray-700 dark:border-emerald-900 dark:bg-transparent dark:text-gray-300">
+    <!-- In the field, while the badge has it open: laid over its text box, growing taller than it if the cut words need the room -->
+    <template v-else-if="part === 'field' && suggestion">
+        <span ref="anchor" hidden />
+        <div
+            v-if="open && box && parts"
+            aria-hidden="true"
+            :style="boxStyle"
+            class="pointer-events-none absolute inset-x-0 top-0 z-(--z-index-above) min-h-full overflow-hidden border-solid border-gray-300 bg-white whitespace-pre-wrap antialiased dark:border-white/10 dark:bg-gray-900"
+        >
+            <span v-for="(p, i) in parts" :key="i" :class="partClass(p.type)">{{ p.text }}</span>
+        </div>
+    </template>
+
+    <div v-else-if="part === 'below' && ((suggestion && open && showBelow) || (threads.length || composingHere))" class="mt-2 space-y-2">
+        <!-- Under the field, for one with no text box of its own -->
+        <p v-if="suggestion && open && showBelow" class="rounded-lg border border-emerald-200 bg-emerald-50/40 px-3 py-2 text-xs/5 text-gray-700 dark:border-emerald-900 dark:bg-transparent dark:text-gray-300">
             <template v-if="parts">
                 <span v-for="(p, i) in parts" :key="i" :class="partClass(p.type)">{{ p.text }}</span>
             </template>

@@ -117,7 +117,10 @@ test('the writer sees their own suggestion with Undo, and a word diff under the 
     expect(label.text()).toContain('Undo');
     expect(label.find('[data-workflow-accept]').exists()).toBe(false);
 
+    // Closed to start with; the badge opens it, under the field when there's no text box to lay it over
     const below = mount(WorkflowFieldControls, { props: { part: 'below', reference: ref, path: 'intro' }, global });
+    expect(below.findAll('.bg-emerald-100')).toHaveLength(0);
+    await label.find('button[aria-expanded]').trigger('click');
     expect(below.findAll('.bg-emerald-100').map((s) => s.text())).toEqual(['Booking', 'opens', 'Monday.']);
     expect(below.find('.line-through').exists()).toBe(false);
 });
@@ -199,4 +202,28 @@ test('an accepted suggestion stays in the form until it’s saved', () => {
 
     forgetAccepted(ref);
     expect(allSuggestionsFor(ref).intro).toBeUndefined();
+});
+
+test('the badge lays the suggestion over the field’s text box, and editing the field puts it away', async () => {
+    recordSuggestion(ref, 'title', 'Spring newsletter', 'Spring newsletter: April');
+    const host = document.createElement('div');
+    host.dataset.workflowField = 'title';
+    host.innerHTML = '<input value="Spring newsletter: April">';
+    document.body.append(host);
+    const label = mount(WorkflowFieldControls, { props: { part: 'label', reference: ref, path: 'title' }, global });
+    const field = mount(WorkflowFieldControls, { props: { part: 'field', reference: ref, path: 'title' }, global, attachTo: host });
+    const below = mount(WorkflowFieldControls, { props: { part: 'below', reference: ref, path: 'title' }, global });
+
+    await label.find('button[aria-expanded]').trigger('click');
+    await nextTick();
+    await nextTick();
+    expect(host.querySelector('[aria-hidden="true"]')?.textContent).toContain('April');
+    expect(below.find('.bg-emerald-100').exists()).toBe(false);
+
+    host.querySelector('input').dispatchEvent(new FocusEvent('focusin', { bubbles: true }));
+    await nextTick();
+    expect(host.querySelector('[aria-hidden="true"]')).toBe(null);
+    expect(label.find('button[aria-expanded]').attributes('aria-expanded')).toBe('false');
+    field.unmount();
+    host.remove();
 });

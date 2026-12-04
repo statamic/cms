@@ -381,6 +381,8 @@ const fieldtypeComponentEvents = computed(() => ({
                     v-bind="fieldtypeComponentProps"
                     v-on="fieldtypeComponentEvents"
                 />
+                <!-- Prototype: a suggestion's changes, laid over the field's text while its badge has them open -->
+                <WorkflowFieldControls v-if="inWorkflow" part="field" :reference="containerReference" :path="fullPath" />
                 <!-- Prototype: a Comment button by selected text, straight after the field so Tab reaches it next -->
                 <WorkflowFieldControls v-if="inWorkflow" part="selection" :reference="containerReference" :path="fullPath" :label="__(config.display)" />
             </div>
