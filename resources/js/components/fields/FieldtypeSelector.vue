@@ -52,8 +52,9 @@ import fuzzysort from 'fuzzysort';
 import { ref } from 'vue';
 import { mapValues } from 'lodash-es';
 import { Icon } from '@/components/ui';
+import qs from 'qs';
 
-const loadedFieldtypes = ref(null);
+const loadedFieldtypes = ref({});
 
 export default {
     components: {
@@ -62,6 +63,7 @@ export default {
 
     inject: {
         fieldtypeSelectorSource: { default: null },
+        fieldtypeContext: { default: () => ({}) },
     },
 
     props: {
@@ -116,11 +118,15 @@ export default {
         fieldtypes() {
             if (!this.fieldtypesLoaded) return;
 
-            return this.fieldtypeSelectorSource?.fieldtypes ?? loadedFieldtypes.value;
+            return this.fieldtypeSelectorSource?.fieldtypes ?? loadedFieldtypes.value[this.cacheKey];
+        },
+
+        cacheKey() {
+            return JSON.stringify(this.fieldtypeContext);
         },
 
         fieldtypesLoaded() {
-            return !!this.fieldtypeSelectorSource || Array.isArray(loadedFieldtypes.value);
+            return !!this.fieldtypeSelectorSource || Array.isArray(loadedFieldtypes.value[this.cacheKey]);
         },
 
         allFieldtypes() {
@@ -214,6 +220,13 @@ export default {
     },
 
     watch: {
+        cacheKey: {
+            immediate: true,
+            handler() {
+                this.loadFieldtypes();
+            },
+        },
+
         fieldtypesLoaded: {
             immediate: true,
             handler() {
@@ -226,18 +239,25 @@ export default {
         },
     },
 
-    created() {
-        if (this.fieldtypesLoaded) return;
-
-        this.$axios.get(cp_url('fields/fieldtypes?selectable=true'))
-            .then((response) => (loadedFieldtypes.value = response.data))
-            .catch((e) => {
-                this.$toast.error(e.response?.data?.message || __('Something went wrong'));
-                this.close();
-            });
-    },
-
     methods: {
+        loadFieldtypes() {
+            if (this.fieldtypesLoaded) return;
+
+            const key = this.cacheKey;
+            const query = qs.stringify({
+                selectable: true,
+                context: this.fieldtypeContext,
+            });
+
+            this.$axios.get(cp_url(`fields/fieldtypes?${query}`))
+                .then((response) => (loadedFieldtypes.value[key] = response.data))
+                .catch((e) => {
+                    if (this.cacheKey !== key) return;
+                    this.$toast.error(e.response?.data?.message || __('Something went wrong'));
+                    this.close();
+                });
+        },
+
         select(selection) {
             if (selection.isMeta) {
                 return this.selectMeta(selection);
