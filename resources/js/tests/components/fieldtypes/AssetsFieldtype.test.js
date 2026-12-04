@@ -102,6 +102,24 @@ test('removing an asset emits an update', async () => {
     expect(field.emitted('update:value')).toEqual([[['main::b.jpg']]]);
 });
 
+test('the short picker says upload next to Browse, and choose a file when it cannot browse', async () => {
+    // The link holds both wordings, and CSS shows one depending on the field's width
+    const link = (field) => field.find('[data-asset-picker] button[type="button"]');
+
+    const browsable = makeField({ props: { config: { allow_uploads: true } } });
+    await flushPromises();
+    expect(link(browsable).findAll('span').map((span) => span.text())).toEqual(['upload', 'choose a file']);
+
+    const uploadOnly = makeField({
+        props: {
+            config: { allow_uploads: true },
+            meta: { container: { id: 'main', can_view: false, can_upload: true }, data: [] },
+        },
+    });
+    await flushPromises();
+    expect(link(uploadOnly).findAll('span').map((span) => span.text())).toEqual(['choose a file']);
+});
+
 const singleAssetField = (provide = {}) =>
     makeField({
         provide,

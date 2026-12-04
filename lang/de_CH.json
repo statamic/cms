@@ -1282,6 +1282,7 @@
     "Updates": "Updates",
     "updating Statamic": "Statamic aktualisieren",
     "Upload": "Hochladen",
+    "upload": "hochladen",
     "Upload failed. The file is larger than is allowed by your server.": "Hochladen fehlgeschlagen. Die Datei ist grösser als von deinem Server erlaubt.",
     "Upload failed. The file might be larger than is allowed by your server.": "Hochladen fehlgeschlagen. Die Datei ist möglicherweise grösser als von deinem Server erlaubt.",
     "URL": "URL",

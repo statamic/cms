@@ -1517,6 +1517,7 @@
     "Updates": "Mises à jour",
     "updating Statamic": "mise à jour de Statamic",
     "Upload": "Télécharger",
+    "upload": "télécharger",
     "Upload failed. The file is larger than is allowed by your server.": "Le téléchargement a échoué. La taille du fichier dépasse celle autorisée par votre serveur.",
     "Upload failed. The file might be larger than is allowed by your server.": "Le téléchargement a échoué. La taille du fichier pourrait bien dépasser celle autorisée par votre serveur.",
     "Upload files - store them permanently or use them temporarily.": "Importez des fichiers - stockez-les de manière permanente ou utilisez-les temporairement.",

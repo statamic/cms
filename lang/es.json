@@ -1025,6 +1025,7 @@
     "Updater": "Actualizador",
     "Updates": "Actualizaciones",
     "Upload": "Subir",
+    "upload": "subir",
     "Upload failed. The file is larger than is allowed by your server.": "Error en la carga. El archivo es más grande de lo que permite el servidor.",
     "Upload failed. The file might be larger than is allowed by your server.": "Error en la carga. El archivo puede ser más grande de lo que permite tu servidor.",
     "Upload file": "Subir archivo",
