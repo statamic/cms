@@ -2,6 +2,8 @@
 
 namespace Statamic\Http\Controllers\CP\Collections;
 
+use Statamic\CP\PrototypeWorkflow;
+
 use Illuminate\Http\Request;
 use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
@@ -169,6 +171,7 @@ class EntriesController extends CpController
             })->values()->all(),
             'hasWorkingCopy' => $entry->hasWorkingCopy(),
             'revisionsEnabled' => $entry->revisionsEnabled(),
+            'workflow' => PrototypeWorkflow::forEntry($entry),
             'canManagePublishState' => User::current()->can('publish', $entry),
             'previewTargets' => $collection->previewTargets()->all(),
             'autosaveInterval' => $collection->autosaveInterval(),

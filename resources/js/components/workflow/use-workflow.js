@@ -30,6 +30,8 @@ export const workflow = reactive({
     threads: saved.threads ?? {},
     // Keyed by entry reference: [{ type, by, at, text }], newest last
     activity: saved.activity ?? {},
+    // Each person's mode: 'editing' (straight into the form), 'suggesting' (changes wait for a reviewer) or 'viewing' (read and comment)
+    modes: saved.modes ?? { writer: 'suggesting', approver: 'editing' },
     // The entry form that has the workflow on, so its fields know to take part
     activeReference: null,
     // The thread being written, for a field's comment button to open: { path, quote }
@@ -38,13 +40,22 @@ export const workflow = reactive({
 
 watch(
     workflow,
-    ({ role, reviews, suggestions, threads, activity }) =>
-        localStorage.setItem(storageKey, JSON.stringify({ role, reviews, suggestions, threads, activity })),
+    ({ role, reviews, suggestions, threads, activity, modes }) =>
+        localStorage.setItem(storageKey, JSON.stringify({ role, reviews, suggestions, threads, activity, modes })),
     { deep: true },
 );
 
 
 export const me = () => people[workflow.role];
+
+// The mode you're in. A writer can't publish, so can't edit directly: they suggest, or just view.
+export const mode = () => (workflow.role === 'writer' && workflow.modes.writer === 'editing' ? 'suggesting' : workflow.modes[workflow.role]);
+export const canEditDirectly = () => workflow.role === 'approver';
+export function setMode(value) {
+    if (value === 'editing' && !canEditDirectly()) return;
+    workflow.modes[workflow.role] = value;
+}
+
 
 // Focuses an element even when its own `focus` has been overwritten: the textarea fieldtype passes a `focus` prop that falls through to
 // the <textarea>, so its focus() is undefined
@@ -204,8 +215,9 @@ function log(reference, type, text = null) {
 
 // Review
 
-export function submitForReview(reference, note) {
-    workflow.reviews[reference] = { state: 'in_review', note, by: me(), at: Date.now() };
+// `to` is who it's sent to: a reviewer's name, or null for any of them
+export function submitForReview(reference, note, to = null) {
+    workflow.reviews[reference] = { state: 'in_review', note, to, by: me(), at: Date.now() };
     log(reference, 'submitted', note);
 }
 

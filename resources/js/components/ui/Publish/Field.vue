@@ -13,7 +13,7 @@ import {
 import FieldActions from '@/components/field-actions/FieldActions.vue';
 import ShowField from '@/components/field-conditions/ShowField.js';
 import WorkflowFieldControls from '@/components/workflow/WorkflowFieldControls.vue';
-import { workflow, recordSuggestion } from '@/components/workflow/use-workflow.js';
+import { workflow, recordSuggestion, mode as workflowMode } from '@/components/workflow/use-workflow.js';
 
 const props = defineProps({
     config: {
@@ -110,8 +110,8 @@ const shouldShowFieldActions = computed(() => {
 function valueUpdated(value) {
     const existingValue = data_get(containerValues.value, fullPath.value);
     if (value === existingValue) return;
-    // Prototype: a writer's change is a suggestion, kept for the whole top-level field (so a change inside a Bard set counts too)
-    const suggesting = inWorkflow.value && workflow.role === 'writer';
+    // Prototype: in Suggesting mode, a change is a suggestion, kept for the whole top-level field (so a change inside a Bard set counts too)
+    const suggesting = inWorkflow.value && workflowMode() === 'suggesting';
     const rootBefore = suggesting ? clone(data_get(containerValues.value, rootFieldPath.value)) : null;
     setFieldValue(fullPath.value, value);
     desync();

@@ -241,6 +241,18 @@ const sections = [
                 },
             },
             {
+                label: 'Workflow settings',
+                text: 'Opens the collection’s settings at Editorial Workflow, where it’s switched on and the reviewers are picked',
+                run: async (h) => {
+                    router.visit(cp_url('collections/workflow_articles/edit'));
+                    for (let waited = 0; waited < 8000; waited += 100) {
+                        const heading = [...document.querySelectorAll('h1, h2, h3, [data-ui-heading]')].find((el) => el.textContent.trim() === __('Editorial Workflow'));
+                        if (heading) return heading.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                        await h.wait(100);
+                    }
+                },
+            },
+            {
                 label: 'View as writer',
                 text: `Opens the Spring newsletter as ${people.writer}, who suggests changes but can't publish`,
                 run: (h) => openAs('writer', h),

@@ -39,14 +39,8 @@
             <ui-badge icon="padlock-locked" :text="__('Read Only')" v-if="readOnly" />
 
             <div class="flex items-center gap-2 sm:gap-3">
-                <!-- Prototype: the writer suggests, and suggestions save themselves, so there's no Save for them -->
-                <Badge
-                    v-if="workflowOn && workflow.role === 'writer'"
-                    icon="pencil"
-                    class="border-emerald-400 bg-emerald-50 text-emerald-800 dark:bg-emerald-900/30 dark:text-emerald-300"
-                    :text="__('Suggesting')"
-                    v-tooltip="__('Your changes are suggestions for :name to accept, and save as you go', { name: workflowPeople.approver })"
-                />
+                <!-- Prototype: the mode you're in (Editing, Suggesting or Viewing). Suggestions save themselves, so there's no Save while suggesting. -->
+                <WorkflowModeSwitch v-if="workflowOn" />
                 <!-- Prototype: opens the entry's comments, with how many are open -->
                 <Button
                     v-if="workflowOn"
@@ -58,7 +52,7 @@
                 />
 
                 <save-button-options
-                    v-if="!readOnly && !(workflowOn && workflow.role === 'writer')"
+                    v-if="!readOnly && !(workflowOn && workflowMode !== 'editing')"
                     :show-options="!revisionsEnabled && !isInline"
                     :preferences-prefix="preferencesPrefix"
                 >
@@ -72,7 +66,11 @@
                 </save-button-options>
 
                 <!-- Prototype: the content workflow's buttons, in place of Publish (see components/workflow) -->
-                <template v-if="workflowOn">
+                <template v-if="workflowOn && workflowMode !== 'viewing'">
+                    <!-- Who it goes to, before it's sent; who has it, once it's sent -->
+                    <span v-if="workflow.role === 'writer'" class="text-xs text-gray-500 dark:text-gray-400">
+                        {{ review?.state === 'in_review' ? __('With :name', { name: review.to || reviewersText }) : __('Reviewed by :names', { names: reviewersText }) }}
+                    </span>
                     <Button
                         v-if="workflow.role === 'writer'"
                         variant="primary"
@@ -95,7 +93,7 @@
                 </template>
 
                 <save-button-options
-                    v-if="revisionsEnabled && !isCreating && !(workflowOn && (workflow.role === 'writer' || review?.state === 'in_review'))"
+                    v-if="revisionsEnabled && !isCreating && !(workflowOn && (workflow.role === 'writer' || workflowMode !== 'editing' || review?.state === 'in_review'))"
                     :show-options="!isInline"
                     :preferences-prefix="preferencesPrefix"
                 >
@@ -124,7 +122,7 @@
             :origin-meta="originMeta"
             :errors="errors"
             :site="site"
-            :read-only="readOnly"
+            :read-only="readOnly || (workflowOn && workflowMode === 'viewing')"
             v-model:modified-fields="localizedFields"
             :track-dirty-state="trackDirtyState"
             :sync-field-confirmation-text="syncFieldConfirmationText"
@@ -230,7 +228,7 @@
                                     <template v-if="workflowOn && review">
                                         <Subheading v-if="review.state === 'in_review'" class="flex items-center gap-2 text-blue-700 dark:text-blue-400">
                                             <Icon name="time-clock" />
-                                            {{ workflow.role === 'writer' ? __('Waiting for :name to review', { name: workflowPeople.approver }) : __('Waiting for your review') }}
+                                            {{ workflow.role === 'writer' ? __('Waiting for :name to review', { name: review.to || reviewersText }) : __('Waiting for your review') }}
                                         </Subheading>
                                         <div v-else class="space-y-1">
                                             <Subheading class="flex items-center gap-2 text-yellow-700 dark:text-yellow-500">
@@ -322,12 +320,18 @@
             @confirm="finishWorkflowModal"
             @cancel="workflowModal = null"
         >
-            <ui-field
-                :label="workflowModal === 'submit' ? __('Note for :name', { name: workflowPeople.approver }) : __('What needs changing?')"
-                :instructions="workflowModal === 'submit' ? __('Optional') : null"
-            >
-                <Textarea v-model="workflowNote" :rows="3" />
-            </ui-field>
+            <div class="space-y-5">
+                <!-- Who it's sent to: any of the collection's reviewers, or one of them -->
+                <ui-field v-if="workflowModal === 'submit'" :label="__('Send to')">
+                    <Select class="w-full" v-model="workflowSendTo" :options="sendToOptions" />
+                </ui-field>
+                <ui-field
+                    :label="workflowModal === 'submit' ? __('Note') : __('What needs changing?')"
+                    :instructions="workflowModal === 'submit' ? __('Optional') : null"
+                >
+                    <Textarea v-model="workflowNote" :rows="3" />
+                </ui-field>
+            </div>
         </confirmation-modal>
 
         <confirmation-modal
@@ -389,7 +393,6 @@ import {
     LivePreview,
 	Stack,
     Textarea,
-    Badge,
 } from '@ui';
 import resetValuesFromResponse from '@/util/resetValuesFromResponse.js';
 import resetMetaFromResponse from '@/util/resetMetaFromResponse.js';
@@ -417,7 +420,9 @@ import {
     stopWatchingSelections,
     paintQuotes,
     focusOn,
+    mode as currentMode,
 } from '../workflow/use-workflow.js';
+import WorkflowModeSwitch from '../workflow/WorkflowModeSwitch.vue';
 
 export default {
     mixins: [HasPreferences, HasActions],
@@ -453,7 +458,7 @@ export default {
         WorkflowComments,
         WorkflowSuggestions,
         WorkflowActivity,
-        Badge,
+        WorkflowModeSwitch,
     },
 
     props: {
@@ -488,6 +493,8 @@ export default {
         autosaveInterval: Number,
         parent: String,
         initialTitleFormat: Object,
+        // Prototype: the collection's editorial workflow settings: { enabled, reviewers: [{ type: 'role' | 'user', name }] }
+        workflowConfig: Object,
     },
 
     data() {
@@ -540,6 +547,7 @@ export default {
             // Prototype: which note modal is open ('submit' or 'send-back') and what's typed in it
             workflowModal: null,
             workflowNote: '',
+            workflowSendTo: '',
             publishAfterSave: false,
         };
     },
@@ -592,9 +600,27 @@ export default {
             return __('Save & Close (:shortcut)', { shortcut: shortcutLabel('mod+shift+s') });
         },
 
-        // Prototype: the review workflow is on for entries with revisions
+        // Prototype: the review workflow is on for collections that have it switched on (in their settings), which needs revisions
         workflowOn() {
-            return this.revisionsEnabled && !this.isCreating;
+            return !!this.workflowConfig?.enabled && this.revisionsEnabled && !this.isCreating;
+        },
+
+        workflowMode() {
+            return currentMode();
+        },
+
+        // The collection's reviewers, for "Reviewed by any Editor or Jason"
+        reviewersText() {
+            const names = (this.workflowConfig?.reviewers ?? []).map((r) => (r.type === 'role' ? __('any :role', { role: r.name }) : r.name));
+            if (!names.length) return __('a reviewer');
+            return names.length === 1 ? names[0] : `${names.slice(0, -1).join(', ')} ${__('or')} ${names.at(-1)}`;
+        },
+
+        sendToOptions() {
+            return [
+                { label: __('Any reviewer'), value: '' },
+                ...(this.workflowConfig?.reviewers ?? []).filter((r) => r.type === 'user').map((r) => ({ label: r.name, value: r.name })),
+            ];
         },
 
         review() {
@@ -977,8 +1003,8 @@ export default {
         finishWorkflowModal() {
             const note = this.workflowNote.trim();
             if (this.workflowModal === 'submit') {
-                submitForReview(this.initialReference, note);
-                this.$toast.success(__('Sent to :name for review', { name: this.workflowPeople.approver }));
+                submitForReview(this.initialReference, note, this.workflowSendTo || null);
+                this.$toast.success(__('Sent to :name for review', { name: this.workflowSendTo || this.reviewersText }));
             } else {
                 sendBack(this.initialReference, note);
                 this.$toast.success(__('Sent back to :name', { name: this.workflowPeople.writer }));

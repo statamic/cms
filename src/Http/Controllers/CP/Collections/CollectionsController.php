@@ -5,6 +5,7 @@ namespace Statamic\Http\Controllers\CP\Collections;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
 use Statamic\Contracts\Entries\Collection as CollectionContract;
+use Statamic\CP\PrototypeWorkflow;
 use Statamic\Contracts\Entries\Entry as EntryContract;
 use Statamic\CP\Column;
 use Statamic\CP\PublishForm;
@@ -271,6 +272,12 @@ class CollectionsController extends CpController
             'origin_behavior' => $collection->originBehavior(),
         ];
 
+        // Prototype: the editorial workflow (see PrototypeWorkflow)
+        $workflow = PrototypeWorkflow::get($collection->handle());
+        $values['workflow'] = $workflow['enabled'];
+        $values['workflow_reviewer_roles'] = $workflow['roles'];
+        $values['workflow_reviewers'] = $workflow['users'];
+
         return PublishForm::make($this->editFormBlueprint($collection))
             ->title(__('Configure Collection'))
             ->values($values)
@@ -343,6 +350,11 @@ class CollectionsController extends CpController
 
         if (array_key_exists('revisions', $values)) {
             $collection->revisionsEnabled($values['revisions']);
+        }
+
+        // Prototype: the editorial workflow (see PrototypeWorkflow)
+        if (array_key_exists('workflow', $values)) {
+            PrototypeWorkflow::set($collection->handle(), $values);
         }
 
         if ($sites = Arr::get($values, 'sites')) {
@@ -591,6 +603,34 @@ class CollectionsController extends CpController
                         'type' => 'toggle',
                         'display' => __('Enable Revisions'),
                         'instructions' => __('statamic::messages.collection_revisions_instructions'),
+                    ],
+                ],
+            ];
+
+            // Prototype: the editorial workflow, which builds on revisions (see PrototypeWorkflow)
+            $fields['workflow'] = [
+                'display' => __('Editorial Workflow'),
+                'fields' => [
+                    'workflow' => [
+                        'type' => 'toggle',
+                        'display' => __('Review before publishing'),
+                        'instructions' => __('People who can’t publish suggest changes and submit them for review. Needs revisions.'),
+                        'if' => ['revisions' => true],
+                    ],
+                    'workflow_reviewer_roles' => [
+                        'type' => 'user_roles',
+                        'display' => __('Reviewer roles'),
+                        'instructions' => __('Anyone with one of these roles can review.'),
+                        'width' => '50',
+                        'if' => ['revisions' => true, 'workflow' => true],
+                    ],
+                    'workflow_reviewers' => [
+                        'type' => 'users',
+                        'display' => __('Reviewers'),
+                        'instructions' => __('And these people.'),
+                        'mode' => 'select',
+                        'width' => '50',
+                        'if' => ['revisions' => true, 'workflow' => true],
                     ],
                 ],
             ];

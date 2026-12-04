@@ -31,6 +31,7 @@ defineProps([
     'autosaveInterval',
     'itemActions',
     'itemActionUrl',
+    'workflow',
 ])
 </script>
 
@@ -68,5 +69,6 @@ defineProps([
         :autosave-interval="autosaveInterval"
         :initial-item-actions="itemActions"
         :item-action-url="itemActionUrl"
+        :workflow-config="workflow"
     />
 </template>
