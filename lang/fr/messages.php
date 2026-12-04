@@ -128,7 +128,7 @@ return [
     'fieldset_import_prefix_instructions' => 'Appliquez un préfixe à chaque champ du groupe de champs lié, par exemple « hero_ ».',
     'fieldset_import_section_behavior_instructions' => 'Déterminez si les sections du jeu de champs lié doivent être conservées ou intégrées à plat dans cette section.',
     'fieldset_intro' => 'Les jeux de champs sont des compagnons optionnels des Blueprints qui vous permettent de créer des partiels réutilisables dans tous vos Blueprints.',
-    'fieldset_link_fields_prefix_instructions' => 'Tous les champs du jeu de champs lié seront préfixés avec ceci. Utile quand vous voulez importer les mêmes champs plusieurs fois.',
+    'fieldset_link_fields_prefix_instructions' => 'Tous les champs du jeu de champs lié seront préfixés avec ceci. Utile pour lier les mêmes champs à plusieurs reprises.',
     'fieldsets_handle_instructions' => 'Utilisé pour référencer ce jeu de champs sur le frontal. Ceci ne sera pas facile à modifier par la suite.',
     'fieldsets_title_instructions' => 'Décrit généralement quels champs sont inclus, comme "Bloc Image" ou "Metadonnées"',
     'filters_view_already_exists' => 'Une vue existe déjà avec ce nom. En créant cette vue vous allez donc écraser la vue existante qui porte le même nom.',
