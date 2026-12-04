@@ -207,8 +207,8 @@
                         <div class="min-w-0">
                             <span class="hidden @sm:inline">{{ __('Drop asset here or') }}&nbsp;</span>
                             <span v-if="canBrowse" class="@sm:hidden">{{ __('or') }}&nbsp;</span>
+                            <!-- Shorter next to Browse in a narrow field, so it fits on one line -->
                             <button type="button" class="underline underline-offset-2 cursor-pointer hover:text-gray-925 dark:hover:text-gray-200" @click.prevent="uploadFile">
-                                <!-- Shorter next to Browse in a narrow field, so it fits on one line -->
                                 <span v-if="canBrowse" class="@sm:hidden">{{ __('upload') }}</span>
                                 <span :class="{ 'hidden @sm:inline': canBrowse }">{{ __('choose a file') }}</span>
                             </button><span class="hidden @sm:inline">.</span>
