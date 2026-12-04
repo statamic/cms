@@ -9,7 +9,7 @@ import AssetUpload from '@/components/fieldtypes/assets/AssetUpload.vue';
 import Uploader from '@/components/assets/Uploader.vue';
 import Upload from '@/components/assets/Upload.vue';
 import Uploads from '@/components/assets/Uploads.vue';
-import { Button } from '@/components/ui';
+import { Button, publishContextKey } from '@/components/ui';
 
 // Register the global helper functions (data_get, clone, etc.) onto the window
 // like the control panel bootstrap does, so the component can use them.
@@ -461,4 +461,26 @@ test('selecting an existing file in a full field preserves other pending uploads
     await flushPromises();
 
     expect(field.vm.uploads).toEqual([pending]);
+});
+
+test.each([
+    ['full', false, false],
+    ['list', true, false],
+    ['compact', true, true],
+])('a %s field waiting for its folder explains why it is not available yet', async (mode, hasBox, hasGap) => {
+    const field = makeField({
+        props: { config: { mode, dynamic: 'slug', allow_uploads: true } },
+        provide: { [publishContextKey]: { values: { slug: null } } },
+        stubs: { Uploader: false },
+    });
+    await flushPromises();
+
+    const box = field.find('.border-dashed.px-4');
+    expect(box.exists()).toBe(hasBox);
+    if (hasBox) expect(box.classes('mb-2')).toBe(hasGap);
+
+    // Full mode shows it inside its disabled drop zone instead of a box above it
+    if (mode === 'full') {
+        expect(field.find('button[disabled]').text()).toBe('statamic::fieldtypes.assets.dynamic_folder_pending_field');
+    }
 });
