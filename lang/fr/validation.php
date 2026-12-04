@@ -158,7 +158,7 @@ return [
     'email_available' => 'Un utilisateur possédant cet e-mail existe déjà.',
     'email_connection_template_syntax' => 'Seuls les utilisateurs autorisés à configurer des formulaires peuvent utiliser la syntaxe de modèle.',
     'email_field_reference' => 'Fait référence à un champ qui n’existe pas dans ce formulaire.',
-    'fieldset_imported_recursively' => 'Le jeu de champs :handle est importé de manière récursive.',
+    'fieldset_imported_recursively' => 'Le jeu de champs : handle renvoie à lui-même, directement ou par l’intermédiaire d’un autre jeu de champs.',
     'fieldset_not_found' => 'Le jeu de champs :handle n’existe pas.',
     'fieldtype_not_found' => 'Le type de champ :handle n’existe pas.',
     'form_chart_hidden_field' => 'Le champ :field est masqué et ne peut pas être utilisé pour créer un graphique.',
