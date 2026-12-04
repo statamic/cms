@@ -16,11 +16,11 @@
             <div class="flex items-center gap-2" v-if="status === 'error'">
                 <Dropdown v-if="errorStatus === 409">
                     <template #trigger>
-                        <Button size="xs" :text="`${__('Fix')}...`" />
+                        <Button size="xs" :text="__('Fix...')" />
                     </template>
                     <DropdownMenu>
                         <DropdownItem @click="retryAndOverwrite" :text="__('messages.uploader_overwrite_existing')" />
-                        <DropdownItem @click="openNewFilenameModal" :text="`${__('messages.uploader_choose_new_filename')}...`" />
+                        <DropdownItem @click="openNewFilenameModal" :text="__('messages.uploader_choose_new_filename')" />
                         <DropdownItem @click="retryWithTimestamp" :text="__('messages.uploader_append_timestamp')" />
                         <DropdownItem @click="selectExisting" v-if="allowSelectingExisting" :text="__('messages.uploader_discard_use_existing')" />
                     </DropdownMenu>

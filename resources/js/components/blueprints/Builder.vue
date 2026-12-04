@@ -57,7 +57,6 @@ export default {
         initialBlueprint: Object,
         showTitle: Boolean,
         useTabs: { type: Boolean, default: true },
-        isFormBlueprint: { type: Boolean, default: false },
     },
 
     data() {
@@ -86,10 +85,6 @@ export default {
         this.$events.$on('root-form-save', () => {
             this.$nextTick(() => this.save());
         });
-
-        if (this.isFormBlueprint) {
-            Statamic.$config.set('isFormBlueprint', true);
-        }
     },
 
     // Prototype: the AI chat adds fields to the blueprint in this editor (see use-ai-changes.js), so it needs to know when one has opened
@@ -99,7 +94,6 @@ export default {
 
     beforeUnmount() {
 		Statamic.$events.$emit('blueprint-builder-destroyed', this);
-		Statamic.$config.set('isFormBlueprint', false);
 
         this.$events.$off('root-form-save');
 

@@ -8,7 +8,7 @@ const modifierLabel = isMac ? '⌘' : 'Ctrl';
 
 <template>
     <CommandPalette>
-        <div v-tooltip="`${__('Search')} (${modifierLabel} K)`" class="
+        <div data-global-header-search v-tooltip="`${__('Search')} (${modifierLabel} K)`" class="
             data-[focus-visible]:outline-focus hover flex cursor-pointer justify-center items-center gap-x-1.5 group h-8
             rounded-xl [button:has(>&)]:rounded-xl bg-black/40 text-xs text-white/60 outline-none
             ring-1 ring-white/10

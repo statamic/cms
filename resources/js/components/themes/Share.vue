@@ -44,6 +44,6 @@ function share() {
         :subheading="__('messages.theme_share_instructions')"
     >
         <Input v-model="name" />
-        <Button :text="`${__('Publish')}...`" @click="share" class="w-full" />
+        <Button :text="__('Publish...')" @click="share" class="w-full" />
     </CardPanel>
 </template>

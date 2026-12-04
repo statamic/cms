@@ -1,5 +1,266 @@
 # Release Notes
 
+## 6.44.2 (2026-12-02)
+
+### What's fixed
+- Optically align content in pill chips and badges [#16104](https://github.com/statamic/cms/issues/16104) by @jaygeorge
+- Forms 2: Show the fieldtype above the name in the inspector sidebar [#16107](https://github.com/statamic/cms/issues/16107) by @jaygeorge
+- Forms 2: Stop lowercasing logic rule summaries, and line up their badges in Safari [#16122](https://github.com/statamic/cms/issues/16122) by @jaygeorge
+- Render the Control Panel page title in the head [#16101](https://github.com/statamic/cms/issues/16101) by @jaygeorge
+- Forms 2: Add missing placeholder instructions to the dictionary field [#16124](https://github.com/statamic/cms/issues/16124) by @lazerg
+- Forms 2: Pass the currency code to the currency field [#16126](https://github.com/statamic/cms/issues/16126) by @jasonbaciulis
+- Forms 2: Stop lowercasing connection summaries and line up their badges in Safari [#16133](https://github.com/statamic/cms/issues/16133) by @jaygeorge
+- Use "Next Page" as the default next button label [#16128](https://github.com/statamic/cms/issues/16128) by @duncanmcclean
+- Add multiple option to form Dictionary fieldtype [#16132](https://github.com/statamic/cms/issues/16132) by @duncanmcclean
+- Fix card panel subheadings splitting into columns [#16135](https://github.com/statamic/cms/issues/16135) by @duncanmcclean
+- Localize hardcoded set picker and GraphiQL strings [#16137](https://github.com/statamic/cms/issues/16137) by @duncanmcclean
+- Include ellipses in translatable strings [#16138](https://github.com/statamic/cms/issues/16138) by @duncanmcclean
+- Forms 2: Show condition fields as a pill in summaries [#16139](https://github.com/statamic/cms/issues/16139) by @jaygeorge
+- Restore sidebar animation on keyboard toggle [#16125](https://github.com/statamic/cms/issues/16125) by @jackmcdade
+- Make the icon picker's remove option easier to find [#16149](https://github.com/statamic/cms/issues/16149) by @jaygeorge
+- Tighten the icon picker grid on wide screens [#16150](https://github.com/statamic/cms/issues/16150) by @jaygeorge
+- Improve icon and text alignment for alerts [#16151](https://github.com/statamic/cms/issues/16151) by @jaygeorge
+- Forms 2: Improve the field actions' backing decoration [#16153](https://github.com/statamic/cms/issues/16153) by @jaygeorge
+- Forms 2: Show no icon on banners without one [#16148](https://github.com/statamic/cms/issues/16148) by @jaygeorge
+- Forms 2: Stop clicking between pages counting as an unsaved change [#16147](https://github.com/statamic/cms/issues/16147) by @jaygeorge
+- Format form summary counts and percentages with the formatting locale [#16144](https://github.com/statamic/cms/issues/16144) by @duncanmcclean
+- Hide condition controls when always showing or hiding a field [#16136](https://github.com/statamic/cms/issues/16136) by @duncanmcclean
+- Show option labels in form builder condition summaries [#16131](https://github.com/statamic/cms/issues/16131) by @duncanmcclean
+- Fix options table labels on Radio and Multi Choice fields [#16130](https://github.com/statamic/cms/issues/16130) by @duncanmcclean
+- Fix 0 being translated as "404" in the Control Panel on Laravel 12 [#16129](https://github.com/statamic/cms/issues/16129) by @duncanmcclean
+- Associate radio and checkbox group labels with ui/Field [#16127](https://github.com/statamic/cms/issues/16127) by @duncanmcclean
+- Fix `is_parent` on nav links to the site root with an anchor [#16067](https://github.com/statamic/cms/issues/16067) by @duncanmcclean
+- Reset the Stache store's file items at the start of a warm [#16024](https://github.com/statamic/cms/issues/16024) by @joshdaugherty
+- Paginate and search the user groups listing [#16106](https://github.com/statamic/cms/issues/16106) by @charlietennant
+- French translations [#16099](https://github.com/statamic/cms/issues/16099) by @ebeauchamps
+- Bump the github-actions group with 2 updates [#16100](https://github.com/statamic/cms/issues/16100) by @dependabot
+
+
+
+## 6.44.1 (2026-11-27)
+
+### What's fixed
+- Forms 2: Match form builder category headings to custom CP themes [#16036](https://github.com/statamic/cms/issues/16036) by @jaygeorge
+- Forms 2: Use the tooltip prop on toggle items [#15999](https://github.com/statamic/cms/issues/15999) by @duncanmcclean
+- Show duplicate form action when Forms Pro is installed [#16037](https://github.com/statamic/cms/issues/16037) by @duncanmcclean
+- Hide collection command palette actions without permission [#16018](https://github.com/statamic/cms/issues/16018) by @lazerg
+- Fit date and time fields in narrow columns [#16055](https://github.com/statamic/cms/issues/16055) by @jaygeorge
+- Forms 2: Stop short page names getting cut off in the logic tree [#16059](https://github.com/statamic/cms/issues/16059) by @jaygeorge
+- Forms 2: Centre badge and picker text in form logic and connections [#16068](https://github.com/statamic/cms/issues/16068) by @jaygeorge
+- Resize elastic textareas when fonts finish loading [#16042](https://github.com/statamic/cms/issues/16042) by @duncanmcclean
+- Stop long validation rules overlapping in the Rules dropdown [#16078](https://github.com/statamic/cms/issues/16078) by @jaygeorge
+- Forms 2: Stop the field inspector losing logic and validation rules [#16079](https://github.com/statamic/cms/issues/16079) by @jaygeorge
+- Remove duplicate Save button on form configure page [#16077](https://github.com/statamic/cms/issues/16077) by @duncanmcclean
+- Forms 2: Preserve the fake flag when replacing submission data [#16003](https://github.com/statamic/cms/issues/16003) by @duncanmcclean
+- Don't offer group fields as email recipients [#16043](https://github.com/statamic/cms/issues/16043) by @duncanmcclean
+- Forms 2: Fix submit button label not persisting [#16056](https://github.com/statamic/cms/issues/16056) by @duncanmcclean
+- Fix field inspector not loading on form logic page [#16038](https://github.com/statamic/cms/issues/16038) by @duncanmcclean
+- Forms 2: Resolve Image Choice images from the configured container [#16007](https://github.com/statamic/cms/issues/16007) by @duncanmcclean
+- Fix form fields named "title" breaking the form's title in the CP [#16061](https://github.com/statamic/cms/issues/16061) by @jasonbaciulis
+- Fix Opinion Scale max, example value and selected answer in the CP [#16046](https://github.com/statamic/cms/issues/16046) by @duncanmcclean
+- Fix Image Choice fieldtype when the `assets` container doesn't exist [#16039](https://github.com/statamic/cms/issues/16039) by @duncanmcclean
+- Show a placeholder for empty paragraphs in the form builder [#16072](https://github.com/statamic/cms/issues/16072) by @duncanmcclean
+- Remove linked field overrides when values are reverted [#16041](https://github.com/statamic/cms/issues/16041) by @duncanmcclean
+- Fix dropdown previews inside groups in the forms builder [#16040](https://github.com/statamic/cms/issues/16040) by @duncanmcclean
+- Forms 2: Match the form tabs bar to custom CP themes [#16081](https://github.com/statamic/cms/issues/16081) by @jaygeorge
+- Fix form submissions with an empty upload field that has file size rules [#16026](https://github.com/statamic/cms/issues/16026) by @el-schneider
+- Fix scroll area keeping the height of the previous page in Safari [#16051](https://github.com/statamic/cms/issues/16051) by @duncanmcclean
+- Allow conditionally required connector fields [#16076](https://github.com/statamic/cms/issues/16076) by @duncanmcclean
+- Fix star rating outlines not showing in Safari & Firefox [#16050](https://github.com/statamic/cms/issues/16050) by @duncanmcclean
+- Hide unique value validation rules in the form builder [#16080](https://github.com/statamic/cms/issues/16080) by @duncanmcclean
+- Stop the root page icon being an empty Tab stop [#16092](https://github.com/statamic/cms/issues/16092) by @jaygeorge
+- Stop long fieldtype labels widening the form builder sidebar [#16097](https://github.com/statamic/cms/issues/16097) by @jaygeorge
+- Stop the field logic dropdown wrapping longer options [#16094](https://github.com/statamic/cms/issues/16094) by @jaygeorge
+- Stop a global header rule slowing down large publish forms [#16095](https://github.com/statamic/cms/issues/16095) by @jaygeorge
+- Forms 2: Render paragraph and heading fields the same way in Antlers and Blade [#16001](https://github.com/statamic/cms/issues/16001) by @duncanmcclean
+- Forms 2: Don't pre-select choice options keyed 0 [#16005](https://github.com/statamic/cms/issues/16005) by @duncanmcclean
+- Forms 2: Hide the submission limit when submissions aren't stored [#16006](https://github.com/statamic/cms/issues/16006) by @duncanmcclean
+- Keep the current tab when switching forms [#16057](https://github.com/statamic/cms/issues/16057) by @jaygeorge
+- Fill old input that wasn't flashed by a form submission [#16028](https://github.com/statamic/cms/issues/16028) by @andjsch
+- Forms 2: Validate malformed form builder requests [#16000](https://github.com/statamic/cms/issues/16000) by @duncanmcclean
+- Support shorthand hex values in hex_to_rgb modifier [#16063](https://github.com/statamic/cms/issues/16063) by @bardrop
+- French translations [#16019](https://github.com/statamic/cms/issues/16019) by @ebeauchamps
+- French translations [#16096](https://github.com/statamic/cms/issues/16096) by @ebeauchamps
+- Dutch translations [#16058](https://github.com/statamic/cms/issues/16058) by @wiegertschouten
+
+
+
+## 6.44.0 (2026-11-24)
+
+### What's new
+- Forms 2 [#15039](https://github.com/statamic/cms/issues/15039) by @jasonvarga
+
+### What's fixed
+- Conflict with eloquent-driver versions without Forms 2 support [#16021](https://github.com/statamic/cms/issues/16021) by @jasonvarga
+
+
+
+## 6.43.2 (2026-11-23)
+
+### What's fixed
+- Match the asset table's file name focus outline to entry titles [#16011](https://github.com/statamic/cms/issues/16011) by @jaygeorge
+- Improve CP TrimStrings performance with large Bard content [#16012](https://github.com/statamic/cms/issues/16012) by @jasonvarga
+- Fix URL parsing for paths containing colons followed by digits [#15997](https://github.com/statamic/cms/issues/15997) by @daun
+- Wait for the csrf request before the nocache request [#15994](https://github.com/statamic/cms/issues/15994) by @theluckystrike
+- Wipe the static cache store before deleting files on flush [#15991](https://github.com/statamic/cms/issues/15991) by @edalzell
+- Stop tree rows with children growing taller than the others [#16014](https://github.com/statamic/cms/issues/16014) by @jaygeorge
+- Clear nocache data before the file driver deletes files on flush [#15993](https://github.com/statamic/cms/issues/15993) by @edalzell
+- Skip nocache regions missing from the store in the nocache route [#15992](https://github.com/statamic/cms/issues/15992) by @edalzell
+- Keep the asset listing cached on remote disks when the watcher is enabled [#15980](https://github.com/statamic/cms/issues/15980) by @edalzell
+- Only fill old input into the form that was submitted [#16013](https://github.com/statamic/cms/issues/16013) by @daun
+
+
+
+## 6.43.1 (2026-11-21)
+
+### What's fixed
+- Fall back to default Glide cache permissions when not configured [#15987](https://github.com/statamic/cms/issues/15987) by @davideprevosto
+
+
+
+## 6.43.0 (2026-11-20)
+
+### What's new
+- Add a substring parameter to the mark modifier [#15955](https://github.com/statamic/cms/issues/15955) by @edalzell
+- Make Glide cache permissions configurable [#15920](https://github.com/statamic/cms/issues/15920) by @duncanmcclean
+- Add option to copy data when replacing an asset [#15865](https://github.com/statamic/cms/issues/15865) by @ryanmitchell
+
+### What's fixed
+- Rebuild a collection's entries when its sites change [#15906](https://github.com/statamic/cms/issues/15906) by @edalzell
+- Fix drag handle shifting when a second Grid row or Replicator set is added [#15913](https://github.com/statamic/cms/issues/15913) by @mynetx
+- Fix Vue warning: v-tooltip on ToggleItem in markdown toolbar [#15916](https://github.com/statamic/cms/issues/15916) by @ionutrusenL
+- Fix CSRF token mismatch on statically cached pages when using Precognition [#15939](https://github.com/statamic/cms/issues/15939) by @duncanmcclean
+- Fix switching sites when creating a term [#15938](https://github.com/statamic/cms/issues/15938) by @duncanmcclean
+- Fix reordering a descending collection flipping its order [#15937](https://github.com/statamic/cms/issues/15937) by @duncanmcclean
+- Fix contains field conditions against numeric entry IDs [#15936](https://github.com/statamic/cms/issues/15936) by @duncanmcclean
+- Fix required validation passing on an emptied Bard field [#15935](https://github.com/statamic/cms/issues/15935) by @duncanmcclean
+- Fix site filter not updating after switching sites [#15931](https://github.com/statamic/cms/issues/15931) by @duncanmcclean
+- Fix filtering by date range fields [#15924](https://github.com/statamic/cms/issues/15924) by @duncanmcclean
+- Fix refresh loop when running Vite dev server [#15923](https://github.com/statamic/cms/issues/15923) by @duncanmcclean
+- Prevent editing terms that haven't been created yet [#15922](https://github.com/statamic/cms/issues/15922) by @duncanmcclean
+- Fix Glide tag with absolute asset URLs [#15918](https://github.com/statamic/cms/issues/15918) by @duncanmcclean
+- Fix half measure static cache serving pages missing from the URL index [#15914](https://github.com/statamic/cms/issues/15914) by @duncanmcclean
+- Fix middle ellipsis for unknown font families [#15904](https://github.com/statamic/cms/issues/15904) by @daun
+- Fix saving untouched navigation defaults [#15926](https://github.com/statamic/cms/issues/15926) by @duncanmcclean
+- Fix fieldtype meta not refreshing after publishing entries and running actions [#15921](https://github.com/statamic/cms/issues/15921) by @duncanmcclean
+- Throw an exception when an uploaded file can't be written to the disk [#15919](https://github.com/statamic/cms/issues/15919) by @duncanmcclean
+- Keep view shared data dynamic within nocache tags [#15928](https://github.com/statamic/cms/issues/15928) by @duncanmcclean
+- Prevent recursive fieldset imports inside nested fields [#15925](https://github.com/statamic/cms/issues/15925) by @duncanmcclean
+- Fix translator not discovering strings containing brackets [#15942](https://github.com/statamic/cms/issues/15942) by @duncanmcclean
+- Fix select field preview disappearing after reordering replicator sets [#15803](https://github.com/statamic/cms/issues/15803) by @lazerg
+- Fix raw markup in tooltips and labels of HTML combobox options [#15915](https://github.com/statamic/cms/issues/15915) by @jasonbaciulis
+- Add TypeScript to the Combobox component [#15917](https://github.com/statamic/cms/issues/15917) by @duncanmcclean
+- Fix install:eloquent-driver not switching to UuidEntryModel [#15948](https://github.com/statamic/cms/issues/15948) by @jezzdk
+- Map the jpeg Glide format to jpg [#15932](https://github.com/statamic/cms/issues/15932) by @lwekuiper
+- Don't re-paginate already-paginated URLs in `static:warm` [#15282](https://github.com/statamic/cms/issues/15282) by @steveparks
+- Prevent replacing an asset with itself [#15947](https://github.com/statamic/cms/issues/15947) by @edalzell
+- Report failed actions as failures [#15950](https://github.com/statamic/cms/issues/15950) by @jacksleight
+- Restore links on read-only relationship fields [#15949](https://github.com/statamic/cms/issues/15949) by @jacksleight
+- Prevent term localizations from saving a copy of the non-localizable slug [#15952](https://github.com/statamic/cms/issues/15952) by @duncanmcclean
+- Fix Antlers profiler tab with Laravel Debugbar 4 [#15957](https://github.com/statamic/cms/issues/15957) by @duncanmcclean
+- Keep which indexes are used when the Stache is cleared [#15897](https://github.com/statamic/cms/issues/15897) by @DanielDarrenJones
+- Build sibling URIs once when validating a collection tree [#15901](https://github.com/statamic/cms/issues/15901) by @edalzell
+- Make each taxonomy into an array once per terms listing [#15876](https://github.com/statamic/cms/issues/15876) by @ryanmitchell
+- Use the shared collection sort in multi-collection entries fields [#15953](https://github.com/statamic/cms/issues/15953) by @daun
+- Prevent duplicate field handles across imported fieldsets [#15933](https://github.com/statamic/cms/issues/15933) by @duncanmcclean
+- Skip a Stache file that is removed while it is being read [#15903](https://github.com/statamic/cms/issues/15903) by @joshdaugherty
+- Don't store nocache regions for uncached responses [#15945](https://github.com/statamic/cms/issues/15945) by @edalzell
+- Fix `raw` modifier on values returned from tags [#15874](https://github.com/statamic/cms/issues/15874) by @duncanmcclean
+- Only process visible columns on the first users listing request [#15969](https://github.com/statamic/cms/issues/15969) by @edalzell
+- Keep the uploaded extension when the source preset doesn't convert the file [#15972](https://github.com/statamic/cms/issues/15972) by @brstreet2
+- Cache term augmentation with taxonomy-qualified ID [#15974](https://github.com/statamic/cms/issues/15974) by @Boefjim
+- Stop every save queuing a full reindex while the Comb index is missing [#15981](https://github.com/statamic/cms/issues/15981) by @edalzell
+- Don't regenerate asset meta when a value is null [#15978](https://github.com/statamic/cms/issues/15978) by @edalzell
+- Fix the Control Panel crashing when an addon is configured with an edition it doesn't have [#15973](https://github.com/statamic/cms/issues/15973) by @duncanmcclean
+- Fix non-interactive make:user with Eloquent users [#15943](https://github.com/statamic/cms/issues/15943) by @edalzell
+- Only send the counts of replicator sets and grid rows to listings [#15811](https://github.com/statamic/cms/issues/15811) by @DanielDarrenJones
+- French translations [#15910](https://github.com/statamic/cms/issues/15910) by @ebeauchamps
+- Add missing French translations for save shortcut tooltips [#15941](https://github.com/statamic/cms/issues/15941) by @lazerg
+- Fix Latin letters in Russian and Ukrainian currency names [#15982](https://github.com/statamic/cms/issues/15982) by @bardrop
+- Bump follow-redirects from 1.16.1 to 1.16.3 in the npm_and_yarn group across 1 directory [#15911](https://github.com/statamic/cms/issues/15911) by @dependabot
+
+
+
+## 6.42.0 (2026-11-13)
+
+### What's new
+- Add Full mode to the Assets fieldtype [#15873](https://github.com/statamic/cms/issues/15873) by @jackmcdade
+
+### What's fixed
+- Warm paginated pages without holding up the rest of static:warm [#15852](https://github.com/statamic/cms/issues/15852) by @DanielDarrenJones
+- Don't make the directory before every write to a Flysystem disk [#15855](https://github.com/statamic/cms/issues/15855) by @DanielDarrenJones
+- Flush the dedicated static_cache store on invalidation [#15861](https://github.com/statamic/cms/issues/15861) by @edalzell
+- Fix `collection:next` and `collection:previous` tags with dated collection entries [#15864](https://github.com/statamic/cms/issues/15864) by @duncanmcclean
+- Reset memoized Stache state when an Octane request arrives [#15858](https://github.com/statamic/cms/issues/15858) by @DanielDarrenJones
+- Only apply taxonomy wheres to an entry query once [#15867](https://github.com/statamic/cms/issues/15867) by @ryanmitchell
+- Fix chained whereTaxonomyNotIn only excluding entries in all of them [#15868](https://github.com/statamic/cms/issues/15868) by @ryanmitchell
+- Only select one row in Eloquent query builder first() [#15869](https://github.com/statamic/cms/issues/15869) by @ryanmitchell
+- Don't filter Terms fieldtype values by collection usage [#15870](https://github.com/statamic/cms/issues/15870) by @ryanmitchell
+- Make each term once when building term indexes [#15871](https://github.com/statamic/cms/issues/15871) by @ryanmitchell
+- Build term associations once when warming the Stache [#15872](https://github.com/statamic/cms/issues/15872) by @ryanmitchell
+- Fix files outside the root being treated as within it [#15886](https://github.com/statamic/cms/issues/15886) by @jasonvarga
+- Skip Antlers for site values that are only config [#15887](https://github.com/statamic/cms/issues/15887) by @DanielDarrenJones
+- Work search results out once when paginating [#15889](https://github.com/statamic/cms/issues/15889) by @DanielDarrenJones
+- Look an entries field's entries up once in listings [#15890](https://github.com/statamic/cms/issues/15890) by @DanielDarrenJones
+- Work out what an assets field preloads about its container once [#15893](https://github.com/statamic/cms/issues/15893) by @DanielDarrenJones
+- Bring back month/year navigation in the date picker [#15892](https://github.com/statamic/cms/issues/15892) by @duncanmcclean
+- Lowercase what an equals where is looking for once [#15894](https://github.com/statamic/cms/issues/15894) by @DanielDarrenJones
+- Work the pattern for a like where out once [#15895](https://github.com/statamic/cms/issues/15895) by @DanielDarrenJones
+- Prepare Stache sort values once instead of on every comparison [#15877](https://github.com/statamic/cms/issues/15877) by @DanielDarrenJones
+- Write each index once when a structured collection is reordered [#15888](https://github.com/statamic/cms/issues/15888) by @DanielDarrenJones
+- Leave term associations alone when a saved entry's terms haven't changed [#15882](https://github.com/statamic/cms/issues/15882) by @DanielDarrenJones
+- Only look through the taxonomies a term query's ids name [#15878](https://github.com/statamic/cms/issues/15878) by @DanielDarrenJones
+- Fix duplicate ids being lost when the Stache is cleared and warmed in one process [#15883](https://github.com/statamic/cms/issues/15883) by @DanielDarrenJones
+- Skip empty-list lookups in the Entries fieldtype and Stache whereIn [#15879](https://github.com/statamic/cms/issues/15879) by @DanielDarrenJones
+- German translations [#15875](https://github.com/statamic/cms/issues/15875) by @helloDanuk
+
+
+
+## 6.41.0 (2026-11-11)
+
+### What's new
+- Add compact mode to the Assets fieldtype [#15819](https://github.com/statamic/cms/issues/15819) by @jackmcdade
+- Allow the static warm job class to be configured [#15800](https://github.com/statamic/cms/issues/15800) by @ryanmitchell
+- Add `Statamic::hasBooted()` [#15823](https://github.com/statamic/cms/issues/15823) by @edalzell
+- Add `cp.after_save` config option [#15824](https://github.com/statamic/cms/issues/15824) by @el-schneider
+- Add page and image explorers to Cache Manager [#15844](https://github.com/statamic/cms/issues/15844) by @jackmcdade
+
+### What's fixed
+- Fix Stache watcher missing file changes made right after a refresh [#15781](https://github.com/statamic/cms/issues/15781) by @lazerg
+- Fix Vue warning: v-tooltip on Switch in replicator and bard sets [#15786](https://github.com/statamic/cms/issues/15786) by @ionutrusenL
+- Fix onUnmounted warning in toggleArchitecturalBackground [#15791](https://github.com/statamic/cms/issues/15791) by @ionutrusenL
+- Fix Vue warning: v-tooltip on Badge overrides its children [#15792](https://github.com/statamic/cms/issues/15792) by @ionutrusenL
+- Fix Vue warning: v-text on Button overrides its children [#15790](https://github.com/statamic/cms/issues/15790) by @ionutrusenL
+- Let `bool_string` output `false` for null values [#15782](https://github.com/statamic/cms/issues/15782) by @shadetheory
+- Batch URL invalidation in the application static cacher [#15778](https://github.com/statamic/cms/issues/15778) by @ryanmitchell
+- Fix nocache pagination when ignoring query strings [#15788](https://github.com/statamic/cms/issues/15788) by @lazerg
+- Fix last login errors when the app uses CarbonImmutable [#15793](https://github.com/statamic/cms/issues/15793) by @jhhazelaar
+- Reset Antlers interpolated variables between requests [#15815](https://github.com/statamic/cms/issues/15815) by @lazerg
+- Hide seconds in date picker timezone hover card unless enabled [#15804](https://github.com/statamic/cms/issues/15804) by @joshuablum
+- Fix please not finding app commands on Laravel 13.36+ [#15809](https://github.com/statamic/cms/issues/15809) by @lazerg
+- Include unpublished entries in the command palette search [#15810](https://github.com/statamic/cms/issues/15810) by @lazerg
+- Speed up Stache file traversal [#15821](https://github.com/statamic/cms/issues/15821) by @ryanmitchell
+- Keep listing columns when the response doesn't include any [#15801](https://github.com/statamic/cms/issues/15801) by @duncanmcclean
+- Work out fieldtype config defaults once per request [#15805](https://github.com/statamic/cms/issues/15805) by @DanielDarrenJones
+- Fix entry URIs going stale when a tree file changes on disk [#15798](https://github.com/statamic/cms/issues/15798) by @DanielDarrenJones
+- Stop Safari flashing when scrolling the Control Panel quickly [#15831](https://github.com/statamic/cms/issues/15831) by @jaygeorge
+- Stop Safari clipping the corners of publish section cards [#15834](https://github.com/statamic/cms/issues/15834) by @jaygeorge
+- Speed up cold Stache entry builds [#15826](https://github.com/statamic/cms/issues/15826) by @ryanmitchell
+- Treat Outpost timeouts as failed requests [#15827](https://github.com/statamic/cms/issues/15827) by @duncanmcclean
+- Faster YAML parsing [#15838](https://github.com/statamic/cms/issues/15838) by @ryanmitchell
+- Look up each tree page's entry once when building the CP tree [#15812](https://github.com/statamic/cms/issues/15812) by @DanielDarrenJones
+- Build URLs for placeholder routes without creating an Antlers parser [#15841](https://github.com/statamic/cms/issues/15841) by @DanielDarrenJones
+- Speed up Stache entry file filtering on multisite [#15825](https://github.com/statamic/cms/issues/15825) by @ryanmitchell
+- Look term associations up instead of reading through all of them [#15846](https://github.com/statamic/cms/issues/15846) by @DanielDarrenJones
+- Don't keep two copies of every entry in memory while building the Stache [#15795](https://github.com/statamic/cms/issues/15795) by @DanielDarrenJones
+- Keep parsed blueprint and fieldset YAML between requests [#15813](https://github.com/statamic/cms/issues/15813) by @DanielDarrenJones
+- Reuse the nav tag's tree when a nav is output more than once [#15845](https://github.com/statamic/cms/issues/15845) by @DanielDarrenJones
+- Arabic translations [#15785](https://github.com/statamic/cms/issues/15785) by @rezbouchabou
+- Dutch translations [#15794](https://github.com/statamic/cms/issues/15794) by @wiegertschouten
+- German translations [#15848](https://github.com/statamic/cms/issues/15848) by @helloDanuk
+
+
+
 ## 6.40.0 (2026-11-03)
 
 ### What's new

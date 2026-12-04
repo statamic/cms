@@ -14,7 +14,8 @@ let listening = false;
 const waiting = [];
 
 function listen() {
-    if (listening) return;
+    // A field mounted on its own (like in the browser tests) has no event bus to listen on
+    if (listening || !Statamic.$events?.$on) return;
     listening = true;
     listenForBuilder();
 

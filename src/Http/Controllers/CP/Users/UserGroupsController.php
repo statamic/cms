@@ -3,12 +3,15 @@
 namespace Statamic\Http\Controllers\CP\Users;
 
 use Illuminate\Http\Request;
+use Illuminate\Pagination\LengthAwarePaginator;
 use Inertia\Inertia;
 use Statamic\Facades\Scope;
 use Statamic\Facades\User;
 use Statamic\Facades\UserGroup;
 use Statamic\Http\Controllers\CP\CpController;
 use Statamic\Http\Middleware\RequireStatamicPro;
+use Statamic\Http\Resources\CP\Users\Users;
+use Statamic\Statamic;
 use Statamic\Support\Str;
 
 use function Statamic\trans as __;
@@ -24,30 +27,59 @@ class UserGroupsController extends CpController
     {
         $this->authorize('edit user groups');
 
-        $groups = UserGroup::all()->map(function ($group) {
-            return [
-                'id' => $group->handle(),
-                'title' => $group->title(),
-                'handle' => $group->handle(),
-                'users' => $group->users()->count(),
-                'roles' => $group->roles()->count(),
-                'show_url' => $group->showUrl(),
-                'edit_url' => $group->editUrl(),
-                'delete_url' => $group->deleteUrl(),
-            ];
-        })->values();
-
         if ($request->wantsJson()) {
-            return $groups;
+            return $this->json($request);
         }
 
         return Inertia::render('user-groups/Index', [
-            'groups' => $groups,
+            'hasGroups' => UserGroup::all()->isNotEmpty(),
+            'listingUrl' => cp_route('user-groups.index'),
             'createUrl' => cp_route('user-groups.create'),
             'editBlueprintUrl' => cp_route('blueprints.user-groups.edit'),
             'canCreate' => User::current()->can('edit user groups'),
             'canConfigureFields' => User::current()->can('configure fields'),
         ]);
+    }
+
+    protected function json(Request $request)
+    {
+        $groups = UserGroup::all()
+            ->when($request->search, fn ($groups, $search) => $groups->filter(
+                fn ($group) => Str::contains($group->title().' '.$group->handle(), $search, true)
+            ))
+            ->sortBy(fn ($group) => $group->title(), SORT_NATURAL | SORT_FLAG_CASE)
+            ->values();
+
+        $perPage = Statamic::cpPerPage($request->perPage) ?? config('statamic.cp.pagination_size');
+        $page = max(1, (int) $request->page);
+
+        $paginator = new LengthAwarePaginator(
+            $groups->forPage($page, $perPage)->map(fn ($group) => [
+                'id' => $group->handle(),
+                'title' => $group->title(),
+                'handle' => $group->handle(),
+                'users' => $group->queryUsers()->count(),
+                'roles' => $group->roles()->count(),
+                'show_url' => $group->showUrl(),
+                'edit_url' => $group->editUrl(),
+                'delete_url' => $group->deleteUrl(),
+            ])->values(),
+            $groups->count(),
+            $perPage,
+            $page,
+        );
+
+        return [
+            'data' => $paginator->items(),
+            'meta' => [
+                'total' => $paginator->total(),
+                'current_page' => $paginator->currentPage(),
+                'last_page' => $paginator->lastPage(),
+                'per_page' => $paginator->perPage(),
+                'from' => $paginator->firstItem(),
+                'to' => $paginator->lastItem(),
+            ],
+        ];
     }
 
     public function show($group)
@@ -74,6 +106,7 @@ class UserGroupsController extends CpController
             'listingConfig' => [
                 'listingKey' => 'usergroup-users',
                 'groupId' => $group->id(),
+                'columns' => Users::listingColumns(),
                 'actionUrl' => cp_route('users.actions.run'),
                 'allowFilterPresets' => false,
             ],

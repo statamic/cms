@@ -1025,6 +1025,7 @@
     "Updater": "بروزرسان",
     "Updates": "بروزرسانی‌ها",
     "Upload": "آپلود",
+    "upload": "آپلود",
     "Upload failed. The file is larger than is allowed by your server.": "آپلود ناتمام ماند. حجم فایل از حجم مجاز تعیین شده توسط سرور بیشتر است.",
     "Upload failed. The file might be larger than is allowed by your server.": "آپلود ناتمام ماند. ممکن است حجم فایل از حجم مجاز تعیین شده توسط سرور بیشتر باشد.",
     "Upload file": "انتخاب فایل برای آپلود",
