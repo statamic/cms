@@ -106,6 +106,9 @@ test('the approver can accept or reject a field’s suggestion, and rejecting pu
     const wrapper = mount(WorkflowFieldControls, { props: { part: 'label', reference: ref, path: 'title', label: 'Title' }, global });
 
     expect(wrapper.text()).toContain('Suggested by Erin');
+    // Accept and Reject only show once the badge is open
+    expect(wrapper.find('[data-workflow-reject]').exists()).toBe(false);
+    await wrapper.find('button[aria-expanded]').trigger('click');
     await wrapper.find('[data-workflow-reject]').trigger('click');
     expect(wrapper.emitted('set-value')[0]).toEqual(['Spring newsletter']);
     expect(suggestionsFor(ref).title).toBeUndefined();
@@ -115,13 +118,14 @@ test('the writer sees their own suggestion with Undo, and a word diff under the 
     recordSuggestion(ref, 'intro', 'New seeds are in', 'New seeds are in. Booking opens Monday.');
     const label = mount(WorkflowFieldControls, { props: { part: 'label', reference: ref, path: 'intro' }, global });
     expect(label.text()).toContain('Your suggestion');
-    expect(label.text()).toContain('Undo');
-    expect(label.find('[data-workflow-accept]').exists()).toBe(false);
+    expect(label.text()).not.toContain('Undo');
 
-    // Closed to start with; the badge opens it, under the field when there's no text box to lay it over
+    // Closed to start with; the badge opens it, under the field when there's no text box to lay it over, and shows Undo
     const below = mount(WorkflowFieldControls, { props: { part: 'below', reference: ref, path: 'intro' }, global });
     expect(below.findAll('.bg-yellow-100')).toHaveLength(0);
     await label.find('button[aria-expanded]').trigger('click');
+    expect(label.text()).toContain('Undo');
+    expect(label.find('[data-workflow-accept]').exists()).toBe(false);
     expect(below.findAll('.bg-yellow-100').map((s) => s.text())).toEqual(['Booking', 'opens', 'Monday.']);
     expect(below.find('.line-through').exists()).toBe(false);
 });

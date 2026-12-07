@@ -110,8 +110,10 @@ const partClass = (type) => ({
 const commentButton = ref(null);
 const refocus = () => nextTick(() => commentButton.value?.focus());
 
+// Acting on a suggestion closes it too, so a later suggestion on the field starts closed
 function accept() {
     resolveSuggestion(props.reference, props.path, true);
+    open.value = false;
     refocus();
 }
 
@@ -119,6 +121,7 @@ function accept() {
 function reject() {
     const old = resolveSuggestion(props.reference, props.path, false);
     if (old) emit('set-value', old.before);
+    open.value = false;
     refocus();
 }
 
@@ -150,7 +153,8 @@ function comment(event) {
                     :text="isApprover ? __('Suggested by :name', { name: suggestion.by }) : __('Your suggestion')"
                 />
             </button>
-            <template v-if="isApprover">
+            <!-- Accept and Reject, or Undo, only while the badge is open, so the label row is just the badge until you look at the change -->
+            <template v-if="isApprover && open">
                 <button type="button" data-workflow-accept class="cursor-pointer rounded-md px-1 py-0.5 hover:bg-yellow-50 hover:text-yellow-900 dark:hover:bg-gray-800 dark:hover:text-yellow-300" @click="accept">
                     <Icon name="checkmark" class="inline size-3! -mt-0.5 me-0.5 align-middle" />{{ __('Accept') }}
                 </button>
@@ -158,8 +162,9 @@ function comment(event) {
                     <Icon name="x" class="inline size-3! -mt-0.5 me-0.5 align-middle" />{{ __('Reject') }}
                 </button>
             </template>
-            <button v-else type="button" class="cursor-pointer rounded-md px-1 py-0.5 hover:bg-gray-100 hover:text-gray-900 dark:hover:bg-gray-800 dark:hover:text-white" @click="reject">
-                <Icon name="history" class="inline size-3! -mt-0.5 me-0.5 align-middle" />{{ __('Undo') }}
+            <!-- The same undo icon as the AI prototype's Undo -->
+            <button v-else-if="open" type="button" class="cursor-pointer rounded-md px-1 py-0.5 hover:bg-gray-100 hover:text-gray-900 dark:hover:bg-gray-800 dark:hover:text-white" @click="reject">
+                <Icon name="undo" class="inline size-3! -mt-0.5 me-0.5 align-middle" />{{ __('Undo') }}
             </button>
         </template>
         <!-- At the end of the label row, as in EmDash: shows how many threads are open, and starts a new one -->
