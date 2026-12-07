@@ -11,6 +11,8 @@
     --color-gray-300: var(--theme-color-gray-300);
     --color-gray-400: var(--theme-color-gray-400);
     --color-gray-500: var(--theme-color-gray-500);
+    /* Halfway between the theme's 400 and 500, so it follows the theme */
+    --color-gray-450: color-mix(in oklab, var(--color-gray-400), var(--color-gray-500));
     --color-gray-600: var(--theme-color-gray-600);
     --color-gray-700: var(--theme-color-gray-700);
     --color-gray-800: var(--theme-color-gray-800);
