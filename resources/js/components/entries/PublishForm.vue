@@ -138,7 +138,8 @@
                                 </Panel>
                                 <Panel v-if="suggestionCount">
                                     <PanelHeader>
-                                        <Heading :text="__('Suggestions (:count)', { count: suggestionCount })" />
+                                        <!-- The count in a small pill, like the Assets field's -->
+                                        <Heading>{{ __('Suggestions') }}<ui-badge size="sm" pill class="shrink-0 tabular-nums px-1.5!" :text="String(suggestionCount)" /></Heading>
                                     </PanelHeader>
                                     <Card>
                                         <WorkflowSuggestions :reference="initialReference" :labels="fieldLabels" @set-value="setWorkflowValue" @go-to-field="goToField" />
@@ -147,8 +148,8 @@
                                 <!-- A field's threads sit under the field, so only the entry's own are here -->
                                 <Panel>
                                     <PanelHeader>
-                                        <!-- The entry's own open threads, counted on their own, as that's all the panel lists -->
-                                        <Heading :text="entryThreadCount ? __('Discussion (:count)', { count: entryThreadCount }) : __('Discussion')" />
+                                        <!-- The entry's own open threads, counted on their own as that's all the panel lists, in a pill like Suggestions' -->
+                                        <Heading>{{ __('Discussion') }}<ui-badge v-if="entryThreadCount" size="sm" pill class="shrink-0 tabular-nums px-1.5!" :text="String(entryThreadCount)" /></Heading>
                                     </PanelHeader>
                                     <Card>
                                         <WorkflowComments :reference="initialReference" :path="null" />
