@@ -65,10 +65,7 @@
 
                 <!-- Prototype: the content workflow's buttons, in place of Publish (see components/workflow) -->
                 <template v-if="workflowOn">
-                    <!-- Who it goes to, before it's sent; who has it, once it's sent -->
-                    <span v-if="workflow.role === 'writer'" class="text-xs text-gray-500 dark:text-gray-400">
-                        {{ review?.state === 'in_review' ? __('With :name', { name: review.to || reviewersText }) : __('Reviewed by :names', { names: reviewersText }) }}
-                    </span>
+                    <!-- Who reviews it is in the sidebar's Reviewers panel -->
                     <Button
                         v-if="workflow.role === 'writer'"
                         variant="primary"
@@ -141,6 +138,14 @@
                         <div class="space-y-6">
                             <!-- Prototype: the review workflow's suggestions and comments, at the top of the sidebar -->
                             <template v-if="workflowOn">
+                                <Panel v-if="workflowConfig?.reviewers?.length">
+                                    <PanelHeader>
+                                        <Heading :text="sentTo ? __('With') : __('Reviewers')" />
+                                    </PanelHeader>
+                                    <Card>
+                                        <WorkflowReviewers :reviewers="workflowConfig.reviewers" :sent-to="sentTo" />
+                                    </Card>
+                                </Panel>
                                 <Panel v-if="suggestionCount">
                                     <PanelHeader>
                                         <Heading :text="__('Suggestions (:count)', { count: suggestionCount })" />
@@ -401,6 +406,7 @@ import { Pipeline, Request, BeforeSaveHooks, AfterSaveHooks, PipelineStopped } f
 import { router } from '@inertiajs/vue3';
 // Prototype: the content workflow and its options toggle
 import WorkflowComments from '../workflow/WorkflowComments.vue';
+import WorkflowReviewers from '../workflow/WorkflowReviewers.vue';
 import WorkflowSuggestions from '../workflow/WorkflowSuggestions.vue';
 import WorkflowActivity from '../workflow/WorkflowActivity.vue';
 import {
@@ -452,6 +458,7 @@ export default {
 	    Stack,
         Textarea,
         WorkflowComments,
+        WorkflowReviewers,
         WorkflowSuggestions,
         WorkflowActivity,
     },
@@ -600,7 +607,12 @@ export default {
             return !!this.workflowConfig?.enabled && this.revisionsEnabled && !this.isCreating;
         },
 
-        // The collection's reviewers, for "Reviewed by any Editor or Jason"
+        // Who it's been sent to, when it went to one person rather than any reviewer
+        sentTo() {
+            return this.review?.state === 'in_review' ? this.review.to : null;
+        },
+
+        // The collection's reviewers, for "Waiting for any Editor or Jason to review"
         reviewersText() {
             const names = (this.workflowConfig?.reviewers ?? []).map((r) => (r.type === 'role' ? __('any :role', { role: r.name }) : r.name));
             if (!names.length) return __('a reviewer');

@@ -39,12 +39,18 @@ class PrototypeWorkflow
         $roles = collect($settings['roles'])
             ->map(fn ($handle) => Role::find($handle))
             ->filter()
-            ->map(fn ($role) => ['type' => 'role', 'name' => $role->title()]);
+            ->map(fn ($role) => [
+                'type' => 'role',
+                'name' => $role->title(),
+                // Who has the role, for showing their faces beside it
+                'members' => User::all()->filter(fn ($user) => $user->hasRole($role))
+                    ->map(fn ($user) => ['name' => $user->name(), 'avatar' => $user->avatar()])->values()->all(),
+            ]);
 
         $users = collect($settings['users'])
             ->map(fn ($id) => User::find($id))
             ->filter()
-            ->map(fn ($user) => ['type' => 'user', 'name' => $user->name()]);
+            ->map(fn ($user) => ['type' => 'user', 'name' => $user->name(), 'avatar' => $user->avatar()]);
 
         return [
             'enabled' => $settings['enabled'] && $entry->revisionsEnabled(),
