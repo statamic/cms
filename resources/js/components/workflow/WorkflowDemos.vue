@@ -1,7 +1,7 @@
 <script setup>
 import { ref } from 'vue';
 import { router } from '@inertiajs/vue3';
-import { workflow, people, startAgain, focusOn } from './use-workflow.js';
+import { workflow, people, startAgain, focusOn, recordSuggestion, startThread, reply, submitForReview } from './use-workflow.js';
 
 // Prototype: buttons at the bottom of the nav that play out a user interaction, for demoing this branch. Each one runs a scripted run of
 // clicks, typing and waits against the real page, as if someone were using it. The last one run gets a purple dot.
@@ -127,15 +127,15 @@ const intro = '[data-workflow-field="intro"] textarea';
 const title = '[data-workflow-field="title"] input';
 const inField = (path, selector) => document.querySelector(`[data-workflow-field="${path}"]`)?.closest('[data-ui-input-group]')?.querySelector(selector);
 
-// Switches who you're viewing as and opens the demo entry
-async function openAs(role, { wait }) {
+// Switches who you're viewing as and opens the demo entry (or another one)
+async function openAs(role, { wait }, id = entryId) {
     workflow.role = role;
     // Wait for the entry's form to be a new one, as the page you're on might already have an Intro
     const before = document.querySelector(intro);
-    router.visit(cp_url(`collections/workflow_articles/entries/${entryId}`));
+    router.visit(cp_url(`collections/workflow_articles/entries/${id}`));
     for (let waited = 0; waited < 8000; waited += 100) {
         const now = document.querySelector(intro);
-        if (now && now !== before && location.pathname.includes(entryId)) break;
+        if (now && now !== before && location.pathname.includes(id)) break;
         await wait(100);
     }
     await wait(500);
@@ -151,6 +151,35 @@ async function writeComment(h, before, name, after) {
     await h.append(box, after);
     await h.wait(400);
     await h.press('Enter');
+}
+
+// A busy entry, for judging the screen at its worst: a long title, a draft, five reviewers, suggestions on every field and a pile of comments
+const busyId = '9d3e7a12-5c48-4f0b-8e61-3b2a7c9f1d04';
+const busyReference = `entry::${busyId}`;
+function fillBusyEntry({ submitted }) {
+    startAgain(busyReference);
+    workflow.role = 'writer';
+    const title = 'Everything you need to know about the community garden’s autumn open day, plant swap and volunteer evenings';
+    recordSuggestion(busyReference, 'title', title, `${title}, plus the new beekeeping taster sessions`);
+    const introText = 'The open day is on Saturday 18 October from ten till four. There’s a plant swap in the greenhouse, apple pressing by the orchard, and a stall from the beekeepers. Volunteer evenings carry on every Wednesday until the clocks go back.';
+    recordSuggestion(busyReference, 'intro', introText, introText.replace('ten till four', 'ten till five'));
+    const comments = [
+        ['intro', 'Intro', 'ten till four', 'Is it four or five this year? The poster says five.'],
+        ['intro', 'Intro', 'apple pressing by the orchard', 'Do we still have the press, or is it on loan again?'],
+        ['title', 'Title', 'volunteer evenings', 'This title is getting very long. Can we cut it down?'],
+        [null, null, null, 'Can we add a photo from last year’s open day?'],
+        [null, null, null, 'Duncan, could you check the beekeepers are confirmed?'],
+        ['body', 'Body', 'tea and cake', 'Who’s bringing the cake this time?'],
+        [null, null, null, 'We should mention parking. It was a nightmare last year.'],
+    ];
+    for (const [path, label, quote, text] of comments) {
+        const thread = startThread(busyReference, { path, label, quote, text });
+        reply(thread, 'Good question, I’ll find out and come back to you.');
+    }
+    if (submitted) {
+        submitForReview(busyReference, 'Updated the times and added the beekeeping sessions. A few questions for you in the comments.');
+        workflow.role = 'approver';
+    }
 }
 
 const sections = [
@@ -261,6 +290,22 @@ const sections = [
                 label: 'View as approver',
                 text: `Opens the Spring newsletter as ${people.approver}, who reviews and publishes`,
                 run: (h) => openAs('approver', h),
+            },
+            {
+                label: 'Busy entry',
+                text: `A worst case: a long title, a draft, five reviewers, suggestions and seven comment threads, seen by ${people.writer}`,
+                run: async (h) => {
+                    fillBusyEntry({ submitted: false });
+                    await openAs('writer', h, busyId);
+                },
+            },
+            {
+                label: 'Busy, in review',
+                text: `The busy entry once it's been submitted, seen by ${people.approver}`,
+                run: async (h) => {
+                    fillBusyEntry({ submitted: true });
+                    await openAs('approver', h, busyId);
+                },
             },
             {
                 label: 'Start again',
