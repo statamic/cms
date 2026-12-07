@@ -4,6 +4,7 @@ import { CalendarDate, CalendarDateTime, toZoned } from '@internationalized/date
 import DatePicker from '@/components/ui/DatePicker/DatePicker.vue';
 import TimezoneHoverCard from '@/components/ui/TimezoneHoverCard.vue';
 import { config } from '@api';
+import { setDefaultLocale } from '@/components/FormattingLocale.js';
 
 window.__ = (key) => key;
 
@@ -110,6 +111,18 @@ test.each([
     const datePicker = makeDatePicker(null, granularity, { inline: true, min, max, timezone: 'Europe/London' });
 
     expect(datePicker.find('[data-date-picker-now]').exists()).toBe(shows);
+});
+
+test('the Now button uses the formatting locale, like the date itself', () => {
+    process.env.TZ = 'America/New_York';
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date('2025-12-25T10:42:30Z'));
+    setDefaultLocale('en-GB');
+
+    expect(makeDatePicker(null, 'minute', { inline: true, timezone: 'Europe/London' }).get('[data-date-picker-now]').text()).toBe('Now · 10:42');
+    expect(makeDatePicker(null, 'day', { inline: true, timezone: 'Europe/London' }).get('[data-date-picker-now]').text()).toBe('Today · 25 Dec');
+
+    setDefaultLocale(null);
 });
 
 test('a read-only inline calendar has no Now button', () => {

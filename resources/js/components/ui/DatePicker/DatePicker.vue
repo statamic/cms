@@ -1,7 +1,7 @@
 <script setup>
 import { config } from '@api';
 import { computed, onUnmounted, ref, watch } from 'vue';
-import { normalizeLocale } from '../../FormattingLocale.js';
+import { getLocale, normalizeLocale } from '../../FormattingLocale.js';
 import {
     DatePickerAnchor,
     DatePickerContent,
@@ -176,7 +176,7 @@ const nowInRange = computed(() => {
 const nowButtonText = computed(() => {
     const label = hasTime.value ? __('Now') : __('Today');
     const options = hasTime.value ? { hour: 'numeric', minute: '2-digit' } : { day: 'numeric', month: 'short' };
-    return `${label} · ${new Intl.DateTimeFormat(normalizeLocale(config.get('translationLocale')), { ...options, timeZone: nowTimeZone.value }).format(clock.value)}`;
+    return `${label} · ${new Intl.DateTimeFormat(getLocale(), { ...options, timeZone: nowTimeZone.value }).format(clock.value)}`;
 });
 
 const getInputLabel = (part) => {
