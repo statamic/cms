@@ -54,7 +54,7 @@ const previewParts = computed(() => {
     parts.push({ type: 'operator', text: operatorLabel(operator) });
 
     if (value && value !== 'empty') {
-        parts.push({ type: 'value', text: valueLabel(getFieldConfig(fieldHandle), operator, value) });
+        parts.push({ type: 'value', text: valueLabel(getFieldConfig(fieldHandle), operator, value, false) });
     }
 
     if (entries.length > 1) {

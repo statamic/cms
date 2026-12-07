@@ -386,6 +386,7 @@ onBeforeUnmount(() => {
                         :suggestable-fields="suggestableConditionFields"
                         :allow-custom-conditions="false"
                         :show-always-hide-option="true"
+                        :translate-options="false"
                         size="sm"
                         @updated="updateFieldConditions"
                     >

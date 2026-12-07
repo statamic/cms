@@ -1,5 +1,5 @@
 <script setup>
-import { computed, ref } from 'vue';
+import { computed, provide, ref } from 'vue';
 import { usePage } from '@inertiajs/vue3';
 import { Button, Combobox, Icon } from '@ui';
 import { nanoid as uniqid } from 'nanoid';
@@ -13,6 +13,8 @@ const props = defineProps({
     alwaysLabel: { type: String, default: () => __('Always run') },
     ifLabel: { type: String, default: () => __('Run if...') },
 });
+
+provide('translateOptions', false);
 
 const suggestableFields = usePage().props.suggestableFields ?? [];
 

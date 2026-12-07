@@ -31,6 +31,7 @@ const onAlwaysSaveUpdated = (alwaysSave) => emit('update:conditions', { ...props
         :suggestable-fields
         :fieldtypes
         :allow-custom-conditions="false"
+        :translate-options="false"
         :show-always-hide-option="true"
         :show-always-save="false"
         size="sm"
