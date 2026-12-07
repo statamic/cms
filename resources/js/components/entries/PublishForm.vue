@@ -39,16 +39,6 @@
             <ui-badge icon="padlock-locked" :text="__('Read Only')" v-if="readOnly" />
 
             <div class="flex items-center gap-2 sm:gap-3">
-                <!-- Prototype: opens the entry's comments, with how many are open -->
-                <Button
-                    v-if="workflowOn"
-                    ref="commentsButton"
-                    data-workflow-comments
-                    icon="mail-chat-bubble-text"
-                    :text="openThreadCount ? __('Comments (:count)', { count: openThreadCount }) : __('Comments')"
-                    @click="openComments"
-                />
-
                 <save-button-options
                     v-if="!readOnly && !(workflowOn && workflow.role === 'writer')"
                     :show-options="!revisionsEnabled && !isInline"
@@ -155,9 +145,10 @@
                                     </Card>
                                 </Panel>
                                 <!-- A field's threads sit under the field, so only the entry's own are here -->
-                                <Panel ref="commentsPanel">
+                                <Panel>
                                     <PanelHeader>
-                                        <Heading :text="__('Comments on the entry')" />
+                                        <!-- The entry's own open threads, counted on their own, as that's all the panel lists -->
+                                        <Heading :text="entryThreadCount ? __('Discussion (:count)', { count: entryThreadCount }) : __('Discussion')" />
                                     </PanelHeader>
                                     <Card>
                                         <WorkflowComments :reference="initialReference" :path="null" />
@@ -634,8 +625,9 @@ export default {
             return Object.keys(suggestionsFor(this.initialReference)).length;
         },
 
-        openThreadCount() {
-            return threadsFor(this.initialReference).filter((t) => !t.resolved).length;
+        // Open threads on the whole entry, rather than on a field
+        entryThreadCount() {
+            return threadsFor(this.initialReference).filter((t) => !t.path && !t.resolved).length;
         },
 
         // Each top-level field's label, by handle, for naming fields in the suggestions and activity
@@ -1041,13 +1033,6 @@ export default {
             Object.keys(suggestionsFor(this.initialReference)).forEach((path) => resolveSuggestion(this.initialReference, path, true));
             this.publishAfterSave = true;
             this.save();
-        },
-
-        // Takes you to the first open thread, under its field, or to the entry's own comments
-        openComments() {
-            const target = this.$el.querySelector('[data-workflow-thread]:not([data-resolved])') ?? this.$refs.commentsPanel?.$el;
-            target?.scrollIntoView({ behavior: 'smooth', block: 'center' });
-            focusOn(target?.querySelector('textarea, button') ?? target, { preventScroll: true });
         },
 
         // Brings a field into view and focuses it, from a suggestion or a thread

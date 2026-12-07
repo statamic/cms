@@ -57,11 +57,11 @@ function newComment(event) {
         <WorkflowThread v-for="thread in open" :key="thread.id" :thread="thread" />
 
         <p v-if="!compact && !open.length && !composing" class="text-sm text-gray-500 dark:text-gray-400">
-            {{ __('No comments on the entry yet. To comment on a field, use the speech bubble by its label, or select some of its text.') }}
+            {{ __('Nothing yet. This is for the entry as a whole. To comment on a field, use the speech bubble by its label, or select some of its text.') }}
         </p>
 
         <div v-if="!compact" class="flex flex-wrap items-center justify-between gap-2">
-            <Button v-if="!composing" size="xs" icon="plus" :text="__('Comment on the entry')" @mousedown.prevent @click="newComment" />
+            <Button v-if="!composing" size="xs" icon="plus" :text="__('Start a discussion')" @mousedown.prevent @click="newComment" />
             <Button
                 v-if="resolved.length"
                 size="xs"
