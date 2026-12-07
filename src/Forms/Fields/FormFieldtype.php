@@ -235,7 +235,7 @@ abstract class FormFieldtype implements Arrayable
 
     /**
      * Facts about the field's values, passed to the given insight as config.
-     * Core insights read `prefix`, `suffix`, `precision` (decimals in the values themselves) and `total`.
+     * Core insights read `prefix`, `suffix`, `currency` (an ISO 4217 code), `precision` (decimals in the values themselves) and `total`.
      */
     public function insightConfig(Insight $insight): array
     {

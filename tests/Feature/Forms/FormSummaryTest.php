@@ -183,6 +183,30 @@ class FormSummaryTest extends TestCase
     }
 
     #[Test]
+    #[DataProvider('decimalsProvider')]
+    public function it_includes_the_currency_decimals_so_amounts_can_be_formatted(array $field, ?int $decimals)
+    {
+        $form = $this->makeNumberForm($field);
+
+        $this->submit($form, ['price' => 5]);
+
+        $this
+            ->actingAs($this->superUser())
+            ->getJson(cp_route('forms.submissions.summary', $form->handle()))
+            ->assertOk()
+            ->assertJsonPath('fields.0.decimals', $decimals);
+    }
+
+    public static function decimalsProvider()
+    {
+        return [
+            'euros' => [['type' => 'currency', 'currency' => 'EUR'], 2],
+            'yen' => [['type' => 'currency', 'currency' => 'JPY'], 0],
+            'number' => [['type' => 'number'], null],
+        ];
+    }
+
+    #[Test]
     public function it_shows_the_saved_insights_in_order()
     {
         $form = $this->makeNumberForm();
@@ -197,7 +221,7 @@ class FormSummaryTest extends TestCase
             ->assertOk()
             ->assertJsonCount(2, 'fields.0.insights')
             ->assertJsonPath('fields.0.insights.0.handle', 'average')
-            ->assertJsonPath('fields.0.insights.0.props.average', '7.5')
+            ->assertJsonPath('fields.0.insights.0.props.average', 7.5)
             ->assertJsonPath('fields.0.insights.1.handle', 'min_max')
             ->assertJsonPath('fields.0.layout', [
                 'field' => 'price',
@@ -232,9 +256,9 @@ class FormSummaryTest extends TestCase
     public static function precisionProvider()
     {
         return [
-            'number' => [['type' => 'number'], ['min' => '18', 'max' => '24'], ['average' => '21.3']],
-            'currency' => [['type' => 'currency', 'currency' => 'GBP'], ['min' => '18.00', 'max' => '24.00', 'prefix' => '£'], ['average' => '21.33', 'prefix' => '£']],
-            'one decimal' => [['type' => 'temperature'], ['min' => '18.0', 'max' => '24.0'], ['average' => '21.3']],
+            'number' => [['type' => 'number'], ['min' => 18, 'max' => 24, 'precision' => 0], ['average' => 21.3, 'precision' => 1]],
+            'currency' => [['type' => 'currency', 'currency' => 'GBP'], ['min' => 18, 'max' => 24, 'precision' => 2, 'currency' => 'GBP'], ['average' => 21.33, 'precision' => 2, 'currency' => 'GBP']],
+            'one decimal' => [['type' => 'temperature'], ['min' => 18, 'max' => 24, 'precision' => 1], ['average' => 21.3, 'precision' => 1]],
         ];
     }
 
@@ -253,8 +277,8 @@ class FormSummaryTest extends TestCase
             ->getJson(cp_route('forms.submissions.summary', $form->handle()))
             ->assertOk();
 
-        $this->assertEquals(['min' => '5', 'max' => '10', 'suffix' => ' (min/max)'], $response->json('fields.0.insights.0.props'));
-        $this->assertEquals(['average' => '7.5', 'suffix' => ' (average)'], $response->json('fields.0.insights.1.props'));
+        $this->assertEquals(['min' => 5, 'max' => 10, 'precision' => 0, 'suffix' => ' (min/max)'], $response->json('fields.0.insights.0.props'));
+        $this->assertEquals(['average' => 7.5, 'precision' => 1, 'suffix' => ' (average)'], $response->json('fields.0.insights.1.props'));
     }
 
     #[Test]
