@@ -23,7 +23,7 @@ import {
     DatePickerPrev,
     DatePickerClose,
 } from 'reka-ui';
-import { getLocalTimeZone, now, parseAbsolute, toCalendarDate, today } from '@internationalized/date';
+import { fromDate, getLocalTimeZone, now, parseAbsolute, toCalendarDate, today } from '@internationalized/date';
 import Card from '../Card/Card.vue';
 import Button from '../Button/Button.vue';
 import Calendar from '../Calendar/Calendar.vue';
@@ -163,19 +163,13 @@ watch(
 );
 onUnmounted(() => clearInterval(clockTimer));
 
-// The Now / Today button only shows when now (or today, without a time) is within the earliest and latest dates.
+// The Now / Today button only shows when today is within the earliest and latest dates, compared by day as the calendar does.
 // The bounds come as UTC strings (from the fieldtype) or date objects.
 const nowInRange = computed(() => {
-    const tz = nowTimeZone.value;
     const bound = (value) => (typeof value === 'string' ? parseAbsolute(value, 'UTC') : value?.toDate ? value : null);
     const [min, max] = [props.min, props.max].map(bound);
+    const day = toCalendarDate(fromDate(clock.value, nowTimeZone.value));
 
-    if (hasTime.value) {
-        const time = clock.value.getTime();
-        return !(min && time < min.toDate(tz).getTime()) && !(max && time > max.toDate(tz).getTime());
-    }
-
-    const day = toCalendarDate(today(tz));
     return !(min && day.compare(toCalendarDate(min)) < 0) && !(max && day.compare(toCalendarDate(max)) > 0);
 });
 

@@ -98,7 +98,8 @@ test('with no date yet, the button uses the timezone it is given', async () => {
 });
 
 test.each([
-    ['minute', '2025-01-01T00:00:00.000Z', '2025-12-31T23:59:00.000Z', false],
+    ['minute', '2025-01-01T00:00:00.000Z', '2025-12-31T00:00:00.000Z', false],
+    ['minute', null, '2026-12-07T00:00:00.000Z', true],
     ['day', '2025-01-01T00:00:00.000Z', '2025-12-31T00:00:00.000Z', false],
     ['minute', '2026-01-01T00:00:00.000Z', null, true],
     ['day', null, '2026-12-07T00:00:00.000Z', true],
