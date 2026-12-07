@@ -39,8 +39,6 @@
             <ui-badge icon="padlock-locked" :text="__('Read Only')" v-if="readOnly" />
 
             <div class="flex items-center gap-2 sm:gap-3">
-                <!-- Prototype: the mode you're in (Editing, Suggesting or Viewing). Suggestions save themselves, so there's no Save while suggesting. -->
-                <WorkflowModeSwitch v-if="workflowOn" />
                 <!-- Prototype: opens the entry's comments, with how many are open -->
                 <Button
                     v-if="workflowOn"
@@ -52,7 +50,7 @@
                 />
 
                 <save-button-options
-                    v-if="!readOnly && !(workflowOn && workflowMode !== 'editing')"
+                    v-if="!readOnly && !(workflowOn && workflow.role === 'writer')"
                     :show-options="!revisionsEnabled && !isInline"
                     :preferences-prefix="preferencesPrefix"
                 >
@@ -66,7 +64,7 @@
                 </save-button-options>
 
                 <!-- Prototype: the content workflow's buttons, in place of Publish (see components/workflow) -->
-                <template v-if="workflowOn && workflowMode !== 'viewing'">
+                <template v-if="workflowOn">
                     <!-- Who it goes to, before it's sent; who has it, once it's sent -->
                     <span v-if="workflow.role === 'writer'" class="text-xs text-gray-500 dark:text-gray-400">
                         {{ review?.state === 'in_review' ? __('With :name', { name: review.to || reviewersText }) : __('Reviewed by :names', { names: reviewersText }) }}
@@ -93,7 +91,7 @@
                 </template>
 
                 <save-button-options
-                    v-if="revisionsEnabled && !isCreating && !(workflowOn && (workflow.role === 'writer' || workflowMode !== 'editing' || review?.state === 'in_review'))"
+                    v-if="revisionsEnabled && !isCreating && !(workflowOn && (workflow.role === 'writer' || review?.state === 'in_review'))"
                     :show-options="!isInline"
                     :preferences-prefix="preferencesPrefix"
                 >
@@ -122,7 +120,7 @@
             :origin-meta="originMeta"
             :errors="errors"
             :site="site"
-            :read-only="readOnly || (workflowOn && workflowMode === 'viewing')"
+            :read-only="readOnly"
             v-model:modified-fields="localizedFields"
             :track-dirty-state="trackDirtyState"
             :sync-field-confirmation-text="syncFieldConfirmationText"
@@ -420,9 +418,7 @@ import {
     stopWatchingSelections,
     paintQuotes,
     focusOn,
-    mode as currentMode,
 } from '../workflow/use-workflow.js';
-import WorkflowModeSwitch from '../workflow/WorkflowModeSwitch.vue';
 
 export default {
     mixins: [HasPreferences, HasActions],
@@ -458,7 +454,6 @@ export default {
         WorkflowComments,
         WorkflowSuggestions,
         WorkflowActivity,
-        WorkflowModeSwitch,
     },
 
     props: {
@@ -603,10 +598,6 @@ export default {
         // Prototype: the review workflow is on for collections that have it switched on (in their settings), which needs revisions
         workflowOn() {
             return !!this.workflowConfig?.enabled && this.revisionsEnabled && !this.isCreating;
-        },
-
-        workflowMode() {
-            return currentMode();
         },
 
         // The collection's reviewers, for "Reviewed by any Editor or Jason"

@@ -16,8 +16,7 @@ import {
     commentOnSelection,
     allSuggestionsFor,
     forgetAccepted,
-    mode,
-    setMode,
+    suggesting,
 } from '@/components/workflow/use-workflow.js';
 import WorkflowCommentBox from '@/components/workflow/WorkflowCommentBox.vue';
 import WorkflowThread from '@/components/workflow/WorkflowThread.vue';
@@ -230,17 +229,9 @@ test('the badge lays the suggestion over the field’s text box, and editing the
     host.remove();
 });
 
-test('a writer suggests or views, and only a reviewer can edit directly', () => {
+test('a writer suggests, and a reviewer edits directly', () => {
     workflow.role = 'writer';
-    setMode('editing');
-    expect(mode()).toBe('suggesting');
-    setMode('viewing');
-    expect(mode()).toBe('viewing');
-    setMode('suggesting');
-
+    expect(suggesting()).toBe(true);
     workflow.role = 'approver';
-    expect(mode()).toBe('editing');
-    setMode('suggesting');
-    expect(mode()).toBe('suggesting');
-    setMode('editing');
+    expect(suggesting()).toBe(false);
 });

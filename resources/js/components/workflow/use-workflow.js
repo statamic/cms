@@ -30,8 +30,6 @@ export const workflow = reactive({
     threads: saved.threads ?? {},
     // Keyed by entry reference: [{ type, by, at, text }], newest last
     activity: saved.activity ?? {},
-    // Each person's mode: 'editing' (straight into the form), 'suggesting' (changes wait for a reviewer) or 'viewing' (read and comment)
-    modes: saved.modes ?? { writer: 'suggesting', approver: 'editing' },
     // The entry form that has the workflow on, so its fields know to take part
     activeReference: null,
     // The thread being written, for a field's comment button to open: { path, quote }
@@ -40,21 +38,17 @@ export const workflow = reactive({
 
 watch(
     workflow,
-    ({ role, reviews, suggestions, threads, activity, modes }) =>
-        localStorage.setItem(storageKey, JSON.stringify({ role, reviews, suggestions, threads, activity, modes })),
+    ({ role, reviews, suggestions, threads, activity }) =>
+        localStorage.setItem(storageKey, JSON.stringify({ role, reviews, suggestions, threads, activity })),
     { deep: true },
 );
 
 
 export const me = () => people[workflow.role];
 
-// The mode you're in. A writer can't publish, so can't edit directly: they suggest, or just view.
-export const mode = () => (workflow.role === 'writer' && workflow.modes.writer === 'editing' ? 'suggesting' : workflow.modes[workflow.role]);
-export const canEditDirectly = () => workflow.role === 'approver';
-export function setMode(value) {
-    if (value === 'editing' && !canEditDirectly()) return;
-    workflow.modes[workflow.role] = value;
-}
+// Whether your changes are suggestions. There's no mode to choose: who you are decides it. A writer can't publish, so everything they
+// change waits for a reviewer; an approver edits directly.
+export const suggesting = () => workflow.role === 'writer';
 
 
 // Focuses an element even when its own `focus` has been overwritten: the textarea fieldtype passes a `focus` prop that falls through to
