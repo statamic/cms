@@ -141,10 +141,13 @@ const intrinsicWidth = computed(() => {
 // The date's own timezone, or the one it would be in when there's no date yet
 const nowTimeZone = computed(() => props.modelValue?.timeZone ?? props.timezone ?? getLocalTimeZone());
 
-// Sets the date to the current date and time (or today, without a time)
+// Sets the date to the current date and time (or today, without a time), dropping anything finer than the picker shows
 function setNow() {
     const tz = nowTimeZone.value;
-    emit('update:modelValue', hasTime.value ? now(tz).set({ millisecond: 0 }) : today(tz));
+    if (!hasTime.value) return emit('update:modelValue', today(tz));
+
+    const hidden = { second: ['millisecond'], minute: ['millisecond', 'second'], hour: ['millisecond', 'second', 'minute'] }[props.granularity];
+    emit('update:modelValue', now(tz).set(Object.fromEntries(hidden.map((unit) => [unit, 0]))));
 }
 
 // The Now / Today button says what it will set ("Now · 10:42", "Today · 7 Dec"), kept current every 15 seconds while the calendar shows

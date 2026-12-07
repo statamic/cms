@@ -71,7 +71,7 @@ test('the Now button shows the current time in the date\'s timezone and sets it'
 
     await button.trigger('click');
 
-    expect(datePicker.emitted('update:modelValue')[0][0].toString()).toBe('2025-12-25T10:42:30+00:00[Europe/London]');
+    expect(datePicker.emitted('update:modelValue')[0][0].toString()).toBe('2025-12-25T10:42:00+00:00[Europe/London]');
 });
 
 test('without a time, the button sets today', async () => {
