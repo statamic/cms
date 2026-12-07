@@ -54,6 +54,8 @@ const props = defineProps({
     clearable: { type: Boolean, default: true },
     disabled: { type: Boolean, default: false },
     readOnly: { type: Boolean, default: false },
+    /** When `true`, the calendar has a button to set the date to now (or today, without a time). */
+    nowButton: { type: Boolean, default: true },
     /** The timezone the Now / Today button uses when there's no date yet, eg. `Europe/London`. Defaults to the browser's. */
     timezone: { type: String, default: null },
 });
@@ -310,7 +312,7 @@ const getInputLabel = (part) => {
             >
                 <Card class="w-[20rem]">
                     <Calendar v-bind="calendarBindings" v-on="calendarEvents" />
-                    <DatePickerClose v-if="nowInRange" as-child>
+                    <DatePickerClose v-if="nowButton && nowInRange" as-child>
                         <Button size="sm" class="mt-1 w-full" icon="time-now" :text="nowButtonText" data-date-picker-now @click="setNow" />
                     </DatePickerClose>
                 </Card>
@@ -318,7 +320,7 @@ const getInputLabel = (part) => {
 
             <Card v-if="inline" class="mt-2">
                 <Calendar v-bind="calendarBindings" v-on="calendarEvents" />
-                <Button v-if="!readOnly && !disabled && nowInRange" size="sm" class="mt-1 w-full" icon="time-now" :text="nowButtonText" data-date-picker-now @click="setNow" />
+                <Button v-if="nowButton && !readOnly && !disabled && nowInRange" size="sm" class="mt-1 w-full" icon="time-now" :text="nowButtonText" data-date-picker-now @click="setNow" />
             </Card>
         </DatePickerRoot>
     </div>

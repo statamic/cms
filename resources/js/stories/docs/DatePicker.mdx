@@ -16,7 +16,7 @@ Restrict selectable dates using the `min` and `max` props.
 <Canvas of={DatePickerStories._MinMax} sourceState={'shown'} />
 
 ## Now and Today
-The calendar has a button that sets the current date and time (*Now*), or today's date without a time (*Today*), and shows what it will set. It's hidden when today is outside the `min` and `max` dates. Until there's a date, it uses the `timezone` prop, or the browser's timezone without one.
+The calendar has a button that sets the current date and time (*Now*), or today's date without a time (*Today*), and shows what it will set. It's hidden when today is outside the `min` and `max` dates. Until there's a date, it uses the `timezone` prop, or the browser's timezone without one. Set `:now-button="false"` to leave it out.
 
 ## Inline
 Display the calendar inline instead of in a popover.

@@ -130,6 +130,12 @@ test('the Now button uses the formatting locale, like the date itself', () => {
     expect(makeDatePicker(null, 'day', { inline: true, timezone: 'Europe/London' }).get('[data-date-picker-now]').text()).toBe('Today · 25 Dec');
 });
 
+test('the Now button can be turned off', () => {
+    const datePicker = makeDatePicker(new CalendarDate(2024, 1, 20), 'day', { inline: true, nowButton: false });
+
+    expect(datePicker.find('[data-date-picker-now]').exists()).toBe(false);
+});
+
 test('a read-only inline calendar has no Now button', () => {
     const datePicker = makeDatePicker(new CalendarDate(2024, 1, 20), 'day', { inline: true, readOnly: true });
 
