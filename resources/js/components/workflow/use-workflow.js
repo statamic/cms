@@ -46,6 +46,9 @@ watch(
 
 export const me = () => people[workflow.role];
 
+// The fields whose comment threads are showing under them (they're folded away to start with), by entry reference and path
+export const showingThreads = reactive(new Set());
+
 // Whether your changes are suggestions. There's no mode to choose: who you are decides it. A writer can't publish, so everything they
 // change waits for a reviewer; an approver edits directly.
 export const suggesting = () => workflow.role === 'writer';

@@ -8,10 +8,10 @@ const inFields = reactive(new Set());
 
 <script setup>
 import { computed, markRaw, nextTick, onBeforeUnmount, ref, useTemplateRef, watch } from 'vue';
-import { Badge, Icon } from '@ui';
+import { Badge, Button, Icon } from '@ui';
 import diffWords from './diff-words.js';
 import WorkflowComments from './WorkflowComments.vue';
-import { workflow, suggestionsFor, threadsFor, resolveSuggestion, selection, commentOnSelection } from './use-workflow.js';
+import { workflow, suggestionsFor, threadsFor, resolveSuggestion, selection, commentOnSelection, showingThreads } from './use-workflow.js';
 import shortcutLabel from '@/util/shortcutLabel.js';
 
 // Prototype: a field's part in the review workflow. In its label row: a suggestion's badge (with Accept and Reject for the approver, Undo
@@ -125,6 +125,18 @@ function reject() {
     refocus();
 }
 
+// A field's threads are folded away: its comment count shows and hides them, and on a field with none it starts one
+const threadsShown = computed({
+    get: () => showingThreads.has(key.value),
+    set: (value) => (value ? showingThreads.add(key.value) : showingThreads.delete(key.value)),
+});
+
+function commentButtonClicked(event) {
+    // With words selected, it's always a new comment quoting them
+    if (selection.value?.path === props.path || !threads.value.length) return comment(event);
+    threadsShown.value = !threadsShown.value;
+}
+
 // Starts a thread on this field, quoting whatever's selected in it (in rich text, the page's selection)
 function comment(event) {
     if (selection.value?.path === props.path) {
@@ -174,9 +186,10 @@ function comment(event) {
             class="inline-flex cursor-pointer items-center gap-1 rounded-md px-1 py-0.5 hover:bg-gray-100 hover:text-gray-900 dark:hover:bg-gray-800 dark:hover:text-white"
             :class="{ 'text-amber-700 dark:text-amber-400': openCount }"
             :aria-label="openCount === 1 ? __('Comment on :field (1 open thread)', { field: label }) : openCount ? __('Comment on :field (:count open threads)', { count: openCount, field: label }) : __('Comment on :field', { field: label })"
-            v-tooltip="__('Comment (select text first to quote it)')"
+            :aria-expanded="threads.length ? threadsShown : null"
+            v-tooltip="threads.length ? (threadsShown ? __('Hide comments') : __('Show comments')) : __('Comment (select text first to quote it)')"
             @mousedown.prevent
-            @click="comment"
+            @click="commentButtonClicked"
         >
             <Icon name="mail-chat-bubble-text" class="size-3.5!" />
             <span v-if="openCount">{{ openCount }}</span>
@@ -211,7 +224,7 @@ function comment(event) {
         </div>
     </template>
 
-    <div v-else-if="part === 'below' && ((suggestion && open && showBelow) || (threads.length || composingHere))" class="mt-2 space-y-2">
+    <div v-else-if="part === 'below' && ((suggestion && open && showBelow) || (threads.length && threadsShown) || composingHere)" class="mt-2 space-y-2">
         <!-- Under the field, for one with no text box of its own: just the changes, a little smaller than the field's text, with no box,
              as in the AI prototype -->
         <p v-if="suggestion && open && showBelow" class="px-1 text-xs/5 text-gray-700 dark:text-gray-300">
@@ -221,7 +234,10 @@ function comment(event) {
             <template v-else>{{ __('Changed') }}</template>
         </p>
         <!-- This field's threads, and a new one being written, under the field -->
-        <WorkflowComments :reference="reference" :path="path" compact />
+        <WorkflowComments v-if="threadsShown || composingHere" :reference="reference" :path="path" compact />
+        <!-- Once they're showing, the comment count shows and hides them, so a new one starts here. Cancelling it goes back to the comment
+             count, as this button hides while the box is open. -->
+        <Button v-if="threadsShown && threads.length && !composingHere" size="xs" icon="plus" :text="__('New comment')" @mousedown.prevent @click="comment({ currentTarget: commentButton })" />
     </div>
 </template>
 
