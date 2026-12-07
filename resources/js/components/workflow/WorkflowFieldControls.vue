@@ -100,9 +100,10 @@ const parts = computed(() => {
     return diffWords(before, after).map((part) => ({ ...part, text: part.text + ' ' }));
 });
 
+// Added words in yellow and cut ones struck through in red, as the AI prototype shows its changes
 const partClass = (type) => ({
-    'rounded-sm bg-emerald-100 text-emerald-900 dark:bg-emerald-900/40 dark:text-emerald-200': type === 'added',
-    'rounded-sm text-red-700 line-through dark:text-red-400': type === 'removed',
+    'rounded-sm bg-yellow-100 text-gray-900 dark:bg-transparent dark:text-yellow-300': type === 'added',
+    'rounded-sm bg-red-50 text-red-700 line-through dark:bg-transparent dark:text-red-400': type === 'removed',
 });
 
 // Accept, Reject and Undo go with the badge, so focus moves on to the comment button beside them
@@ -145,12 +146,12 @@ function comment(event) {
                 <Badge
                     size="sm"
                     icon-append="chevron-down"
-                    :class="['bg-emerald-50 border-emerald-400 text-emerald-800 group-hover/badge:bg-emerald-100 dark:bg-emerald-900/30 dark:text-emerald-300 [&_svg]:transition-transform', open ? '[&_svg]:rotate-180' : '']"
+                    :class="['bg-yellow-50 border-yellow-400 text-yellow-900 group-hover/badge:bg-yellow-100 dark:bg-yellow-900/30 dark:text-yellow-300 [&_svg]:transition-transform', open ? '[&_svg]:rotate-180' : '']"
                     :text="isApprover ? __('Suggested by :name', { name: suggestion.by }) : __('Your suggestion')"
                 />
             </button>
             <template v-if="isApprover">
-                <button type="button" data-workflow-accept class="cursor-pointer rounded-md px-1 py-0.5 hover:bg-emerald-50 hover:text-emerald-800 dark:hover:bg-gray-800 dark:hover:text-emerald-300" @click="accept">
+                <button type="button" data-workflow-accept class="cursor-pointer rounded-md px-1 py-0.5 hover:bg-yellow-50 hover:text-yellow-900 dark:hover:bg-gray-800 dark:hover:text-yellow-300" @click="accept">
                     <Icon name="checkmark" class="inline size-3! -mt-0.5 me-0.5 align-middle" />{{ __('Accept') }}
                 </button>
                 <button type="button" data-workflow-reject class="cursor-pointer rounded-md px-1 py-0.5 hover:bg-red-50 hover:text-red-700 dark:hover:bg-gray-800 dark:hover:text-red-400" @click="reject">
@@ -206,8 +207,9 @@ function comment(event) {
     </template>
 
     <div v-else-if="part === 'below' && ((suggestion && open && showBelow) || (threads.length || composingHere))" class="mt-2 space-y-2">
-        <!-- Under the field, for one with no text box of its own -->
-        <p v-if="suggestion && open && showBelow" class="rounded-lg border border-emerald-200 bg-emerald-50/40 px-3 py-2 text-xs/5 text-gray-700 dark:border-emerald-900 dark:bg-transparent dark:text-gray-300">
+        <!-- Under the field, for one with no text box of its own: just the changes, a little smaller than the field's text, with no box,
+             as in the AI prototype -->
+        <p v-if="suggestion && open && showBelow" class="px-1 text-xs/5 text-gray-700 dark:text-gray-300">
             <template v-if="parts">
                 <span v-for="(p, i) in parts" :key="i" :class="partClass(p.type)">{{ p.text }}</span>
             </template>

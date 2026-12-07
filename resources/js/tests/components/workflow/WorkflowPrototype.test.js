@@ -120,9 +120,9 @@ test('the writer sees their own suggestion with Undo, and a word diff under the 
 
     // Closed to start with; the badge opens it, under the field when there's no text box to lay it over
     const below = mount(WorkflowFieldControls, { props: { part: 'below', reference: ref, path: 'intro' }, global });
-    expect(below.findAll('.bg-emerald-100')).toHaveLength(0);
+    expect(below.findAll('.bg-yellow-100')).toHaveLength(0);
     await label.find('button[aria-expanded]').trigger('click');
-    expect(below.findAll('.bg-emerald-100').map((s) => s.text())).toEqual(['Booking', 'opens', 'Monday.']);
+    expect(below.findAll('.bg-yellow-100').map((s) => s.text())).toEqual(['Booking', 'opens', 'Monday.']);
     expect(below.find('.line-through').exists()).toBe(false);
 });
 
@@ -219,7 +219,7 @@ test('the badge lays the suggestion over the field’s text box, and editing the
     await nextTick();
     await nextTick();
     expect(host.querySelector('[aria-hidden="true"]')?.textContent).toContain('April');
-    expect(below.find('.bg-emerald-100').exists()).toBe(false);
+    expect(below.find('.bg-yellow-100').exists()).toBe(false);
 
     host.querySelector('input').dispatchEvent(new FocusEvent('focusin', { bubbles: true }));
     await nextTick();
