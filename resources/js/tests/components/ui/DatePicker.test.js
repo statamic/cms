@@ -50,7 +50,14 @@ test.each([
     expect(datePicker.findComponent(TimezoneHoverCard).props('showSeconds')).toBe(showSeconds);
 });
 
-afterEach(() => vi.useRealTimers());
+const originalTimeZone = process.env.TZ;
+
+afterEach(() => {
+    vi.useRealTimers();
+    setDefaultLocale(null);
+    if (originalTimeZone === undefined) delete process.env.TZ;
+    else process.env.TZ = originalTimeZone;
+});
 
 test('the Now button shows the current time in the date\'s timezone and sets it', async () => {
     process.env.TZ = 'America/New_York';
@@ -121,8 +128,6 @@ test('the Now button uses the formatting locale, like the date itself', () => {
 
     expect(makeDatePicker(null, 'minute', { inline: true, timezone: 'Europe/London' }).get('[data-date-picker-now]').text()).toBe('Now · 10:42');
     expect(makeDatePicker(null, 'day', { inline: true, timezone: 'Europe/London' }).get('[data-date-picker-now]').text()).toBe('Today · 25 Dec');
-
-    setDefaultLocale(null);
 });
 
 test('a read-only inline calendar has no Now button', () => {
