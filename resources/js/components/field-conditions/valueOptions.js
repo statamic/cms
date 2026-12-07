@@ -20,6 +20,13 @@ export function valueOptions(field, operator) {
 
     if (!field.config.options) return null;
 
+    if (field.config.type === 'image_choice') {
+        return field.config.options.map((option) => ({
+            value: option.key,
+            label: option.label || option.key,
+        }));
+    }
+
     return HasInputOptions.methods.normalizeInputOptions(field.config.options);
 }
 
