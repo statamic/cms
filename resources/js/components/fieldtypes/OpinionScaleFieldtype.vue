@@ -101,7 +101,7 @@ onBeforeUnmount(() => {
         <ul v-if="hasLabels && wrapped" :id="labelsId" class="mt-3 grid grid-cols-[auto_1fr] items-center gap-x-2 gap-y-1.5 px-0.75 text-xs text-gray-500 dark:text-gray-400">
             <li v-for="item in legendItems" :key="item.key" class="col-span-2 grid grid-cols-subgrid items-center">
                 <span class="flex size-5 items-center justify-center rounded-sm border border-gray-300 bg-white font-mono text-[0.625rem] font-medium text-gray-950 tabular-nums shadow-ui-xs dark:border-gray-700 dark:bg-gray-925 dark:text-white">{{ item.value }}</span>
-                <span>{{ __(item.label) }}</span>
+                <span>{{ item.label }}</span>
             </li>
         </ul>
         <div
@@ -110,13 +110,13 @@ onBeforeUnmount(() => {
             class="grid w-full grid-cols-[1fr_auto_1fr] gap-2 px-0.75 text-xs text-gray-500 dark:text-gray-400"
         >
             <span v-if="config.low_label" class="col-start-1 justify-self-start text-start">
-                {{ __(config.low_label) }}
+                {{ config.low_label }}
             </span>
             <span v-if="config.middle_label" class="col-start-2 justify-self-center text-center">
-                {{ __(config.middle_label) }}
+                {{ config.middle_label }}
             </span>
             <span v-if="config.high_label" class="col-start-3 justify-self-end text-end">
-                {{ __(config.high_label) }}
+                {{ config.high_label }}
             </span>
         </div>
     </div>

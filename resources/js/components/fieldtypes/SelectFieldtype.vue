@@ -21,12 +21,14 @@
 import Fieldtype from '@/components/fieldtypes/fieldtype.js';
 import HasInputOptions from './HasInputOptions.js';
 import { Combobox } from '@/components/ui';
-import { computed } from 'vue';
+import { computed, inject } from 'vue';
 
 const emit = defineEmits(Fieldtype.emits);
 const props = defineProps(Fieldtype.props);
 const { isReadOnly, defineReplicatorPreview, update, expose } = Fieldtype.use(emit, props);
 defineExpose(expose);
+
+const translateOptions = inject('translateOptions', true);
 
 const selectedOptions = computed(() => {
     let selections = props.value === null ? [] : props.value;
@@ -41,7 +43,7 @@ const selectedOptions = computed(() => {
 });
 
 const options = computed(() => {
-    return HasInputOptions.methods.normalizeInputOptions(props.meta.options || props.config.options);
+    return HasInputOptions.methods.normalizeInputOptions(props.meta.options || props.config.options, translateOptions);
 });
 
 defineReplicatorPreview(() => selectedOptions.value.map((option) => option.label).join(', '));

@@ -22,7 +22,7 @@ const gap = computed(() => gaps[props.config.gap] ?? 'base');
 const options = computed(() =>
     (props.meta?.options ?? []).map((option) => ({
         value: option.key,
-        label: option.label ? __(option.label) : null,
+        label: option.label || null,
         image: option.image,
         badge: option.letter,
     })),

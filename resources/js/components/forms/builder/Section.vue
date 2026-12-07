@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { Button, Card, ConfirmationModal, Heading, Panel, PanelHeader, PublishContainer } from '@ui';
-import { computed, ref } from 'vue';
+import { computed, provide, ref } from 'vue';
 import { FieldView, injectBuilderContext, InspectorType } from '@/pages/forms/Builder.vue';
 import { addConfigOverrides } from '@/composables/forms/config-overrides';
 import ImportField from './ImportField.vue';
@@ -17,6 +17,8 @@ const props = defineProps<{
 }>();
 
 const { clearInspector, dirty, ensureUniqueDisplay, fieldtypes, fieldView, inspect, inspecting, inspectorType, pages } = injectBuilderContext();
+
+provide('translateOptions', false);
 
 const isOnlySection = computed(() => pages.value.flatMap((page) => page.sections).length === 1);
 

@@ -12,7 +12,7 @@ import {
     ComboboxVirtualizer,
     FocusScope
 } from 'reka-ui';
-import { computed, nextTick, ref, toRef, useAttrs, useTemplateRef, watch } from 'vue';
+import { computed, inject, nextTick, ref, toRef, useAttrs, useTemplateRef, watch } from 'vue';
 import { twMerge } from 'tailwind-merge';
 import Button from '../Button/Button.vue';
 import Icon from '../Icon/Icon.vue';
@@ -217,6 +217,12 @@ const getOptionLabel = (option: Option): string => {
         return DOMPurify.sanitize(label ?? '', labelSanitizeConfig);
     }
     return label;
+};
+
+const translateOptions = inject('translateOptions', true);
+
+const getTranslatedOptionLabel = (option: Option): string => {
+    return translateOptions ? __(getOptionLabel(option)) : getOptionLabel(option);
 };
 
 const getOptionPlainLabel = (option: Option): string => {
@@ -605,7 +611,7 @@ defineExpose({
                                         <span v-else-if="option.icon" class="size-4 shrink-0" />
                                         <span v-if="option.create">{{ __('Add ":value"', { value: getOptionLabel(option) }) }}</span>
                                         <span v-else-if="labelHtml" v-html="getOptionLabel(option)" />
-                                        <span v-else>{{ __(getOptionLabel(option)) }}</span>
+                                        <span v-else>{{ getTranslatedOptionLabel(option) }}</span>
                                     </div>
                                 </div>
 
@@ -640,7 +646,7 @@ defineExpose({
                                                     <img v-if="option.image" :src="option.image" class="size-5 rounded-full" :alt="getOptionPlainLabel(option)">
                                                     <Icon v-else-if="option.icon" :name="option.icon" />
                                                     <span v-if="labelHtml" class="truncate" v-html="getOptionLabel(option)" />
-                                                    <span class="truncate" v-else>{{ __(getOptionLabel(option)) }}</span>
+                                                    <span class="truncate" v-else>{{ getTranslatedOptionLabel(option) }}</span>
                                                 </template>
                                             </slot>
                                         </ComboboxItem>
@@ -685,7 +691,7 @@ defineExpose({
                         <Badge pill size="lg" class="[&>*:not(svg)]:st-text-trim-optical">
                             <Icon v-if="option.icon" :name="option.icon" />
                             <div v-if="labelHtml" v-html="getOptionLabel(option)"></div>
-                            <div v-else>{{ __(getOptionLabel(option)) }}</div>
+                            <div v-else>{{ getTranslatedOptionLabel(option) }}</div>
 
                             <button
                                 v-if="!disabled && !readOnly"
