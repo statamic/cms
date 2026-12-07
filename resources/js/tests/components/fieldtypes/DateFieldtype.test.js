@@ -1,6 +1,7 @@
 import { mount } from '@vue/test-utils';
 import { test, expect, vi, afterEach } from 'vitest';
 import DateFieldtype from '@/components/fieldtypes/DateFieldtype.vue';
+import DatePicker from '@/components/ui/DatePicker/DatePicker.vue';
 import DateFormatter from '@/components/DateFormatter.js';
 import { containerContextKey } from '@ui/Publish/Container.vue';
 
@@ -276,4 +277,25 @@ test('date-only range format is not affected by timezone', async () => {
     expect(value.end.year).toBe(2025);
     expect(value.end.month).toBe(12);
     expect(value.end.day).toBe(31);
+});
+
+test('clearing a required date empties it, so validation can catch it', () => {
+    const dateField = makeDateField({
+        value: '2025-12-25T02:23:00Z',
+        config: {
+            required: true,
+            earliest_date: { date: null, time: null },
+            latest_date: { date: null, time: null },
+        },
+    });
+
+    dateField.vm.datePickerUpdated(null);
+
+    expect(dateField.emitted('update:value')[0][0]).toBeNull();
+});
+
+test('the date picker gets the display timezone for its Now button', () => {
+    const dateField = makeDateField({ value: '2025-12-25T02:23:00Z', meta: { timezone: 'Europe/London' } });
+
+    expect(dateField.findComponent(DatePicker).props('timezone')).toBe('Europe/London');
 });

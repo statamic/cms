@@ -1,6 +1,6 @@
 <script setup>
 import { config } from '@api';
-import { computed } from 'vue';
+import { computed, onUnmounted, ref, watch } from 'vue';
 import { normalizeLocale } from '../../FormattingLocale.js';
 import {
     DatePickerAnchor,
@@ -21,7 +21,9 @@ import {
     DatePickerHeading,
     DatePickerNext,
     DatePickerPrev,
+    DatePickerClose,
 } from 'reka-ui';
+import { getLocalTimeZone, now, parseAbsolute, toCalendarDate, today } from '@internationalized/date';
 import Card from '../Card/Card.vue';
 import Button from '../Button/Button.vue';
 import Calendar from '../Calendar/Calendar.vue';
@@ -52,6 +54,8 @@ const props = defineProps({
     clearable: { type: Boolean, default: true },
     disabled: { type: Boolean, default: false },
     readOnly: { type: Boolean, default: false },
+    /** The timezone the Now / Today button uses when there's no date yet, eg. `Europe/London`. Defaults to the browser's. */
+    timezone: { type: String, default: null },
 });
 
 const calendarBindings = computed(() => ({
@@ -134,6 +138,53 @@ const intrinsicWidth = computed(() => {
     return `${rem}rem`;
 });
 
+// The date's own timezone, or the one it would be in when there's no date yet
+const nowTimeZone = computed(() => props.modelValue?.timeZone ?? props.timezone ?? getLocalTimeZone());
+
+// Sets the date to the current date and time (or today, without a time)
+function setNow() {
+    const tz = nowTimeZone.value;
+    emit('update:modelValue', hasTime.value ? now(tz).set({ millisecond: 0 }) : today(tz));
+}
+
+// The Now / Today button says what it will set ("Now · 10:42", "Today · 7 Dec"), kept current every 15 seconds while the calendar shows
+const open = ref(false);
+const clock = ref(new Date());
+let clockTimer;
+watch(
+    () => open.value || props.inline,
+    (showing) => {
+        clearInterval(clockTimer);
+        if (!showing) return;
+        clock.value = new Date();
+        clockTimer = setInterval(() => (clock.value = new Date()), 15000);
+    },
+    { immediate: true },
+);
+onUnmounted(() => clearInterval(clockTimer));
+
+// The Now / Today button only shows when now (or today, without a time) is within the earliest and latest dates.
+// The bounds come as UTC strings (from the fieldtype) or date objects.
+const nowInRange = computed(() => {
+    const tz = nowTimeZone.value;
+    const bound = (value) => (typeof value === 'string' ? parseAbsolute(value, 'UTC') : value?.toDate ? value : null);
+    const [min, max] = [props.min, props.max].map(bound);
+
+    if (hasTime.value) {
+        const time = clock.value.getTime();
+        return !(min && time < min.toDate(tz).getTime()) && !(max && time > max.toDate(tz).getTime());
+    }
+
+    const day = toCalendarDate(today(tz));
+    return !(min && day.compare(toCalendarDate(min)) < 0) && !(max && day.compare(toCalendarDate(max)) > 0);
+});
+
+const nowButtonText = computed(() => {
+    const label = hasTime.value ? __('Now') : __('Today');
+    const options = hasTime.value ? { hour: 'numeric', minute: '2-digit' } : { day: 'numeric', month: 'short' };
+    return `${label} · ${new Intl.DateTimeFormat(normalizeLocale(config.get('translationLocale')), { ...options, timeZone: nowTimeZone.value }).format(clock.value)}`;
+});
+
 const getInputLabel = (part) => {
     switch (part) {
         case 'day':
@@ -168,6 +219,7 @@ const getInputLabel = (part) => {
             :granularity="granularity"
             :locale="$date.locale"
             :disabled="disabled || readOnly"
+            v-model:open="open"
             @update:model-value="emit('update:modelValue', $event)"
             v-bind="$attrs"
             prevent-deselect
@@ -261,11 +313,15 @@ const getInputLabel = (part) => {
             >
                 <Card class="w-[20rem]">
                     <Calendar v-bind="calendarBindings" v-on="calendarEvents" />
+                    <DatePickerClose v-if="nowInRange" as-child>
+                        <Button size="sm" class="mt-1 w-full" icon="time-now" :text="nowButtonText" data-date-picker-now @click="setNow" />
+                    </DatePickerClose>
                 </Card>
             </DatePickerContent>
 
             <Card v-if="inline" class="mt-2">
                 <Calendar v-bind="calendarBindings" v-on="calendarEvents" />
+                <Button v-if="!readOnly && !disabled && nowInRange" size="sm" class="mt-1 w-full" icon="time-now" :text="nowButtonText" data-date-picker-now @click="setNow" />
             </Card>
         </DatePickerRoot>
     </div>
