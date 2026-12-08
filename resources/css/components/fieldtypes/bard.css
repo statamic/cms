@@ -222,9 +222,9 @@
         }
     }
 
-    /* Bard > Grid > Bard */
-    .bard-content .grid-fieldtype .bard-fixed-toolbar {
-        @apply top-19;
+    /* Bard with a fixed toolbar > stacked Grid > Bard, just under the toolbar. Table-mode Grids override it in grid.css */
+    .bard-fieldtype:has(> .bard-fixed-toolbar) .bard-content .grid-fieldtype .bard-fixed-toolbar {
+        top: calc(var(--spacing) * 10 + var(--sticky-offset, 0px));
     }
 
     /* In a stack, where top-level Grid headers don't stick. The doubled class outranks .grid-table rules */
