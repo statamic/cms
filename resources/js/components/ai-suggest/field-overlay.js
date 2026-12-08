@@ -29,3 +29,11 @@ export function textStyleOf(box) {
         borderRadius: css.borderRadius,
     };
 }
+
+// The same, for text laid over a single-line field in a div rather than an input of its own: a div's text sits half a pixel higher than an
+// input's, so it's nudged down to match. A textarea's already lines up.
+export function divTextStyleOf(box) {
+    const style = textStyleOf(box);
+    if (box.tagName === 'INPUT') style.paddingTop = `calc(${getComputedStyle(box).paddingTop} + 0.5px)`;
+    return style;
+}
