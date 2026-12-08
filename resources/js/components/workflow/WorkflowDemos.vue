@@ -335,7 +335,7 @@ const sections = [
             <div class="section-title">{{ __(section.title) }}</div>
             <!-- Who the entry screen is showing it as, as the demos switch between them -->
             <p class="px-2 pb-1 text-xs text-gray-500 dark:text-gray-400">
-                {{ __('Viewing as :name, the :role', { name: people[workflow.role], role: workflow.role }) }}
+                {{ __('As the :role (:name)', { role: workflow.role, name: people[workflow.role] }) }}
             </p>
             <ul>
                 <li v-for="item in section.demos" :key="item.label">
