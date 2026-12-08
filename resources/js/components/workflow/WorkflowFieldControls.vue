@@ -64,10 +64,16 @@ function measure() {
     const css = getComputedStyle(field);
     boxStyle.value = {
         padding: css.padding,
+        // A div's text sits half a pixel higher than an input's (the AI branch found the same), so it's nudged down to match. A textarea's
+        // already lines up.
+        paddingTop: field.tagName === 'INPUT' ? `calc(${css.paddingTop} + 0.5px)` : css.paddingTop,
+        // Longhands rather than the font shorthand, and the font's features too, as the AI branch's field-overlay.js does
         fontFamily: css.fontFamily,
         fontSize: css.fontSize,
         fontWeight: css.fontWeight,
         letterSpacing: css.letterSpacing,
+        fontFeatureSettings: css.fontFeatureSettings,
+        fontVariationSettings: css.fontVariationSettings,
         lineHeight: css.lineHeight,
         color: css.color,
         borderWidth: css.borderWidth,
