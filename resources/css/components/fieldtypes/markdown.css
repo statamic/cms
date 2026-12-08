@@ -54,6 +54,11 @@
     @apply border-b border-gray-300 dark:border-white/20 dark:border-b-white/10 dark:bg-gray-925;
 }
 
+/* Markdown in a stack */
+.stack-content [data-markdown-toolbar] {
+    top: var(--sticky-offset, 0px);
+}
+
 /* Grid > Markdown, level with Grid > Bard */
 .grid-cell [data-markdown-toolbar] {
     @apply top-9;
@@ -61,12 +66,12 @@
 
 /* Top-level Grid headers don't stick in stacks */
 .stack-content .grid-cell [data-markdown-toolbar] {
-    @apply top-0;
+    top: var(--sticky-offset, 0px);
 }
 
 /* Bard field with a fixed toolbar > Grid > Markdown, level with Bard > Grid > Bard */
 .bard-fieldtype:has(> .bard-fixed-toolbar) .bard-content .grid-cell [data-markdown-toolbar] {
-    @apply top-19;
+    top: calc(var(--spacing) * 19 + var(--sticky-offset, 0px));
 }
 
 /* Preview Mode Typography

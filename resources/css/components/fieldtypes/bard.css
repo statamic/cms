@@ -229,7 +229,8 @@
 
     /* In a stack, where top-level Grid headers don't stick. The doubled class outranks .grid-table rules */
     .stack-content .bard-fieldtype .bard-fieldtype .bard-fixed-toolbar {
-        top: 0;
+        /* --sticky-offset cancels a padded stack's top padding, e.g. in Stack/Content.vue */
+        top: var(--sticky-offset, 0px);
     }
 
     /* Responsive Wangjangling */

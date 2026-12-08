@@ -30,7 +30,7 @@
 
             /* Bard field with a fixed toolbar > Grid fieldtype */
             .bard-fieldtype:has(> .bard-fixed-toolbar) .bard-content & {
-                @apply top-10;
+                top: calc(var(--spacing) * 10 + var(--sticky-offset, 0px));
             }
         }
 
@@ -41,7 +41,7 @@
 
         /* Bard field with a fixed toolbar > Grid fieldtype > Bard fieldtype */
         .bard-fieldtype:has(> .bard-fixed-toolbar) .bard-content & .bard-fixed-toolbar {
-            @apply top-19;
+            top: calc(var(--spacing) * 19 + var(--sticky-offset, 0px));
         }
 
         > tbody {

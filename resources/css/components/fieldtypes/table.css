@@ -18,11 +18,11 @@ Table Fieldtype
                 dark:border-gray-800 dark:border-b-gray-700 with-contrast:border-gray-500
                 text-sm font-medium text-gray-900
                 dark:text-gray-100
-                top-0
             ;
+            top: var(--sticky-offset, 0px);
             /* Bard field with a fixed toolbar > Table fieldtype */
             .bard-fieldtype:has(> .bard-fixed-toolbar) .bard-content & {
-                @apply top-10;
+                top: calc(var(--spacing) * 10 + var(--sticky-offset, 0px));
             }
             display: table-cell;
             position: sticky;
