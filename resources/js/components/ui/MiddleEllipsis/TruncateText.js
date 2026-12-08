@@ -6,7 +6,7 @@ const FALLBACK_FONT_FAMILY = 'inter';
 // One observer for every truncated element. The browser hands all their resizes to a single callback, which measures every element before
 // changing any. With an observer each, every change came between two measurements, so the browser restyled the page once per element: a
 // grid of a few hundred files froze the tab for seconds.
-const watched = new Map();
+const watched = new WeakMap();
 let observer = null;
 
 /**
