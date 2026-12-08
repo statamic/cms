@@ -129,7 +129,7 @@
                         <div class="space-y-6" :data-workflow-sidebar="workflowOn ? '' : null">
                             <!-- Prototype: the review workflow's suggestions and comments, at the top of the sidebar -->
                             <template v-if="workflowOn">
-                                <!-- Prototype: one field's comments, opened from its comment control, in a card in the bottom-right corner -->
+                                <!-- Prototype: one field's comments, opened from its comment control, in a card beside the field -->
                                 <WorkflowSidebarComments :reference="initialReference" :labels="fieldLabels" />
                                 <Panel v-if="workflowConfig?.reviewers?.length">
                                     <PanelHeader>
