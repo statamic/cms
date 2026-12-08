@@ -119,8 +119,9 @@ const helpers = {
 
 // Each section is a title and its demos. A demo is a label (short enough for one line, about 18 characters), a longer description for the
 // tooltip, and run, which gets the helpers above.
-// The demo entry, in statamic-cp's Prototype Workflow Articles collection
-const entryId = '6b0612bd-1ff1-416f-b022-25f63d7da912';
+// The demo entry, in statamic-cp's Prototype Workflow Articles collection: the autumn open day page, with a long title and six tabs, so the
+// demos show the screen at its busiest
+const entryId = '9d3e7a12-5c48-4f0b-8e61-3b2a7c9f1d04';
 const entryReference = `entry::${entryId}`;
 // The field's input sits in its [data-workflow-field] box; its label row is further up, in the field's root
 const intro = '[data-workflow-field="intro"] textarea';
@@ -188,13 +189,13 @@ const sections = [
         demos: [
             {
                 label: 'Suggest changes',
-                text: `${people.writer} edits the Spring newsletter. Her changes become suggestions, and the badge shows what changed in the field, word by word`,
+                text: `${people.writer} edits the autumn open day page. Her changes become suggestions, and the badge shows what changed in the field, word by word`,
                 run: async (h) => {
                     startAgain(entryReference);
                     await openAs('writer', h);
-                    await h.append(title, ': April');
+                    await h.append(title, ', 18 October');
                     await h.wait(500);
-                    await h.append(intro, ' Booking opens on Monday.');
+                    await h.append(intro, ' Entry is free.');
                     await h.wait(800);
                     // Her badge shows what changed, laid over the field
                     await h.click(inField('intro', 'button[aria-expanded]'));
@@ -205,10 +206,10 @@ const sections = [
                 text: `${people.writer} selects words in the Intro and asks ${people.approver} about them`,
                 run: async (h) => {
                     await openAs('writer', h);
-                    await h.select(intro, 'a workshop on pruning in April');
+                    await h.select(intro, 'a plant swap in the greenhouse');
                     await h.click(inField('intro', '[aria-label^="Comment on"]'));
                     await h.wait(400);
-                    await writeComment(h, 'Is this still on? ', people.approver, 'can you check the date?');
+                    await writeComment(h, 'Is this still on? ', people.approver, 'can you check with the greenhouse team?');
                 },
             },
             {
@@ -216,10 +217,10 @@ const sections = [
                 text: `${people.writer} selects words in the Body and comments on them from the bubble by the selection`,
                 run: async (h) => {
                     await openAs('writer', h);
-                    await h.selectRich('[data-workflow-field="body"] [contenteditable="true"]', 'limited to twelve');
+                    await h.selectRich('[data-workflow-field="body"] [contenteditable="true"]', 'tea and cake');
                     await h.click('[data-workflow-selection-button]');
                     await h.wait(400);
-                    await writeComment(h, 'Last year we had fifteen. ', people.approver, 'is twelve right?');
+                    await writeComment(h, 'Last year we ran out by seven. ', people.approver, 'should we bake more?');
                 },
             },
             {
@@ -229,7 +230,7 @@ const sections = [
                     await openAs('writer', h);
                     await h.click(await h.button(__('Submit for review')));
                     await h.wait(500);
-                    await h.type('[data-ui-confirmation-modal] textarea', 'Added the booking date. One question for you in the comments.');
+                    await h.type('[data-ui-confirmation-modal] textarea', 'Added the date to the title, and that entry is free. One question for you in the comments.');
                     await h.wait(600);
                     await h.click(await h.button(__('Submit')));
                 },
@@ -240,12 +241,19 @@ const sections = [
                 run: async (h) => {
                     await openAs('approver', h);
                     await h.wait(600);
-                    await h.type(await h.find('[data-workflow-comment-box][aria-label="Reply"]'), 'Yes, 12 April. Booking’s open now.');
+                    // A field's comments open from its comment control
+                    await h.click(inField('intro', '[aria-label^="Comment on"]'));
+                    await h.type(await h.find('[data-workflow-comment-box][aria-label="Reply"]'), 'Yes, it’s still on. Same place as last year.');
                     await h.wait(400);
                     await h.press('Enter');
                     await h.wait(800);
+                    // Accept and Reject only show once the suggestion's badge is open
+                    await h.click(inField('title', '[aria-label="Show the suggestion"]'));
+                    await h.wait(600);
                     await h.click(inField('title', '[data-workflow-reject]'));
                     await h.wait(800);
+                    await h.click(inField('intro', '[aria-label="Show the suggestion"]'));
+                    await h.wait(600);
                     await h.click(inField('intro', '[data-workflow-accept]'));
                 },
             },
@@ -283,12 +291,12 @@ const sections = [
             },
             {
                 label: 'View as writer',
-                text: `Opens the Spring newsletter as ${people.writer}, who suggests changes but can't publish`,
+                text: `Opens the autumn open day page as ${people.writer}, who suggests changes but can't publish`,
                 run: (h) => openAs('writer', h),
             },
             {
                 label: 'View as approver',
-                text: `Opens the Spring newsletter as ${people.approver}, who reviews and publishes`,
+                text: `Opens the autumn open day page as ${people.approver}, who reviews and publishes`,
                 run: (h) => openAs('approver', h),
             },
             {
