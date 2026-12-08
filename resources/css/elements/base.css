@@ -23,7 +23,7 @@
     --z-index-modal: 4;
     --z-index-max: 5;
 
-    /* Where sticky toolbars and headers stick. A scroll area with top padding sets it to minus that padding */
+    /* Where sticky toolbars and headers stick. A scroll area sets it to minus its top padding, unless that clears a fixed header */
     /* Nested ones stick below those above: a Bard toolbar takes --spacing * 10, a Grid header * 9 */
     --sticky-offset: 0px;
 

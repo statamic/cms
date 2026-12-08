@@ -222,13 +222,13 @@
         }
     }
 
-    /* Bard field with a fixed toolbar > stacked Grid > Bard. Table-mode Grids override this in grid.css */
-    .bard-fieldtype:has(> .bard-fixed-toolbar) .bard-content .grid-fieldtype .bard-fixed-toolbar {
+    /* Bard field with a fixed toolbar > stacked Grid > Bard */
+    .bard-fieldtype:has(> .bard-fixed-toolbar) .bard-content .grid-stacked .bard-fixed-toolbar {
         top: calc(var(--sticky-offset) + var(--spacing) * 10);
     }
 
-    /* Top-level Grid headers don't stick in stacks, so a Bard inside one sits at the top. The doubled class outranks .grid-table */
-    .stack-content .bard-fieldtype .bard-fieldtype .bard-fixed-toolbar {
+    /* Grid > Bard in a stack. Top-level Grid headers don't stick there, so the Bard sits at the top */
+    .stack-content .grid-table .bard-fixed-toolbar {
         top: var(--sticky-offset);
     }
 }

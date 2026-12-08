@@ -17,7 +17,7 @@
                 </div>
             </div>
 
-            <div v-if="!loading" class="flex-1 overflow-auto px-1 pt-4 [--sticky-offset:-16px]">
+            <div v-if="!loading" class="flex-1 overflow-auto px-1 pt-4 [--sticky-offset:calc(var(--spacing)*-4)]">
                 <div
                     v-if="saving"
                     class="absolute inset-0 z-10 flex items-center justify-center bg-white bg-opacity-75 dark:bg-gray-600"
