@@ -54,8 +54,9 @@
     @apply border-b border-gray-300 dark:border-white/20 dark:border-b-white/10 dark:bg-gray-925;
 }
 
-/* Grid > Markdown, level with Grid > Bard */
+/* Grid > Markdown, level with Grid > Bard, under the header */
 .grid-cell [data-markdown-toolbar] {
+    z-index: var(--z-index-above);
     top: calc(var(--sticky-offset) + var(--spacing) * 9);
 }
 

@@ -6,9 +6,11 @@
         border-collapse: separate;
         border-spacing: 0;
         table-layout: auto;
+        /* Header above row toolbars, without lifting either above the outer Bard toolbar */
+        isolation: isolate;
 
         thead th {
-            @apply sticky top-(--sticky-offset) table-cell z-(--z-index-above) border-b bg-gray-50 p-2 text-sm font-medium text-gray-900 dark:border-gray-700 dark:bg-gray-925 dark:text-gray-100;
+            @apply sticky top-(--sticky-offset) table-cell z-(--z-index-portal) border-b bg-gray-50 p-2 text-sm font-medium text-gray-900 dark:border-gray-700 dark:bg-gray-925 dark:text-gray-100;
             /* Prevent the sticky toolbar from hitting the very end of container, which causes it to overlap the container's border-radius */
             margin-block-end: 8px;
             /* Pull the subsequent element up to compensate for this */
@@ -34,8 +36,9 @@
             }
         }
 
-        /* Grid fieldtype > Bard fieldtype */
+        /* Grid fieldtype > Bard fieldtype, under the header */
         .bard-fixed-toolbar {
+            z-index: var(--z-index-above);
             top: calc(var(--sticky-offset) + var(--spacing) * 9);
         }
 
