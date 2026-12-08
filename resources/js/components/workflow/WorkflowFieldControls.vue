@@ -129,7 +129,7 @@ function reject() {
 }
 
 // The field's comments open in a panel at the top of the sidebar, which stays in view as you scroll (see WorkflowSidebarComments.vue)
-const expanded = computed(() => openCommentsField.value === props.path);
+const expanded = computed(() => openCommentsField.value === props.path || (!openCommentsField.value && workflow.composing?.path === props.path));
 
 function commentButtonClicked(event) {
     // With words selected, or on a field with none, it's a new comment (quoting the words), written in the sidebar's panel
@@ -202,6 +202,7 @@ function comment(event) {
             :class="{ 'border border-amber-300 bg-amber-50 text-amber-700! hover:bg-amber-100 dark:border-amber-800 dark:bg-amber-900/30 dark:text-amber-400!': pill }"
             :aria-label="openCount === 1 ? __('Comment on :field (1 open thread)', { field: label }) : openCount ? __('Comment on :field (:count open threads)', { count: openCount, field: label }) : __('Comment on :field', { field: label })"
             :aria-expanded="threads.length ? expanded : null"
+            :data-workflow-comments-open="expanded ? '' : null"
             v-tooltip="threads.length ? (expanded ? __('Hide comments') : __('Show comments')) : __('Comment (select text first to quote it)')"
             @mousedown.prevent
             @click="commentButtonClicked"
