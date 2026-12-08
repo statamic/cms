@@ -59,7 +59,7 @@
     @apply top-9;
 }
 
-/* Grid headers don't stick in stacks */
+/* Top-level Grid headers don't stick in stacks */
 .stack-content .grid-cell [data-markdown-toolbar] {
     @apply top-0;
 }

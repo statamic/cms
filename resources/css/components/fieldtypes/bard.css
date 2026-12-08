@@ -227,7 +227,7 @@
         @apply top-19;
     }
 
-    /* Fixed toolbar inside a stack. Grid headers don't stick there, so a Bard in a Grid sticks at the top too */
+    /* In a stack, where top-level Grid headers don't stick. The doubled class outranks .grid-table rules */
     .stack-content .bard-fieldtype .bard-fieldtype .bard-fixed-toolbar {
         top: 0;
     }
