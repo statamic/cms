@@ -55,7 +55,7 @@
 }
 
 .grid-cell [data-markdown-toolbar] {
-    @apply top-8;
+    @apply top-10;
 }
 
 /* Preview Mode Typography
