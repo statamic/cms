@@ -5,6 +5,7 @@ namespace Tests\Forms\Fieldtypes;
 use Illuminate\Support\Facades\View;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
+use Statamic\Fields\Fieldtype;
 use Statamic\Fieldtypes\Assets\Assets;
 use Statamic\Fieldtypes\Code;
 use Statamic\Fieldtypes\Files;
@@ -14,6 +15,7 @@ use Statamic\Fieldtypes\Section;
 use Statamic\Fieldtypes\Spacer;
 use Statamic\Fieldtypes\Text;
 use Statamic\Fieldtypes\Textarea;
+use Statamic\Forms\Fields\FormField;
 use Statamic\Forms\Fieldtypes\Fallback;
 use Tests\TestCase;
 
@@ -82,6 +84,18 @@ class FallbackTest extends TestCase
     }
 
     #[Test]
+    public function it_uses_config_fields_and_defaults_of_each_wrapped_fieldtype()
+    {
+        $small = (new Fallback)->wrapping(new SmallByDefault)->setField(new FormField('small', []));
+        $large = (new Fallback)->wrapping(new LargeByDefault)->setField(new FormField('large', []));
+
+        $this->assertEquals('small', $small->configFields()->get('size')->defaultValue());
+        $this->assertEquals('large', $large->configFields()->get('size')->defaultValue());
+        $this->assertEquals('small', $small->config('size'));
+        $this->assertEquals('large', $large->config('size'));
+    }
+
+    #[Test]
     #[DataProvider('collectsValueProvider')]
     public function it_determines_whether_the_wrapped_fieldtype_collects_a_value($class, $collectsValue)
     {
@@ -102,4 +116,18 @@ class FallbackTest extends TestCase
             'info' => [Info::class, false],
         ];
     }
+}
+
+class SmallByDefault extends Fieldtype
+{
+    protected $configFields = [
+        'size' => ['type' => 'text', 'default' => 'small'],
+    ];
+}
+
+class LargeByDefault extends Fieldtype
+{
+    protected $configFields = [
+        'size' => ['type' => 'text', 'default' => 'large'],
+    ];
 }
