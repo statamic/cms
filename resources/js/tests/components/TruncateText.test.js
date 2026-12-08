@@ -91,3 +91,31 @@ test('cleaning up stops watching that element only', () => {
 
     expect([...observers[0].targets]).toEqual([second[0].offsetParent]);
 });
+
+test('two elements in one parent: cleaning up one keeps the parent observed for the other', () => {
+    const first = tile('first-long-file-name.jpg');
+    const second = document.createElement('div');
+    second.textContent = 'second-long-file-name.jpg';
+    first.offsetParent.append(second);
+    Object.defineProperty(second, 'offsetParent', { value: first.offsetParent });
+
+    const stop = truncateOnResize(first, 'first-long-file-name.jpg');
+    truncateOnResize(second, 'second-long-file-name.jpg');
+    stop();
+
+    expect([...observers[0].targets]).toEqual([first.offsetParent]);
+    observers[0].fire();
+    expect(second.textContent).toContain('...');
+});
+
+test('binding new text to the same element truncates the new text', () => {
+    const element = tile('the-first-very-long-file-name.jpg');
+    const stop = truncateOnResize(element, 'the-first-very-long-file-name.jpg');
+    observers[0].fire();
+    stop();
+
+    truncateOnResize(element, 'a-replacement-very-long-file-name.jpg');
+    observers[0].fire();
+
+    expect(element.textContent).toMatch(/^a-r.*\.\.\..*jpg$/);
+});
