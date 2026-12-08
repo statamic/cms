@@ -194,10 +194,10 @@ main.nav-closed {
     ;
 }
 
-/* If the left panel exists with content and the nav opens */
-#main.nav-open:has([data-left-panel]:not(:empty)) {
+/* If the left panel exists with content and the nav opens (PanelLayout sets data-left-panel-showing) */
+#main.nav-open {
     /* Add separation between the nav and the left panel, when the nav is open */
-    .main-content {
+    .main-content[data-left-panel-showing] {
         @apply border-s border-content-border;
         /* If the left panel exists with content and the nav opens, delay the border a touch so it doesn't flash in as we switch modes. */
         transition: border-inline-start 0s ease-out 0.1s;

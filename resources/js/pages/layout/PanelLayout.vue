@@ -78,6 +78,9 @@ watch(
         } else {
             el.removeAttribute('data-panels-showing');
         }
+
+        // For the border and shadow between an open nav and the left panel (see layout.css)
+        el.toggleAttribute('data-left-panel-showing', left.active.value);
     },
 );
 
@@ -89,6 +92,7 @@ onMounted(() => {
 onUnmounted(() => {
     window.removeEventListener('resize', applyBreakpointDefaults);
     document.getElementById('main-content')?.removeAttribute('data-panels-showing');
+    document.getElementById('main-content')?.removeAttribute('data-left-panel-showing');
 });
 </script>
 
