@@ -117,7 +117,7 @@
 =================================================== */
 @layer ui {
     .bard-fixed-toolbar {
-        @apply top-0 flex items-start justify-between rounded-t-[calc(var(--radius-lg)-1px)] border-b border-gray-300 bg-gray-50 p-1 text-sm shadow-none px-2 py-1 dark:border-white/10 dark:bg-gray-925;
+        @apply top-(--sticky-offset) flex items-start justify-between rounded-t-[calc(var(--radius-lg)-1px)] border-b border-gray-300 bg-gray-50 p-1 text-sm shadow-none px-2 py-1 dark:border-white/10 dark:bg-gray-925;
 
         .bard-toolbar-button {
             @apply m-0 flex size-8 items-center justify-center rounded-sm px-1 text-center text-base text-gray-900 dark:text-gray-100;
@@ -222,23 +222,14 @@
         }
     }
 
-    /* Bard with a fixed toolbar > stacked Grid > Bard, just under the toolbar. Table-mode Grids override it in grid.css */
+    /* Bard field with a fixed toolbar > stacked Grid > Bard. Table-mode Grids override this in grid.css */
     .bard-fieldtype:has(> .bard-fixed-toolbar) .bard-content .grid-fieldtype .bard-fixed-toolbar {
-        top: calc(var(--spacing) * 10 + var(--sticky-offset, 0px));
+        top: calc(var(--sticky-offset) + var(--spacing) * 10);
     }
 
-    /* In a stack, where top-level Grid headers don't stick. The doubled class outranks .grid-table rules */
+    /* Top-level Grid headers don't stick in stacks, so a Bard inside one sits at the top. The doubled class outranks .grid-table */
     .stack-content .bard-fieldtype .bard-fieldtype .bard-fixed-toolbar {
-        /* --sticky-offset cancels a padded stack's top padding, e.g. in Stack/Content.vue */
-        top: var(--sticky-offset, 0px);
-    }
-
-    /* Responsive Wangjangling */
-    @media (width >= theme(--breakpoint-md)) {
-        /* We don't need the `top` when in Live Preview */
-        .live-preview .bard-fixed-toolbar {
-            top: 0;
-        }
+        top: var(--sticky-offset);
     }
 }
 /* BARD / MODES / FLOATING
