@@ -155,7 +155,9 @@ function comment(event) {
 </script>
 
 <template>
-    <span v-if="part === 'label'" class="ms-2 inline-flex items-center gap-1 align-top text-2xs font-normal text-gray-500 dark:text-gray-400">
+    <!-- The label's own 20px high, whatever's in it: Undo (or Accept and Reject) is a little taller than the badge, so opening it would
+         otherwise make the row grow and nudge everything down -->
+    <span v-if="part === 'label'" class="ms-2 inline-flex h-5 items-center gap-1 align-top text-2xs font-normal text-gray-500 dark:text-gray-400">
         <template v-if="suggestion">
             <button type="button" class="group/badge cursor-pointer" :aria-expanded="open" :aria-label="open ? __('Hide the suggestion') : __('Show the suggestion')" @click="open = !open">
                 <Badge
