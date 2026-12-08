@@ -8,7 +8,7 @@
         table-layout: auto;
 
         thead th {
-            @apply sticky -top-2 table-cell z-(--z-index-above) border-b bg-gray-50 p-2 text-sm font-medium text-gray-900 dark:border-gray-700 dark:bg-gray-925 dark:text-gray-100;
+            @apply sticky top-0 table-cell z-(--z-index-above) border-b bg-gray-50 p-2 text-sm font-medium text-gray-900 dark:border-gray-700 dark:bg-gray-925 dark:text-gray-100;
             /* Prevent the sticky toolbar from hitting the very end of container, which causes it to overlap the container's border-radius */
             margin-block-end: 8px;
             /* Pull the subsequent element up to compensate for this */
@@ -30,18 +30,18 @@
 
             /* Bard field with a fixed toolbar > Grid fieldtype */
             .bard-fieldtype:has(> .bard-fixed-toolbar) .bard-content & {
-                @apply top-8;
+                @apply top-10;
             }
         }
 
         /* Grid fieldtype > Bard fieldtype */
         .bard-fixed-toolbar {
-            @apply top-7;
+            @apply top-9;
         }
 
         /* Bard field with a fixed toolbar > Grid fieldtype > Bard fieldtype */
         .bard-fieldtype:has(> .bard-fixed-toolbar) .bard-content & .bard-fixed-toolbar {
-            @apply top-16;
+            @apply top-18;
         }
 
         > tbody {
