@@ -41,7 +41,7 @@
 
         /* Bard field with a fixed toolbar > Grid fieldtype > Bard fieldtype */
         .bard-fieldtype:has(> .bard-fixed-toolbar) .bard-content & .bard-fixed-toolbar {
-            @apply top-18;
+            @apply top-19;
         }
 
         > tbody {

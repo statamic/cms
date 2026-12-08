@@ -224,24 +224,16 @@
 
     /* Bard > Grid > Bard */
     .bard-content .grid-fieldtype .bard-fixed-toolbar {
-        @apply top-18;
+        @apply top-19;
     }
 
-    /* Fixed toolbar inside a stack */
-    .stack-content .bard-fixed-toolbar {
-        top: -24px;
+    /* Fixed toolbar inside a stack. Grid headers don't stick there, so a Bard in a Grid sticks at the top too */
+    .stack-content .bard-fieldtype .bard-fieldtype .bard-fixed-toolbar {
+        top: 0;
     }
 
     /* Responsive Wangjangling */
     @media (width >= theme(--breakpoint-md)) {
-        /*  Fixed toolbar below fixed global header */
-        .bard-fixed-toolbar {
-            /* Fixed toolbar inside a stack */
-            .stack-content .bard-fieldtype .bard-fieldtype & {
-                top: 16px;
-            }
-        }
-
         /* We don't need the `top` when in Live Preview */
         .live-preview .bard-fixed-toolbar {
             top: 0;
