@@ -359,8 +359,12 @@ const fieldtypeComponentEvents = computed(() => ({
                     </span>
                 </Label>
             </template>
-            <template #actions v-if="shouldShowFieldActions">
-                <FieldActions :actions="fieldActions" />
+            <template #actions v-if="shouldShowFieldActions || inWorkflow">
+                <!-- Grouped, as the label row spreads its items out: the field's own actions, then (prototype) its comment control at the end -->
+                <div class="flex items-center gap-1">
+                    <FieldActions v-if="shouldShowFieldActions" :actions="fieldActions" />
+                    <WorkflowFieldControls v-if="inWorkflow" part="actions" :reference="containerReference" :path="fullPath" :label="__(config.display)" :field-id="fieldId" />
+                </div>
             </template>
             <label v-if="!shouldShowLabel && config.hide_display" :for="fieldId" class="sr-only">{{ __(config.display) }}</label>
             <div class="text-xs text-red-600" v-if="!fieldtypeComponentExists && fieldtypeComponent !== 'spacer-fieldtype'">

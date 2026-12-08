@@ -134,7 +134,7 @@ test('a field’s comment button starts a thread, quoting what’s selected', as
     document.body.innerHTML = '<div id="field_base_intro"><textarea>New seeds are in</textarea></div>';
     const textarea = document.querySelector('textarea');
     textarea.setSelectionRange(4, 9);
-    const wrapper = mount(WorkflowFieldControls, { props: { part: 'label', reference: ref, path: 'intro', label: 'Intro', fieldId: 'field_base_intro' }, global });
+    const wrapper = mount(WorkflowFieldControls, { props: { part: 'actions', reference: ref, path: 'intro', label: 'Intro', fieldId: 'field_base_intro' }, global });
 
     await wrapper.find('button[aria-label="Comment on Intro"]').trigger('click');
     expect(workflow.composing).toMatchObject({ path: 'intro', label: 'Intro', quote: 'seeds' });

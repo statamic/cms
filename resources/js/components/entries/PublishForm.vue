@@ -125,9 +125,12 @@
 
                 <PublishTabs>
                     <template #actions>
-                        <div class="space-y-6">
+                        <!-- Prototype: marks the sidebar, so a field's comments card can line up over it (see WorkflowSidebarComments) -->
+                        <div class="space-y-6" :data-workflow-sidebar="workflowOn ? '' : null">
                             <!-- Prototype: the review workflow's suggestions and comments, at the top of the sidebar -->
                             <template v-if="workflowOn">
+                                <!-- Prototype: one field's comments, opened from its comment control, in a card in the bottom-right corner -->
+                                <WorkflowSidebarComments :reference="initialReference" :labels="fieldLabels" />
                                 <Panel v-if="workflowConfig?.reviewers?.length">
                                     <PanelHeader>
                                         <Heading :text="sentTo ? __('With') : __('Reviewers')" />
@@ -398,6 +401,7 @@ import { Pipeline, Request, BeforeSaveHooks, AfterSaveHooks, PipelineStopped } f
 import { router } from '@inertiajs/vue3';
 // Prototype: the content workflow and its options toggle
 import WorkflowComments from '../workflow/WorkflowComments.vue';
+import WorkflowSidebarComments from '../workflow/WorkflowSidebarComments.vue';
 import WorkflowReviewers from '../workflow/WorkflowReviewers.vue';
 import WorkflowSuggestions from '../workflow/WorkflowSuggestions.vue';
 import WorkflowActivity from '../workflow/WorkflowActivity.vue';
@@ -450,6 +454,7 @@ export default {
 	    Stack,
         Textarea,
         WorkflowComments,
+        WorkflowSidebarComments,
         WorkflowReviewers,
         WorkflowSuggestions,
         WorkflowActivity,

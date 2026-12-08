@@ -12,6 +12,8 @@ const props = defineProps({
     path: { type: String, default: null },
     /** Under a field: no "New comment" button, as the field's own comment button starts one */
     compact: { type: Boolean, default: false },
+    /** Comments as chat bubbles (see WorkflowThread's chat) */
+    chat: { type: Boolean, default: false },
 });
 
 const all = computed(() => threadsFor(props.reference).filter((t) => t.path === props.path));
@@ -25,18 +27,23 @@ const composing = computed(() => (workflow.composing?.path === props.path ? work
 const box = ref(null);
 watch(composing, (c) => c && nextTick(() => box.value?.focus()), { immediate: true });
 
+// Back to what started the thread, or, if that's gone (a field's comment control can move once it has a comment), to the field's control
+const refocus = (trigger, path) =>
+    nextTick(() => focusOn(trigger?.isConnected ? trigger : document.querySelector(`[data-workflow-comment-control="${CSS.escape(path ?? '')}"]`) ?? trigger));
+
 function send(text) {
     const { path, label, quote, trigger } = composing.value;
     startThread(props.reference, { path, label, quote, text });
     workflow.composing = null;
-    nextTick(() => focusOn(trigger));
+    refocus(trigger, path);
 }
 
 // Cancelling puts focus back on whatever started the thread
 function cancel() {
     const trigger = composing.value?.trigger;
+    const path = composing.value?.path;
     workflow.composing = null;
-    nextTick(() => focusOn(trigger));
+    refocus(trigger, path);
 }
 
 function newComment(event) {
@@ -54,7 +61,7 @@ function newComment(event) {
             <WorkflowCommentBox ref="box" @send="send" @cancel="cancel" />
         </div>
 
-        <WorkflowThread v-for="thread in open" :key="thread.id" :thread="thread" />
+        <WorkflowThread v-for="thread in open" :key="thread.id" :thread="thread" :chat="chat" />
 
         <p v-if="!compact && !open.length && !composing" class="text-sm text-gray-500 dark:text-gray-400">
             {{ __('Nothing yet. This is for the entry as a whole. To comment on a field, use the speech bubble by its label, or select some of its text.') }}
@@ -72,7 +79,7 @@ function newComment(event) {
             />
         </div>
         <template v-if="showResolved || (compact && resolved.length)">
-            <WorkflowThread v-for="thread in resolved" :key="thread.id" :thread="thread" />
+            <WorkflowThread v-for="thread in resolved" :key="thread.id" :thread="thread" :chat="chat" />
         </template>
     </div>
 </template>

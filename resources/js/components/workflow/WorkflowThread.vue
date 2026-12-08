@@ -2,12 +2,14 @@
 import { computed, nextTick, ref } from 'vue';
 import { Avatar, Button } from '@ui';
 import WorkflowCommentBox from './WorkflowCommentBox.vue';
-import { mentionable, reply, setResolved, timeAgo } from './use-workflow.js';
+import { mentionable, reply, setResolved, timeAgo, me } from './use-workflow.js';
 
 // Prototype: one comment thread. The words it quotes, its comments with @mentions picked out, a reply
 // box, and Resolve. A resolved thread folds down to its first line, with Reopen.
 const props = defineProps({
     thread: { type: Object, required: true },
+    /** Comments as chat bubbles, like the AI chat's, with yours on the right (in the sidebar's comments card) */
+    chat: { type: Boolean, default: false },
 });
 
 // Splitting on a captured pattern puts each @mention at an odd index
@@ -29,8 +31,12 @@ const first = computed(() => props.thread.comments[0]);
     <article
         data-workflow-thread
         :data-resolved="thread.resolved || null"
-        class="rounded-xl border bg-white p-3 text-sm dark:bg-gray-900"
-        :class="thread.resolved ? 'border-gray-200 opacity-70 dark:border-gray-800' : 'border-amber-300 dark:border-amber-800'"
+        class="text-sm"
+        :class="[
+            chat ? 'border-t border-gray-200/80 pt-3 first:border-t-0 first:pt-0 dark:border-white/10' : 'rounded-xl border bg-white p-3 dark:bg-gray-900',
+            thread.resolved ? 'opacity-70' : '',
+            chat ? '' : thread.resolved ? 'border-gray-200 dark:border-gray-800' : 'border-amber-300 dark:border-amber-800',
+        ]"
     >
         <p v-if="thread.quote" class="mb-2 border-s-2 border-amber-400 ps-2 text-xs text-gray-600 italic dark:text-gray-400">{{ thread.quote }}</p>
 
@@ -44,7 +50,22 @@ const first = computed(() => props.thread.comments[0]);
         </template>
 
         <template v-else>
-            <ol class="space-y-3">
+            <!-- Chat: each comment a grey bubble, as the AI chat's messages are, with its author's name and time above. Yours sit on the right. -->
+            <ol v-if="chat" class="space-y-2.5">
+                <li v-for="comment in thread.comments" :key="comment.id" class="flex items-start gap-1.5" :class="{ 'flex-row-reverse': comment.by === me() }">
+                    <Avatar :user="{ name: comment.by }" class="size-5 shrink-0 text-[0.5rem]" />
+                    <div class="flex max-w-[85%] min-w-0 flex-col" :class="comment.by === me() ? 'items-end' : 'items-start'">
+                        <p class="mb-0.5 px-1 text-2xs text-gray-500 dark:text-gray-400">{{ comment.by }} · {{ timeAgo(comment.at) }}</p>
+                        <p class="rounded-xl bg-gray-100 px-3 py-2 whitespace-pre-wrap text-gray-800 dark:bg-gray-800 dark:text-gray-200" :class="comment.by === me() ? 'rounded-se-lg' : 'rounded-ss-lg'">
+                            <template v-for="(piece, i) in pieces(comment.text)" :key="i">
+                                <span v-if="piece.mention" class="rounded bg-blue-50 px-0.5 font-medium text-blue-700 dark:bg-blue-900/40 dark:text-blue-300">{{ piece.text }}</span>
+                                <template v-else>{{ piece.text }}</template>
+                            </template>
+                        </p>
+                    </div>
+                </li>
+            </ol>
+            <ol v-else class="space-y-3">
                 <li v-for="comment in thread.comments" :key="comment.id" class="flex gap-2">
                     <Avatar :user="{ name: comment.by }" class="size-6 shrink-0 rounded-full text-3xs" />
                     <div class="min-w-0 flex-1">

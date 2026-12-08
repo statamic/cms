@@ -8,16 +8,15 @@ const inFields = reactive(new Set());
 
 <script setup>
 import { computed, markRaw, nextTick, onBeforeUnmount, ref, useTemplateRef, watch } from 'vue';
-import { Badge, Button, Icon } from '@ui';
+import { Badge, Icon } from '@ui';
 import diffWords from './diff-words.js';
-import WorkflowComments from './WorkflowComments.vue';
-import { workflow, suggestionsFor, threadsFor, resolveSuggestion, selection, commentOnSelection, showingThreads } from './use-workflow.js';
+import { workflow, suggestionsFor, threadsFor, resolveSuggestion, selection, commentOnSelection, openCommentsField } from './use-workflow.js';
 import shortcutLabel from '@/util/shortcutLabel.js';
 
 // Prototype: a field's part in the review workflow. In its label row: a suggestion's badge (with Accept and Reject for the approver, Undo
-// for the writer), and a comment button with the count of open threads. The badge shows what the suggestion changed, word by word, laid
-// over the field's text (part="field"), as the AI branch's Changed by AI badge does; a field with no text box of its own (like Bard) shows
-// it under the field instead (part="below"), along with its threads.
+// for the writer), and at its right (part="actions") a comment control that opens the field's comments in the sidebar. The badge shows
+// what the suggestion changed, word by word, laid over the field's text (part="field"), as the AI branch's Changed by AI badge does; a
+// field with no text box of its own (like Bard) shows it under the field instead (part="below").
 const props = defineProps({
     part: { type: String, required: true },
     reference: { type: String, required: true },
@@ -40,7 +39,6 @@ const suggestion = computed(() => suggestionsFor(props.reference)[props.path] ??
 const threads = computed(() => threadsFor(props.reference).filter((t) => t.path === props.path));
 const openCount = computed(() => threads.value.filter((t) => !t.resolved).length);
 const isApprover = computed(() => workflow.role === 'approver');
-const composingHere = computed(() => workflow.composing?.path === props.path);
 
 // Closed to start with, so the field reads as it now is; the badge opens the changes
 const key = computed(() => `${props.reference}:${props.path}`);
@@ -112,9 +110,8 @@ const partClass = (type) => ({
     'rounded-sm bg-red-50 text-red-700 line-through dark:bg-transparent dark:text-red-400': type === 'removed',
 });
 
-// Accept, Reject and Undo go with the badge, so focus moves on to the comment button beside them
-const commentButton = ref(null);
-const refocus = () => nextTick(() => commentButton.value?.focus());
+// Accept, Reject and Undo go with the badge, so focus moves on to the field's comment control
+const refocus = () => nextTick(() => commentControl()?.focus());
 
 // Acting on a suggestion closes it too, so a later suggestion on the field starts closed
 function accept() {
@@ -131,17 +128,23 @@ function reject() {
     refocus();
 }
 
-// A field's threads are folded away: its comment count shows and hides them, and on a field with none it starts one
-const threadsShown = computed({
-    get: () => showingThreads.has(key.value),
-    set: (value) => (value ? showingThreads.add(key.value) : showingThreads.delete(key.value)),
-});
+// The field's comments open in a panel at the top of the sidebar, which stays in view as you scroll (see WorkflowSidebarComments.vue)
+const expanded = computed(() => openCommentsField.value === props.path);
 
 function commentButtonClicked(event) {
-    // With words selected, it's always a new comment quoting them
-    if (selection.value?.path === props.path || !threads.value.length) return comment(event);
-    threadsShown.value = !threadsShown.value;
+    // With words selected, or on a field with none, it's a new comment (quoting the words), written in the sidebar's panel
+    if (selection.value?.path === props.path || !threads.value.length) {
+        openCommentsField.value = props.path;
+        return comment(event);
+    }
+    openCommentsField.value = expanded.value ? null : props.path;
 }
+
+// A field's comment control, at the right of its label row: a plain bubble that starts a comment, or, once the field has some, an amber
+// pill with the count and a chevron that shows and hides them
+const pill = computed(() => threads.value.length > 0);
+// The control lives in the label row's actions, a different part from the one acting on it, so it's found by its path
+const commentControl = () => document.querySelector(`[data-workflow-comment-control="${CSS.escape(props.path)}"]`);
 
 // Starts a thread on this field, quoting whatever's selected in it (in rich text, the page's selection)
 function comment(event) {
@@ -163,7 +166,7 @@ function comment(event) {
 <template>
     <!-- The label's own 20px high, whatever's in it: Undo (or Accept and Reject) is a little taller than the badge, so opening it would
          otherwise make the row grow and nudge everything down -->
-    <span v-if="part === 'label'" class="ms-2 inline-flex h-5 items-center gap-1 align-top text-2xs font-normal text-gray-500 dark:text-gray-400">
+    <span v-if="part === 'label' && suggestion" class="ms-2 inline-flex h-5 items-center gap-1 align-top text-2xs font-normal text-gray-500 dark:text-gray-400">
         <template v-if="suggestion">
             <button type="button" class="group/badge cursor-pointer" :aria-expanded="open" :aria-label="open ? __('Hide the suggestion') : __('Show the suggestion')" @click="open = !open">
                 <Badge
@@ -187,20 +190,25 @@ function comment(event) {
                 <Icon name="undo" class="inline size-3! -mt-0.5 me-0.5 align-middle" />{{ __('Undo') }}
             </button>
         </template>
-        <!-- At the end of the label row, as in EmDash: shows how many threads are open, and starts a new one -->
+    </span>
+
+    <!-- At the right of the label row, in the field's actions: shows how many threads are open, shows and hides them, and starts a new one -->
+    <!-- Raised 4px and 20px high, the same as the field's own actions beside it (see FieldActions.vue), so the two line up -->
+    <span v-else-if="part === 'actions'" class="relative -top-1 inline-flex h-5 items-center">
         <button
-            ref="commentButton"
             type="button"
-            class="inline-flex cursor-pointer items-center gap-1 rounded-md px-1 py-0.5 hover:bg-gray-100 hover:text-gray-900 dark:hover:bg-gray-800 dark:hover:text-white"
-            :class="{ 'text-amber-700 dark:text-amber-400': openCount }"
+            :data-workflow-comment-control="path"
+            class="inline-flex h-5 cursor-pointer items-center gap-1 rounded-md px-1 text-2xs font-normal text-gray-500 hover:bg-gray-100 hover:text-gray-900 dark:text-gray-400 dark:hover:bg-gray-800 dark:hover:text-white"
+            :class="{ 'border border-amber-300 bg-amber-50 text-amber-700! hover:bg-amber-100 dark:border-amber-800 dark:bg-amber-900/30 dark:text-amber-400!': pill }"
             :aria-label="openCount === 1 ? __('Comment on :field (1 open thread)', { field: label }) : openCount ? __('Comment on :field (:count open threads)', { count: openCount, field: label }) : __('Comment on :field', { field: label })"
-            :aria-expanded="threads.length ? threadsShown : null"
-            v-tooltip="threads.length ? (threadsShown ? __('Hide comments') : __('Show comments')) : __('Comment (select text first to quote it)')"
+            :aria-expanded="threads.length ? expanded : null"
+            v-tooltip="threads.length ? (expanded ? __('Hide comments') : __('Show comments')) : __('Comment (select text first to quote it)')"
             @mousedown.prevent
             @click="commentButtonClicked"
         >
             <Icon name="mail-chat-bubble-text" class="size-3.5!" />
             <span v-if="openCount">{{ openCount }}</span>
+            <Icon v-if="pill" name="chevron-down" class="size-2.5! transition-transform" :class="{ 'rotate-180': expanded }" />
         </button>
     </span>
 
@@ -232,7 +240,10 @@ function comment(event) {
         </div>
     </template>
 
-    <div v-else-if="part === 'below' && ((suggestion && open && showBelow) || (threads.length && threadsShown) || composingHere)" class="mt-2 space-y-2">
+    <div
+        v-else-if="part === 'below' && suggestion && open && showBelow"
+        class="mt-2 space-y-2"
+    >
         <!-- Under the field, for one with no text box of its own: just the changes, a little smaller than the field's text, with no box,
              as in the AI prototype -->
         <p v-if="suggestion && open && showBelow" class="px-1 text-xs/5 text-gray-700 dark:text-gray-300">
@@ -241,11 +252,6 @@ function comment(event) {
             </template>
             <template v-else>{{ __('Changed') }}</template>
         </p>
-        <!-- This field's threads, and a new one being written, under the field -->
-        <WorkflowComments v-if="threadsShown || composingHere" :reference="reference" :path="path" compact />
-        <!-- Once they're showing, the comment count shows and hides them, so a new one starts here. Cancelling it goes back to the comment
-             count, as this button hides while the box is open. -->
-        <Button v-if="threadsShown && threads.length && !composingHere" size="xs" icon="plus" :text="__('New comment')" @mousedown.prevent @click="comment({ currentTarget: commentButton })" />
     </div>
 </template>
 
