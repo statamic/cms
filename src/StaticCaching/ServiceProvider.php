@@ -4,6 +4,7 @@ namespace Statamic\StaticCaching;
 
 use Illuminate\Foundation\Http\Middleware\VerifyCsrfToken;
 use Illuminate\Http\Request;
+use Illuminate\Routing\Events\ResponsePrepared;
 use Illuminate\Support\Facades\Blade;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\ServiceProvider as LaravelServiceProvider;
@@ -28,6 +29,7 @@ use Statamic\Events\TermSaved;
 use Statamic\Events\UrlInvalidated;
 use Statamic\Facades\Cascade;
 use Statamic\Facades\Site;
+use Statamic\StaticCaching\Cachers\ApplicationCacher;
 use Statamic\StaticCaching\NoCache\DatabaseSession;
 use Statamic\StaticCaching\NoCache\Session;
 
@@ -155,5 +157,21 @@ class ServiceProvider extends LaravelServiceProvider
         });
 
         $this->app[ResponseStatusTracker::class]->registerMacros();
+
+        $this->storeApplicationCachedResponses();
+    }
+
+    /**
+     * The application cacher stores a page once its response has been prepared. A single
+     * listener is registered for that, rather than one for each page, since a listener
+     * stays registered (along with everything it holds) for the life of the process.
+     */
+    private function storeApplicationCachedResponses()
+    {
+        Event::listen(ResponsePrepared::class, fn ($event) => ApplicationCacher::storePendingResponses($event));
+
+        // Listened for by name, since Octane isn't necessarily installed. A page cached by
+        // a request whose response was never prepared mustn't be stored with the next one.
+        Event::listen('Laravel\Octane\Events\RequestReceived', fn () => ApplicationCacher::forgetPendingResponses());
     }
 }

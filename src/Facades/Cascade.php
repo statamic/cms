@@ -12,6 +12,7 @@ use Statamic\Sites\Site;
  * @method static array toArray()
  * @method static self withRequest(Request $request)
  * @method static self withSite(Site $site)
+ * @method static self reset(Request $request, Site $site)
  * @method static self withContent($content)
  * @method static mixed content()
  * @method static mixed get(string $key)
