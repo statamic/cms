@@ -6,9 +6,15 @@
         border-collapse: separate;
         border-spacing: 0;
         table-layout: auto;
+        /* Header above row toolbars, without lifting either above the outer Bard toolbar */
+        isolation: isolate;
+        /* The header sticks where whatever's stuck above hands over */
+        --grid-top: var(--sticky-below, var(--sticky-offset));
 
         thead th {
-            @apply sticky -top-2 table-cell z-(--z-index-above) border-b bg-gray-50 p-2 text-sm font-medium text-gray-900 dark:border-gray-700 dark:bg-gray-925 dark:text-gray-100;
+            /* Above its rows' sticky toolbars (--z-index-portal) */
+            z-index: calc(var(--z-index-portal) + 1);
+            @apply sticky top-(--grid-top) table-cell border-b bg-gray-50 p-2 text-sm font-medium text-gray-900 dark:border-gray-700 dark:bg-gray-925 dark:text-gray-100;
             /* Prevent the sticky toolbar from hitting the very end of container, which causes it to overlap the container's border-radius */
             margin-block-end: 8px;
             /* Pull the subsequent element up to compensate for this */
@@ -23,25 +29,21 @@
             &:last-child {
                 @apply rounded-se-lg border-s-0;
             }
+        }
 
-            .stack-container & {
+        /* Rows start under the header, whose height Table.vue measures */
+        > tbody {
+            --sticky-below: calc(var(--grid-top) + var(--grid-header-height, 37px) - 1px);
+        }
+
+        /* In a stack, a top-level Grid's header doesn't stick, so its rows start at the top */
+        .stack-container &:not(.bard-content .grid-table) {
+            > thead th {
                 top: auto;
             }
-
-            /* Bard field with a fixed toolbar > Grid fieldtype */
-            .bard-fieldtype:has(> .bard-fixed-toolbar) .bard-content & {
-                @apply top-8;
+            > tbody {
+                --sticky-below: var(--grid-top);
             }
-        }
-
-        /* Grid fieldtype > Bard fieldtype */
-        .bard-fixed-toolbar {
-            @apply top-7;
-        }
-
-        /* Bard field with a fixed toolbar > Grid fieldtype > Bard fieldtype */
-        .bard-fieldtype:has(> .bard-fixed-toolbar) .bard-content & .bard-fixed-toolbar {
-            @apply top-16;
         }
 
         > tbody {

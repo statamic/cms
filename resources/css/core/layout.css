@@ -6,11 +6,13 @@
     @apply h-[calc(100dvh-3.5rem)];
     @apply overflow-y-auto fixed top-14 start-0 w-48;
     @apply [&_svg]:text-gray-500 dark:[&_svg]:text-gray-500/85;
-    /* Only allow a transition when we're interacting with the nav otherwise we'll see the Sidebar animate in/out on load in Firefox (and sometimes Safari) */
-    body:has([data-cp-global-nav-toggle]:hover) & {
-        /* Only certain properties because we don't want to inadvertently transition the color when we switch between light/dark mode */
-        transition: inset 0.3s ease-in-out, box-shadow 0.3s ease-in-out;
-        will-change: inset, box-shadow;
+    /* Only animate explicit toggles so the sidebar doesn't slide on page load or navigation. */
+    @media (prefers-reduced-motion: no-preference) {
+        .nav-transitioning & {
+            /* Only certain properties because we don't want to inadvertently transition the color when we switch between light/dark mode */
+            transition: inset 0.3s ease-in-out, box-shadow 0.3s ease-in-out;
+            will-change: inset, box-shadow;
+        }
     }
     /* On mobile, hide by default and overlay on top */
     z-index: var(--z-index-draggable);
@@ -126,11 +128,12 @@
 
 main {
     @apply ps-0 lg:ps-46;
-    /* Only allow a transition when we're interacting with the nav otherwise we'll see the Sidebar animate in/out on load in Firefox (and sometimes Safari) */
-    body:has([data-cp-global-nav-toggle]:hover) & {
-        /* Only padding because we don't wand to transition the color when we switch between light/dark mode */
-        transition: padding 0.3s ease-in-out;
-        will-change: padding;
+    @media (prefers-reduced-motion: no-preference) {
+        &.nav-transitioning {
+            /* Only padding because we don't want to transition the color when we switch between light/dark mode */
+            transition: padding 0.3s ease-in-out;
+            will-change: padding;
+        }
     }
 }
 
@@ -191,10 +194,10 @@ main.nav-closed {
     ;
 }
 
-/* If the left panel exists with content and the nav opens */
-#main.nav-open:has([data-left-panel]:not(:empty)) {
+/* If the left panel exists with content and the nav opens (PanelLayout only sets data-left-panel while it's active) */
+#main.nav-open {
     /* Add separation between the nav and the left panel, when the nav is open */
-    .main-content {
+    .main-content:has(> [data-left-panel]) {
         @apply border-s border-content-border;
         /* If the left panel exists with content and the nav opens, delay the border a touch so it doesn't flash in as we switch modes. */
         transition: border-inline-start 0s ease-out 0.1s;
@@ -206,8 +209,9 @@ main.nav-closed {
 =================================================== */
 .global-header-slot {
     position: relative;
-    background: var(--color-gray-950);
-    @apply rounded-lg dark:bg-gray-925;
+    /* A shade darker than the header, whatever colour the theme gives it. The grey scale can be tinted differently (Peak's greys are blue-ish slate), so it's not used here */
+    background: color-mix(in oklab, var(--theme-color-global-header-bg), black 35%);
+    @apply rounded-lg;
 
     /* When .global-header-slot has stuff */
     header:has(&:not(:empty)) {
@@ -219,8 +223,8 @@ main.nav-closed {
         [data-global-header-search] {
             width: calc(var(--spacing) * 9);
             overflow: clip;
-            /* Hide everything except the search icon */
-            > *:not(svg) {
+            /* Hide everything except the search icon. Named with a data attribute: a tag-name target here (*, span) makes Chrome re-check far more of the page on every change (#16091) */
+            [data-global-header-search-text] {
                 display: none;
             }
         }
@@ -230,16 +234,25 @@ main.nav-closed {
 /* Used for three panel layouts */
 .global-header-nav {
     --item-padding: calc(var(--spacing) * 4);
+    /* How far the active pill sits inside the link */
+    --pill-inset-x: calc(var(--item-padding) / 4);
+    --pill-inset-y: var(--spacing);
     ul {
         display: flex;
     }
     li {
-        padding: 0.75rem var(--item-padding);
         @apply text-xs;
     }
     a {
+        /* The padding is on the link, not the li, so the whole tab is clickable */
+        display: block;
+        padding: 0.75rem var(--item-padding);
         position: relative;
-        color: var(--color-gray-400);
+        /* Mixed from the header colour rather than taken from the grey scale, so the links suit any header (a theme's greys can be tinted, like Peak's slate) */
+        color: color-mix(in oklab, var(--theme-color-global-header-bg), white 65%);
+        &:is(:hover, :focus-visible) {
+            color: color-mix(in oklab, var(--theme-color-global-header-bg), white 85%);
+        }
         &.active {
             color: white;
             anchor-name: --active;
@@ -254,17 +267,16 @@ main.nav-closed {
     @supports (anchor-name: --my-anchor) {
         ul:has(.active) {
             &::before {
-                --height-increase: calc(var(--spacing) * 4.5);
                 content: '';
                 position: absolute;
-                width: calc(anchor-size(width) + var(--item-padding) * 1.5);
-                height: calc(anchor-size(height) + var(--height-increase));
+                width: calc(anchor-size(width) - var(--pill-inset-x) * 2);
+                height: calc(anchor-size(height) - var(--pill-inset-y) * 2);
                 background: var(--theme-color-global-header-bg);
                 border-radius: 5px;
-                border-block-start: 1px solid var(--color-gray-600);
+                border-block-start: 1px solid rgb(255 255 255 / 0.15);
                 position-anchor: --active;
-                left: calc(anchor(left) - var(--item-padding) * 1.5 / 2);
-                top: calc(anchor(top) - var(--height-increase) / 2);
+                left: calc(anchor(left) + var(--pill-inset-x));
+                top: calc(anchor(top) + var(--pill-inset-y));
                 transition-property: top, left;
                 transition-duration: 0.5s;
                 transition-timing-function: cubic-bezier(0.215, 0.610, 0.355, 1);
@@ -272,6 +284,17 @@ main.nav-closed {
         }
     }
 }
+
+/* The tabs don't fit the header, so show the dropdown instead (set in forms/Layout.vue) */
+.global-header-nav-wrapper[data-collapsed] {
+    .global-header-nav {
+        display: none;
+    }
+    .global-header-nav-popover {
+        display: block;
+    }
+}
+
 /* GROUP THREE PANEL STATES / GLOBAL HEADER NAV (TOP MENU) / MOBILE POPOVER
 =================================================== */
 /* Mobile popover for .global-header-nav (forms tabs in header slot) */

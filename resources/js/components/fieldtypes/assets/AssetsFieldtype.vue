@@ -10,8 +10,9 @@
         }"
     >
         <div
-            v-if="hasPendingDynamicFolder"
-            class="w-full rounded-md border border-dashed px-4 py-3 text-sm text-gray-700 dark:border-gray-300 dark:text-gray-200"
+            v-if="hasPendingDynamicFolder && !isFull"
+            :class="[pendingCodeChip, { 'mb-2': isCompact }]"
+            class="w-full rounded-xl border border-dashed px-4 py-3 text-sm text-gray-700 dark:border-gray-300 dark:text-gray-200"
             v-html="pendingText"
         />
 
@@ -99,14 +100,22 @@
                         v-else
                         type="button"
                         class="absolute inset-0 flex size-full flex-col items-center justify-center gap-3 p-3 text-gray-600 enabled:cursor-pointer enabled:hover:bg-gray-100 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-blue-500 disabled:opacity-50 dark:text-gray-400 dark:enabled:hover:bg-gray-800"
+                        :class="{ 'disabled:opacity-100': hasPendingDynamicFolder && !config.disabled && !isReadOnly }"
                         :disabled="config.disabled || loading || isReadOnly || (!canBrowse && !canUpload)"
                         @click="canBrowse ? openSelector() : uploadFile()"
                     >
-                        <ui-icon :name="loading ? 'loading' : 'upload-cloud'" class="size-4 shrink-0" />
-                        <div class="text-base sm:text-sm">
-                            <span v-if="canUpload">{{ __('Drop asset here or') }}&nbsp;</span>
-                            <span class="underline underline-offset-2">{{ canBrowse ? __('select an asset') : __('choose a file') }}</span>
-                        </div>
+                        <!-- Until the folder is known, the drop zone says why it can't be used yet -->
+                        <template v-if="hasPendingDynamicFolder">
+                            <ui-icon name="padlock-locked" class="size-4 shrink-0" />
+                            <div class="text-center text-sm text-gray-500 dark:text-gray-400" :class="pendingCodeChip" v-html="pendingText" />
+                        </template>
+                        <template v-else>
+                            <ui-icon :name="loading ? 'loading' : 'upload-cloud'" class="size-4 shrink-0" />
+                            <div class="text-base sm:text-sm">
+                                <span v-if="canUpload">{{ __('Drop asset here or') }}&nbsp;</span>
+                                <span class="underline underline-offset-2">{{ canBrowse ? __('select an asset') : __('choose a file') }}</span>
+                            </div>
+                        </template>
                     </button>
                     <div
                         v-show="dragging && !showSelector"
@@ -181,12 +190,13 @@
                         'bard-drag-handle': isInBardField,
                     }"
                 >
+                    <!-- The short layout below 31rem, so the row doesn't wrap even in the longest translations -->
                     <Button
                         v-if="canBrowse"
                         icon="folder-open"
                         size="sm"
                         tabindex="0"
-                        class="shrink-0 @sm:hidden"
+                        class="shrink-0 @[31rem]:hidden"
                         :text="__('Browse')"
                         :aria-label="__('Browse Assets')"
                         @click="openSelector"
@@ -196,20 +206,22 @@
                         v-if="canBrowse"
                         icon="folder-open"
                         tabindex="0"
-                        class="hidden shrink-0 @sm:inline-flex"
+                        class="hidden shrink-0 @[31rem]:inline-flex"
                         :text="__('Browse Assets')"
                         @click="openSelector"
                         @keyup.space.enter="openSelector"
                     />
 
-                    <div class="min-w-0 grow basis-[min-content] hidden not-[.link-fieldtype_&]:flex items-center gap-2 text-xs text-gray-600 dark:text-gray-400" v-if="canUpload">
-                        <ui-icon name="upload-cloud" class="size-5 shrink-0 text-gray-500 hidden @sm:block" />
+                    <div class="min-w-0 grow hidden not-[.link-fieldtype_&]:flex items-center gap-2 text-xs text-gray-600 dark:text-gray-400 whitespace-nowrap @[31rem]:whitespace-normal @[31rem]:basis-[min-content]" v-if="canUpload">
+                        <ui-icon name="upload-cloud" class="size-5 shrink-0 text-gray-500 hidden @[31rem]:block" />
                         <div class="min-w-0">
-                            <span class="hidden @sm:inline">{{ __('Drop asset here or') }}&nbsp;</span>
-                            <span v-if="canBrowse" class="@sm:hidden">{{ __('or') }}&nbsp;</span>
-                            <button type="button" class="underline underline-offset-2 cursor-pointer hover:text-gray-925 dark:hover:text-gray-200" @click.prevent="uploadFile">
-                                {{ __('choose a file') }}
-                            </button><span class="hidden @sm:inline">.</span>
+                            <span class="hidden @[31rem]:inline">{{ __('Drop asset here or') }}&nbsp;</span>
+                            <span v-if="canBrowse" class="@[31rem]:hidden">{{ __('or') }}&nbsp;</span>
+                            <!-- Keeps the full stop with the link, so it can't wrap onto a line of its own -->
+                            <span class="whitespace-nowrap"><button type="button" class="underline underline-offset-2 cursor-pointer hover:text-gray-925 dark:hover:text-gray-200" @click.prevent="uploadFile">
+                                <span v-if="canBrowse" class="@[31rem]:hidden">{{ __('upload') }}</span>
+                                <span :class="{ 'hidden @[31rem]:inline': canBrowse }">{{ __('choose a file') }}</span>
+                            </button><span class="hidden @[31rem]:inline">.</span></span>
                         </div>
                     </div>
 
@@ -217,7 +229,8 @@
                         v-if="selectedFilesText"
                         size="sm"
                         pill
-                        class="ms-auto self-start shrink-0 tabular-nums px-1.5!"
+                        class="ms-auto shrink-0 tabular-nums px-1.5!"
+                        :class="meta.rename_folder ? 'self-center' : 'self-start'"
                         :text="`${assets.length}/${maxFiles}`"
                         :aria-label="selectedFilesText"
                     />
@@ -372,6 +385,9 @@ import ItemActions from '@/components/actions/ItemActions.vue';
 import useCheckerboard from '@/composables/checkerboard.js';
 import { dedupeInFlight } from '@/util/dedupeInFlight.js';
 
+// Shows the field name in the pending folder message as a grey chip, rather than the CP's accent-coloured code
+const pendingCodeChip = '[&_code]:bg-gray-100! [&_code]:text-gray-800! [&_code]:rounded-sm [&_code]:px-1 dark:[&_code]:bg-gray-800! dark:[&_code]:text-gray-200!';
+
 export default {
     components: {
         AssetTile,
@@ -397,6 +413,7 @@ export default {
     setup() {
         const checkerboard = useCheckerboard();
         return {
+            pendingCodeChip,
             checkerboardIcon: checkerboard.icon,
             checkerboardMode: checkerboard.mode,
             cycleCheckerboard: checkerboard.cycle,

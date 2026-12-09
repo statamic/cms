@@ -178,6 +178,7 @@ onMounted(() => {
                                 option-value="value"
                                 :searchable="false"
                                 :size
+                                adaptive-width
                             >
                                 <template #option="{ icon, label }">
                                     <span class="inline-flex items-center gap-2">
@@ -193,12 +194,14 @@ onMounted(() => {
                                 </template>
                             </Combobox>
 
-                            <Switch v-if="allowCustomConditions" class="ms-4" size="sm" :label="__('Custom method passes')" :model-value="isCustom" @update:model-value="toggleCustom" />
-                            <Text v-if="allowCustomConditions" class="ms-2" :text="__('Custom method passes')" />
+                            <template v-if="allowCustomConditions && hasConditions">
+                                <Switch class="ms-4" size="sm" :label="__('Custom method passes')" :model-value="isCustom" @update:model-value="toggleCustom" />
+                                <Text class="ms-2" :text="__('Custom method passes')" />
+                            </template>
                         </div>
                     </template>
 
-                    <template v-else-if="!isCustom">
+                    <template v-else-if="hasConditions && !isCustom">
                         <div class="flex items-center gap-0.25">
                             <div class="logic-text__condition">
                                 <Combobox
@@ -213,7 +216,7 @@ onMounted(() => {
                                     adaptive-width
                                 >
                                     <template #selected-option="{ option }">
-                                        <span class="block truncate">{{ option.short_label }}</span>
+                                        <span class="block st-text-trim-truncate">{{ option.short_label }}</span>
                                     </template>
                                 </Combobox>
                             </div>

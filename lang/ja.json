@@ -1025,6 +1025,7 @@
     "Updater": "アップデーター",
     "Updates": "アップデート",
     "Upload": "アップロード",
+    "upload": "アップロード",
     "Upload failed. The file is larger than is allowed by your server.": "アップロードに失敗しました。ファイルがサーバーで許可されているサイズを超えています。",
     "Upload failed. The file might be larger than is allowed by your server.": "アップロードに失敗しました。ファイルがサーバーで許可されているサイズを超えている可能性があります。",
     "Upload file": "ファイルをアップロードする",

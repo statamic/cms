@@ -1025,6 +1025,7 @@
     "Updater": "Opdaterer",
     "Updates": "Opdateringer",
     "Upload": "Upload",
+    "upload": "upload",
     "Upload failed. The file is larger than is allowed by your server.": "Upload mislykkedes. Filen er større end tilladt af din server.",
     "Upload failed. The file might be larger than is allowed by your server.": "Upload mislykkedes. Filen kan være større end tilladt af din server.",
     "Upload file": "Upload fil",

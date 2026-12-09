@@ -1,6 +1,6 @@
 <script setup>
 import { ref, computed } from 'vue';
-import { Modal, Button, RadioGroup, Radio, CheckboxGroup, Checkbox } from '@ui';
+import { Modal, Button, Field, RadioGroup, Radio, CheckboxGroup, Checkbox } from '@ui';
 
 const emit = defineEmits(['close']);
 
@@ -64,15 +64,13 @@ function exportSubmissions() {
 <template>
     <Modal :title="__('Export Submissions')" open @update:open="emit('close')">
         <div class="space-y-6">
-            <div>
-                <label class="text-sm font-medium mb-1.5 block">{{ __('Format') }}</label>
+            <Field :label="__('Format')">
                 <RadioGroup v-model="format" inline>
                     <Radio v-for="exporter in exporters" :key="exporter.handle" :value="exporter.handle" :label="exporter.title" />
                 </RadioGroup>
-            </div>
+            </Field>
 
-            <div>
-                <label class="text-sm font-medium mb-1.5 block">{{ __('Submissions') }}</label>
+            <Field :label="__('Submissions')">
                 <RadioGroup v-model="scope">
                     <Radio value="all" :label="__('All Submissions')" />
                     <Radio
@@ -82,11 +80,10 @@ function exportSubmissions() {
                         :disabled="!hasFilteredScope"
                     />
                 </RadioGroup>
-            </div>
+            </Field>
 
-            <div v-if="canSelectColumns">
-                <div class="flex items-center justify-between mb-1.5">
-                    <label class="text-sm font-medium block">{{ __('Columns') }}</label>
+            <Field v-if="canSelectColumns" :label="__('Columns')">
+                <template #actions>
                     <button
                         type="button"
                         class="cursor-pointer text-xs text-gray-500 hover:text-gray-800 dark:hover:text-gray-200"
@@ -94,13 +91,13 @@ function exportSubmissions() {
                     >
                         {{ allColumnsSelected ? __('Deselect All') : __('Select All') }}
                     </button>
-                </div>
+                </template>
                 <div class="max-h-48 overflow-y-auto rounded-lg border border-gray-200 dark:border-gray-700 p-3">
                     <CheckboxGroup v-model="selectedColumns">
                         <Checkbox v-for="column in columns" :key="column.handle" :value="column.handle" :label="column.title" />
                     </CheckboxGroup>
                 </div>
-            </div>
+            </Field>
         </div>
 
         <template #footer>

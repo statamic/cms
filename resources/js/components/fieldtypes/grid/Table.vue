@@ -1,7 +1,7 @@
 <template>
     <table class="grid-table" :class="{ 'mb-4': rows.length > 0 }" v-if="rows.length > 0">
         <thead>
-            <tr>
+            <tr :ref="observeHeader">
                 <th class="w-3" v-if="grid.isReorderable"></th>
                 <grid-header-cell v-for="field in fields" :key="field.handle" :field="field" />
                 <th class="grid-row-controls row-controls"></th>
@@ -53,6 +53,7 @@ import View from './View.vue';
 import GridRow from './Row.vue';
 import GridHeaderCell from './HeaderCell.vue';
 import { SortableList, POINTER_DRAG_THRESHOLD } from '../../sortable/Sortable';
+import heightAsCssVariable from '@/util/height-as-css-variable.js';
 
 export default {
     mixins: [View],
@@ -61,6 +62,16 @@ export default {
         GridRow,
         GridHeaderCell,
         SortableList,
+    },
+
+    methods: {
+        // Row toolbars stick under the header, which grows when labels wrap
+        observeHeader(el) {
+            if (el === this.headerEl) return;
+            this.stopObservingHeader?.();
+            this.headerEl = el;
+            this.stopObservingHeader = el && heightAsCssVariable(el, () => el.closest('table'), '--grid-header-height');
+        },
     },
 
     setup() {

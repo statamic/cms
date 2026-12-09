@@ -1025,6 +1025,7 @@
     "Updater": "Updater",
     "Updates": "Pembaruan",
     "Upload": "Unggah",
+    "upload": "unggah",
     "Upload failed. The file is larger than is allowed by your server.": "Pengunggahan gagal. Ukuran berkas melebihi ukuran yang diizinkan oleh server Anda.",
     "Upload failed. The file might be larger than is allowed by your server.": "Pengunggahan gagal. Ukuran berkas mungkin lebih besar dari yang diizinkan oleh server Anda.",
     "Upload file": "Unggah data",

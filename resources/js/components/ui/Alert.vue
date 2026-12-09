@@ -43,11 +43,22 @@ const alertClasses = computed(() => {
             '[&_h1]:text-inherit! [&_h2]:text-inherit! [&_h3]:text-inherit! [&_h4]:text-inherit! [&_h5]:text-inherit! [&_h6]:text-inherit! [&_[data-ui-heading]]:text-inherit!',
             '[&_[data-ui-heading]]:-mt-0.5',
             '[&_[data-ui-heading].text-lg]:-mt-1',
-            '[&_[data-ui-heading].text-2xl]:mt-[-0.45rem] [&_[data-ui-heading].text-2xl]:mb-2',
+            // :not(:last-child) so the 2xl heading's 8px outranks the 4px every heading gets above (it used to lose to it)
+            '[&_[data-ui-heading].text-2xl]:mt-[-0.45rem] [&_[data-ui-heading].text-2xl:not(:last-child)]:mb-2',
             '[&_p:not(:last-child)]:mb-3',
             '[&_[data-ui-description]:not(:last-child)]:mb-3',
             '[&_[data-ui-description]]:text-inherit!',
             '[&_code]:px-0.75 [&_code]:mx-0.5 [&_code]:py-0.5 [&_code]:rounded-sm [&_code]:text-xs [&_code]:text-inherit!',
+            // With text alone (no heading), the text is trimmed to cap height top and bottom and the icon's equal negative margins make it
+            // take up exactly 1cap, so it's centred on the first line's capitals, and on a single line it's centred in the box too.
+            // text-box-edge is inherited, but a text-box shorthand further in (like Description's st-text-trim-start) resets it to the
+            // ascender, so the edge is set on everything inside as well. The icon only moves where text-box is supported.
+            [
+                '[&:not(:has([data-ui-heading],h1,h2,h3,h4,h5,h6))]:py-5',
+                '[&:not(:has([data-ui-heading],h1,h2,h3,h4,h5,h6))]:[&>div]:[text-box:cap_alphabetic]',
+                '[&:not(:has([data-ui-heading],h1,h2,h3,h4,h5,h6))]:[&>div_*]:[text-box-edge:cap_alphabetic]',
+                '[&:not(:has([data-ui-heading],h1,h2,h3,h4,h5,h6))]:supports-[text-box:cap_alphabetic]:[&>svg]:my-[calc((1cap_-_1.25rem)/2)]',
+            ].join(' '),
         ].join(' '),
         variants: {
             variant: {
