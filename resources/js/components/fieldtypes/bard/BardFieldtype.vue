@@ -413,6 +413,9 @@ export default {
     async mounted() {
         tiptap = await importTiptap();
 
+        // A Grid can unmount its rows while tiptap loads, when it switches from stacked to table mode.
+        if (this.isUnmounted) return;
+
         this.initToolbarButtons();
         this.initEditor();
 
@@ -450,6 +453,7 @@ export default {
     },
 
     beforeUnmount() {
+        this.isUnmounted = true;
         this.toolbarObserver?.disconnect();
         this.editor?.destroy();
         this.escBinding?.destroy();
