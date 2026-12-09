@@ -9,6 +9,7 @@ use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Queue;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
+use Statamic\Contracts\Revisions\Revision as RevisionContract;
 use Statamic\Events\EntryDeleted;
 use Statamic\Events\EntryDeleting;
 use Statamic\Events\RevisionDeleted;
@@ -620,6 +621,52 @@ class EntryRevisionsTest extends TestCase
     }
 
     #[Test]
+    public function it_restores_a_revision_referenced_by_something_other_than_its_timestamp()
+    {
+        $this->app->bind(RevisionContract::class, RevisionWithCustomReference::class);
+
+        $this->setTestBlueprint('test', ['foo' => ['type' => 'text']]);
+        $this->setTestRoles(['test' => ['access cp', 'view blog entries', 'edit blog entries']]);
+        $user = User::make()->id('user-1')->assignRole('test')->save();
+
+        tap(Revisions::make()
+            ->key('collections/blog/en/123')
+            ->date(Carbon::createFromTimestamp('1553546421', config('app.timezone')))
+            ->attributes([
+                'published' => true,
+                'slug' => 'existing-slug',
+                'data' => ['foo' => 'existing foo'],
+            ]))->save();
+
+        $entry = EntryFactory::id('123')
+            ->slug('test')
+            ->collection('blog')
+            ->published(false)
+            ->data([
+                'blueprint' => 'test',
+                'title' => 'Title',
+                'foo' => 'bar',
+            ])->create();
+
+        $this
+            ->actingAs($user)
+            ->get($entry->revisionsUrl())
+            ->assertOk()
+            ->assertJsonPath('0.revisions.0.reference', 'uuid-1553546421')
+            ->assertJsonPath('0.revisions.0.attributes.item_url', 'http://localhost/cp/collections/blog/entries/123/revisions/uuid-1553546421');
+
+        $this
+            ->actingAs($user)
+            ->restore($entry, ['revision' => 'uuid-1553546421'])
+            ->assertOk()
+            ->assertSessionHas('success');
+
+        $entry = Entry::find($entry->id());
+        $this->assertEquals('existing-slug', $entry->slug());
+        $this->assertEquals('existing foo', $entry->get('foo'));
+    }
+
+    #[Test]
     public function localized_entry_with_inherited_localizable_date_keeps_following_its_origin_when_reconstructed_from_revision()
     {
         $this->setSites([
@@ -1104,5 +1151,13 @@ class EntryRevisionsTest extends TestCase
         BlueprintRepository::partialMock();
         BlueprintRepository::shouldReceive('find')->with('test')->andReturn($blueprint);
         BlueprintRepository::shouldReceive('in')->with('collections/blog')->andReturn(collect(['test' => $blueprint]));
+    }
+}
+
+class RevisionWithCustomReference extends Revision
+{
+    public function reference()
+    {
+        return $this->isWorkingCopy() ? 'working' : 'uuid-'.$this->date()->timestamp;
     }
 }
