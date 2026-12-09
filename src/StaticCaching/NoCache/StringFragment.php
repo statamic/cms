@@ -4,11 +4,9 @@ namespace Statamic\StaticCaching\NoCache;
 
 use Statamic\Facades\File;
 use Statamic\Support\Arr;
-use Statamic\Support\Str;
 
 class StringFragment
 {
-    private $region;
     private $contents;
     private $extension;
     private $data;
@@ -16,7 +14,6 @@ class StringFragment
 
     public function __construct($region, $contents, $extension, $data)
     {
-        $this->region = $region;
         $this->contents = $contents;
         $this->extension = $extension;
         $this->data = $data;
@@ -25,30 +22,37 @@ class StringFragment
 
     public function render(): string
     {
-        view()->addNamespace('nocache', $this->directory);
-        File::makeDirectory($this->directory);
+        // Replaced rather than added, so the namespace doesn't gain a path on every render.
+        view()->replaceNamespace('nocache', $this->directory);
 
-        $path = $this->createTemporaryView($view = $this->region.Str::random());
+        $view = $this->createView();
 
         $this->data['__frontmatter'] = Arr::pull($this->data, 'view', []);
 
-        $rendered = view('nocache::'.$view, $this->data)->render();
-
-        File::delete($path);
-
-        return $rendered;
+        return view('nocache::'.$view, $this->data)->render();
     }
 
-    private function createTemporaryView($view): string
+    private function createView(): string
     {
+        // The view is named after its contents, not the request. Long-lived processes (like
+        // Octane workers) share the view finder, the view factory and the event dispatcher,
+        // which cache every view name they see, and Blade compiles each new path to a new
+        // file. A random name per render would make all of them grow on every request.
+        $view = 'fragment_'.sha1($this->extension.$this->contents);
+
         $path = vsprintf('%s/%s.%s', [
             $this->directory,
             $view,
             $this->extension,
         ]);
 
-        File::put($path, $this->contents);
+        if (! is_file($path)) {
+            File::makeDirectory($this->directory);
 
-        return $path;
+            // Written atomically, so a concurrent render never reads a half-written view.
+            app('files')->replace($path, $this->contents);
+        }
+
+        return $view;
     }
 }
