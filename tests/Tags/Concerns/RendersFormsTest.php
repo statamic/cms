@@ -109,6 +109,44 @@ HTML;
     }
 
     #[Test]
+    public function renderable_fields_keep_space_around_inline_formatting_elements()
+    {
+        $html = <<<'HTML'
+            <p>
+                Some <strong>strong</strong> and <em>emphasised</em> text with <code>code</code>, <b>bold</b> and <i>italic</i>.
+            </p>
+            <p>
+                <abbr title="Abbreviation">Abbr</abbr> and <mark>marked</mark> or <s>struck</s> text.
+            </p>
+            <label>
+                <input type="checkbox">
+                <small>Small</small> print
+            </label>
+            <aside>
+                <br>
+                <button>Go</button>
+            </aside>
+HTML;
+
+        $this->withFakeViews();
+        $this->viewShouldReturnRaw('statamic::forms.fields.short_answer', $html);
+
+        $expected = '<p>Some <strong>strong</strong> and <em>emphasised</em> text with <code>code</code>, <b>bold</b> and <i>italic</i>.</p><p><abbr title="Abbreviation">Abbr</abbr> and <mark>marked</mark> or <s>struck</s> text.</p><label><input type="checkbox"><small>Small</small> print</label><aside><br><button>Go</button></aside>';
+
+        $field = $this->createFormField('short_answer')['field'];
+
+        $this->assertEquals($expected, (string) $field);
+    }
+
+    #[Test]
+    public function banner_markdown_keeps_space_around_inline_formatting()
+    {
+        $field = $this->createFormField('banner', config: ['content' => 'Some **bold** and _italic_ text'])['field'];
+
+        $this->assertStringContainsString('<p>Some <strong>bold</strong> and <em>italic</em> text</p>', (string) $field);
+    }
+
+    #[Test]
     public function renderable_fields_receive_common_field_option_defaults()
     {
         $rendered = $this->createFormField('short_answer', old: self::MISSING);
