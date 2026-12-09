@@ -8,6 +8,8 @@
         table-layout: auto;
         /* Header above row toolbars, without lifting either above the outer Bard toolbar */
         isolation: isolate;
+        /* Where row toolbars stick: under the header, whose height Table.vue measures */
+        --grid-header-offset: calc(var(--grid-header-height, 37px) - 1px);
 
         thead th {
             /* Above its rows' sticky toolbars (--z-index-portal) */
@@ -40,12 +42,12 @@
 
         /* Grid fieldtype > Bard fieldtype */
         .bard-fixed-toolbar {
-            top: calc(var(--sticky-offset) + var(--spacing) * 9);
+            top: calc(var(--sticky-offset) + var(--grid-header-offset));
         }
 
         /* Bard field with a fixed toolbar > Grid fieldtype > Bard fieldtype */
         .bard-fieldtype:has(> .bard-fixed-toolbar) .bard-content & .bard-fixed-toolbar {
-            top: calc(var(--sticky-offset) + var(--spacing) * 19);
+            top: calc(var(--sticky-offset) + var(--spacing) * 10 + var(--grid-header-offset));
         }
 
         > tbody {
