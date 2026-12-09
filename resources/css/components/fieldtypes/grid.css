@@ -58,6 +58,11 @@
                     &:first-child.grid-cell {
                         @apply ltr:pl-3 rtl:pr-3;
                     }
+
+                    /* Room for a set's fields */
+                    &.grid-cell.has-sets {
+                        min-width: 16rem;
+                    }
         
                     &.drag-handle {
                         width: 1%;
