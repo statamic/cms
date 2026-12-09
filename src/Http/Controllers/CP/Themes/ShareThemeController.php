@@ -33,10 +33,7 @@ class ShareThemeController extends CpController
         }
 
         if ($response->unprocessableEntity() && $response->json('message')) {
-            return response()->json([
-                'message' => $response->json('message'),
-                'errors' => $response->json('errors', []),
-            ], 422);
+            return response()->json(['message' => $response->json('message')], 422);
         }
 
         if ($response->failed() || ! $response->json('url')) {

@@ -32,7 +32,9 @@ function share() {
             emit('shared');
         })
         .catch((e) => {
-            toast.error(e.response?.data?.message || __('messages.theme_share_failed'));
+            console.error(e);
+            const message = e.response?.status === 422 ? e.response.data?.message : null;
+            toast.error(message || __('messages.theme_share_failed'));
         });
 }
 </script>

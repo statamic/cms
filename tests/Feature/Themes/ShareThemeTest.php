@@ -50,7 +50,7 @@ class ShareThemeTest extends TestCase
     }
 
     #[Test]
-    public function it_forwards_marketplace_validation_errors()
+    public function it_forwards_marketplace_validation_messages()
     {
         Http::fake([self::ENDPOINT => Http::response([
             'message' => 'The colors.primary must be a valid CSS color.',
@@ -59,10 +59,7 @@ class ShareThemeTest extends TestCase
 
         $this->share()
             ->assertUnprocessable()
-            ->assertExactJson([
-                'message' => 'The colors.primary must be a valid CSS color.',
-                'errors' => ['colors.primary' => ['The colors.primary must be a valid CSS color.']],
-            ]);
+            ->assertExactJson(['message' => 'The colors.primary must be a valid CSS color.']);
     }
 
     #[Test]
