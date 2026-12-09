@@ -42,6 +42,7 @@
                     :container="extension.options.bard.meta.assets.container"
                     :folder="extension.options.bard.config.folder || '/'"
                     :restrict-folder-navigation="extension.options.bard.config.restrict_assets"
+                    :query-scopes="extension.options.bard.config.image_query_scopes || []"
                     :selected="selections"
                     :max-files="1"
                     :columns="extension.options.bard.meta.assets.columns"
