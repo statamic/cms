@@ -12,6 +12,7 @@
                 <ui-button
                     class="w-full min-w-0 shrink justify-between"
                     icon-append="chevron-down"
+                    content-class="min-w-0 flex-1"
                     :aria-expanded="compactOpen"
                     aria-haspopup="dialog"
                 >

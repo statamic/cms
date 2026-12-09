@@ -33,7 +33,8 @@ function share() {
         })
         .catch((e) => {
             console.error(e);
-            toast.error('Failed to share the theme. Please try again later.');
+            const message = e.response?.status === 422 ? e.response.data?.message : null;
+            toast.error(message || __('messages.theme_share_failed'));
         });
 }
 </script>

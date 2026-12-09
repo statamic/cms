@@ -86,7 +86,7 @@
                 v-if="index !== undefined && hasFields"
                 v-show="!collapsed"
                 :class="{ 'contain-paint': collapsed, 'isolate': !collapsed }"
-                class="border-t border-t-gray-300! dark:border-t-white/10!"
+                class="@container/panel border-t border-t-gray-300! dark:border-t-white/10!"
             >
                 <FieldsProvider
                     :fields="fields"

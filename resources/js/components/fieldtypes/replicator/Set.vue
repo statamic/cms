@@ -287,7 +287,7 @@ function onSetDropdownClosed() {
             <div
                 v-show="!collapsed && hasFields"
                 :class="{ 'contain-paint': collapsed, 'isolate': !collapsed }"
-                class="border-t border-t-gray-300! dark:border-t-white/10!"
+                class="@container/panel border-t border-t-gray-300! dark:border-t-white/10!"
             >
                 <div :tabindex="collapsed ? -1 : undefined" :inert="collapsed">
                     <FieldsProvider
