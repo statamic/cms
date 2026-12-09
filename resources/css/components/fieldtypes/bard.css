@@ -226,6 +226,11 @@
         }
     }
 
+    /* As tall before its buttons render as after (a size-8 button, py-1 and the border), so nothing jumps */
+    .bard-fieldtype > .bard-fixed-toolbar {
+        min-height: calc(var(--spacing) * 10 + 1px);
+    }
+
     /* The toolbar sticks where whatever's stuck above hands over; its content starts under it */
     .bard-fieldtype {
         --bard-top: var(--sticky-below, var(--sticky-offset));
