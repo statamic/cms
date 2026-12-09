@@ -81,7 +81,7 @@ return [
     'ta' => 'Tamil',
     'te' => 'Telugu',
     'th' => 'Thailändisch',
-    'tl' => 'Philippinisch',
+    'tl' => 'Filipino',
     'tr' => 'Türkisch',
     'uk' => 'Ukrainisch',
     'ur' => 'Urdu',
