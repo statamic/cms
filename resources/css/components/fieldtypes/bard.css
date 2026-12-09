@@ -219,6 +219,10 @@
             > .bard-fixed-toolbar {
                 position: unset;
             }
+            /* Its content then starts where the toolbar would have stuck */
+            > .bard-editor {
+                --sticky-below: var(--bard-top);
+            }
         }
     }
 
@@ -226,8 +230,8 @@
     .bard-fieldtype {
         --bard-top: var(--sticky-below, var(--sticky-offset));
     }
-    /* Its height comes from BardFieldtype.vue, as buttons can wrap */
-    .bard-fieldtype:has(> .bard-fixed-toolbar) .bard-content {
+    /* Its height comes from BardFieldtype.vue, as buttons can wrap. Only its own editor, not nested Bards */
+    .bard-fieldtype:has(> .bard-fixed-toolbar) > .bard-editor {
         --sticky-below: calc(var(--bard-top) + var(--bard-toolbar-height, 41px) - 1px);
     }
 }

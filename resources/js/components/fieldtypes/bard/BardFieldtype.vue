@@ -861,9 +861,7 @@ export default {
             this.buttons = buttons;
         },
 
-        // Rendering every toolbar button adds up on entries with lots of Bard fields, so they're
-        // only rendered once the editor is close to being scrolled into view, or its set is expanded.
-        // Nested content sticks under this toolbar, which grows when buttons wrap. Vue passes null on unmount.
+        // Nested content sticks under this toolbar, which grows when buttons wrap
         observeToolbarHeight(el) {
             if (el === this.toolbarEl) return;
             this.stopObservingToolbar?.();
@@ -871,6 +869,8 @@ export default {
             this.stopObservingToolbar = el && heightAsCssVariable(el, () => this.$refs.container, '--bard-toolbar-height');
         },
 
+        // Rendering every toolbar button adds up on entries with lots of Bard fields, so they're
+        // only rendered once the editor is close to being scrolled into view, or its set is expanded.
         observeToolbarVisibility() {
             this.toolbarObserver = new IntersectionObserver(
                 ([entry]) => {

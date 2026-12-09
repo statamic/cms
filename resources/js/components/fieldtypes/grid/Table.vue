@@ -65,7 +65,7 @@ export default {
     },
 
     methods: {
-        // Row toolbars stick under the header, which grows when labels wrap. Vue passes null on unmount.
+        // Row toolbars stick under the header, which grows when labels wrap
         observeHeader(el) {
             if (el === this.headerEl) return;
             this.stopObservingHeader?.();

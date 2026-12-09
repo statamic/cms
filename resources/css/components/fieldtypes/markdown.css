@@ -52,10 +52,7 @@
 [data-markdown-toolbar] {
     @apply flex items-center justify-between rounded-t-[calc(var(--radius-lg)-1px)] bg-gray-50 px-2 py-1 overflow-x-auto;
     @apply border-b border-gray-300 dark:border-white/20 dark:border-b-white/10 dark:bg-gray-925;
-}
-
-/* Sticks where whatever's stuck above hands over */
-[data-markdown-toolbar] {
+    /* Sticks where whatever's stuck above hands over */
     top: var(--sticky-below, var(--sticky-offset));
 }
 
