@@ -194,8 +194,7 @@ export default {
         bootingCallbacks = [];
 
         const el = document.getElementById('statamic');
-        const titleEl = document.getElementById('blade-title');
-        const bladeTitle = titleEl?.dataset.title;
+        const bladeTitle = document.title;
         const bladeContent = el?.innerHTML || '';
         const _this = this;
 
@@ -240,7 +239,13 @@ export default {
                 const app = await _this.configureApp(InertiaApp, props);
                 app.use(plugin).mount(el);
             },
-            title: (title) => title || bladeTitle
+            title: (title) => title || bladeTitle,
+            defaults: {
+                future: {
+                    // Valid HTML for the server-rendered <title> in the head partial.
+                    useDataInertiaHeadAttribute: true,
+                },
+            },
         })
 
         // Handle non-Inertia responses with full page reload

@@ -1025,6 +1025,7 @@
     "Updater": "Posodabljalnik",
     "Updates": "Posodobitve",
     "Upload": "Naloži",
+    "upload": "naloži",
     "Upload failed. The file is larger than is allowed by your server.": "Nalaganje ni uspelo. Datoteka je večja, kot dovoljuje vaš strežnik.",
     "Upload failed. The file might be larger than is allowed by your server.": "Nalaganje ni uspelo. Datoteka je morda večja, kot dovoljuje vaš strežnik.",
     "Upload file": "Naloži datoteko",
