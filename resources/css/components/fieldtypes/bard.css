@@ -22,7 +22,8 @@
         > * {
             @apply rounded-b-lg;
         }
-        .ProseMirror {
+        .ProseMirror,
+        .bard-loading {
             @apply min-h-40 p-2 leading-tight;
             @apply leading-normal @md/bard:p-2;
             @apply @lg/bard:p-4;
@@ -93,11 +94,18 @@
         @apply bg-white text-gray-925 dark:bg-gray-900 dark:text-gray-300;
     }
 
-    .bard-editor.mode\:minimal .ProseMirror {
+    /* Fields configured as read only get the same grey surface as other read-only controls. */
+    [data-ui-field-read-only] .bard-editor.mode\:read-only .ProseMirror {
+        @apply not-dark:bg-gray-100 text-gray-600 dark:text-gray-500;
+    }
+
+    .bard-editor.mode\:minimal .ProseMirror,
+    .bard-editor.mode\:minimal .bard-loading {
         min-height: 80px;
     }
 
-    .bard-editor.mode\:inline .ProseMirror {
+    .bard-editor.mode\:inline .ProseMirror,
+    .bard-editor.mode\:inline .bard-loading {
         @apply p-2;
         min-height: 38px;
         p {
@@ -109,7 +117,7 @@
 =================================================== */
 @layer ui {
     .bard-fixed-toolbar {
-        @apply top-0 flex items-start justify-between rounded-t-[calc(var(--radius-lg)-1px)] border-b border-gray-300 bg-gray-50 p-1 text-sm shadow-none px-2 py-1 dark:border-white/10 dark:bg-gray-925;
+        @apply top-(--sticky-offset) flex items-start justify-between rounded-t-[calc(var(--radius-lg)-1px)] border-b border-gray-300 bg-gray-50 p-1 text-sm shadow-none px-2 py-1 dark:border-white/10 dark:bg-gray-925;
 
         .bard-toolbar-button {
             @apply m-0 flex size-8 items-center justify-center rounded-sm px-1 text-center text-base text-gray-900 dark:text-gray-100;
@@ -194,7 +202,6 @@
         position: sticky;
         /* Opt out the toolbar of scroll anchoring. Firefox's scroll anchoring adjusts the scroll position to compensate for the perceived layout change, scrolling up to the parent Bard's top. */
         overflow-anchor: none;
-        @apply sm:-top-2;
         /* Prevent the sticky toolbar from hitting the very end of container, which causes it to overlap the container's border-radius */
         margin-block-end: 8px;
         /* Pull the subsequent element up to compensate for this. The focus ring adjustment here keeps the focus ring from disappearing into the toolbar, which would make the focus ring appear bottom heavy. */
@@ -215,30 +222,14 @@
         }
     }
 
-    /* Bard > Grid > Bard */
-    .bard-content .grid-fieldtype .bard-fixed-toolbar {
-        @apply top-16;
+    /* Bard field with a fixed toolbar > stacked Grid > Bard */
+    .bard-fieldtype:has(> .bard-fixed-toolbar) .bard-content .grid-stacked .bard-fixed-toolbar {
+        top: calc(var(--sticky-offset) + var(--spacing) * 10);
     }
 
-    /* Fixed toolbar inside a stack */
-    .stack-content .bard-fixed-toolbar {
-        top: -24px;
-    }
-
-    /* Responsive Wangjangling */
-    @media (width >= theme(--breakpoint-md)) {
-        /*  Fixed toolbar below fixed global header */
-        .bard-fixed-toolbar {
-            /* Fixed toolbar inside a stack */
-            .stack-content .bard-fieldtype .bard-fieldtype & {
-                top: 16px;
-            }
-        }
-
-        /* We don't need the `top` when in Live Preview */
-        .live-preview .bard-fixed-toolbar {
-            top: 0;
-        }
+    /* Grid > Bard in a stack. Top-level Grid headers don't stick there, so the Bard sits at the top */
+    .stack-content .grid-table .bard-fixed-toolbar {
+        top: var(--sticky-offset);
     }
 }
 /* BARD / MODES / FLOATING

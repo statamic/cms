@@ -48,7 +48,7 @@
                         :disabled="!canSave"
                         :variant="!revisionsEnabled ? 'primary' : 'default'"
                         @click.prevent="save"
-                        v-text="saveText"
+                        :text="saveText"
                         v-tooltip="saveAndCloseTooltip"
                     />
                 </save-button-options>
@@ -352,6 +352,7 @@ import {
     preferredOriginHandle,
     selectedSiteGroupLabel,
 } from '@/util/site-groups.js';
+import resetMetaFromResponse from '@/util/resetMetaFromResponse.js';
 import debounce from '@/util/debounce.js';
 import shortcutLabel from '@/util/shortcutLabel.js';
 import { computed, ref } from 'vue';
@@ -542,7 +543,7 @@ export default {
         },
 
         showLivePreviewButton() {
-            return !this.isPreviewing && !this.readOnly && !this.isCreating && this.isBase && this.livePreviewUrl;
+            return !this.isPreviewing && !this.readOnly && this.isBase && this.livePreviewUrl;
         },
 
         showVisitUrlButton() {
@@ -580,10 +581,10 @@ export default {
 
         publishButtonText() {
             if (this.canManagePublishState) {
-                return `${__('Publish')}…`;
+                return __('Publish...');
             }
 
-            return `${__('Create Revision')}…`;
+            return __('Create Revision...');
         },
 
         isUnpublishing() {
@@ -595,7 +596,7 @@ export default {
         },
 
         afterSaveOption() {
-            return this.getPreference('after_save') ?? 'listing';
+            return this.getPreference('after_save') ?? this.$config.get('afterSave');
         },
 
         defaultOriginHandle() {
@@ -930,6 +931,7 @@ export default {
                 clearTimeout(this.trackDirtyStateTimeout);
                 this.trackDirtyState = false;
                 this.values = resetValuesFromResponse(response.data.data.values, this.$refs.container);
+                this.meta = resetMetaFromResponse(response.data.data.meta, this.$refs.container);
                 this.trackDirtyStateTimeout = setTimeout(() => (this.trackDirtyState = true), 500);
                 this.activeLocalization.title = response.data.data.title;
                 this.activeLocalization.published = response.data.data.published;
@@ -966,6 +968,7 @@ export default {
                 clearTimeout(this.trackDirtyStateTimeout);
                 this.trackDirtyState = false;
                 this.values = resetValuesFromResponse(response.data.values, this.$refs.container);
+                this.meta = resetMetaFromResponse(response.data.meta, this.$refs.container);
                 this.trackDirtyStateTimeout = setTimeout(() => (this.trackDirtyState = true), 500);
                 this.initialPublished = response.data.published;
                 this.activeLocalization.published = response.data.published;

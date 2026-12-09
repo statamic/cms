@@ -3,6 +3,7 @@ import Head from '@/pages/layout/Head.vue';
 import { Header, CommandPaletteItem, Button, PublishContainer, DocsCallout } from '@ui';
 import { computed, onMounted, onUnmounted, ref, useTemplateRef } from 'vue';
 import { Pipeline, Request } from '@ui/Publish/SavePipeline.js';
+import { clone } from '@/bootstrap/globals.js';
 import { deepClone } from '@/util/clone.js';
 
 const props = defineProps({
@@ -25,7 +26,7 @@ function siteHandlesFromValues(values) {
 }
 
 const container = useTemplateRef('container');
-const values = ref(props.initialValues);
+const values = ref(clone(props.initialValues));
 const blueprintState = ref(deepClone(props.blueprint));
 const errors = ref({});
 const saving = ref(false);

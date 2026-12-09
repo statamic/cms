@@ -7,7 +7,8 @@ import { Button, Combobox, Icon, Input, Modal } from '@/components/ui';
 
 const emit = defineEmits(Fieldtype.emits);
 const props = defineProps(Fieldtype.props);
-const { isReadOnly, update } = Fieldtype.use(emit, props);
+const { isReadOnly, update, expose } = Fieldtype.use(emit, props);
+defineExpose(expose);
 
 const icons = ref([]);
 const loading = ref(true);
@@ -36,7 +37,7 @@ const selectedOption = computed(() => {
     return options.value.find((option) => option.value === props.value) ?? null;
 });
 
-const noneOption = { value: null, label: 'No Icon', none: true };
+const noneOption = { value: null, label: 'Remove icon', none: true };
 
 const filteredOptions = computed(() => {
     const matches = fuzzysort
@@ -46,7 +47,8 @@ const filteredOptions = computed(() => {
         })
         .map((result) => result.obj);
 
-    return search.value ? matches : [noneOption, ...matches];
+    // There's nothing to remove when no icon is set, so the remove tile only shows when there is one
+    return search.value || !props.value ? matches : [noneOption, ...matches];
 });
 
 function request() {
@@ -101,8 +103,13 @@ request();
 </script>
 
 <template>
+    <div v-if="loading" class="flex h-10 items-center gap-2 text-sm text-gray-500">
+        <Icon name="loading" class="size-4" />
+        {{ __('Loading') }}
+    </div>
+
     <Combobox
-        v-if="!loading && !isCompact"
+        v-else-if="!isCompact"
         clearable
         :disabled="config.disabled"
         :model-value="value"
@@ -135,7 +142,7 @@ request();
         </template>
     </Combobox>
 
-    <div v-else-if="!loading" class="flex items-center">
+    <div v-else class="flex items-center">
         <Button
             icon-only
             size="base"
@@ -158,7 +165,7 @@ request();
             v-model:open="isOpen"
             :blur="false"
             :title="__('Select Icon')"
-            class="xl:max-w-3xl 2xl:max-w-page"
+            class="xl:max-w-3xl"
         >
             <Input
                 v-model="search"
@@ -168,23 +175,36 @@ request();
                 type="text"
             />
 
-            <div class="st-custom-scrollbar max-h-[40vh] overflow-auto">
-                <div class="grid grid-cols-6 gap-1 sm:grid-cols-8 md:grid-cols-10 lg:grid-cols-12">
+            <!-- Room round the edge tiles so their focus rings aren't clipped by the scroll area -->
+            <div class="st-custom-scrollbar -m-1 max-h-[40vh] overflow-auto p-1">
+                <!-- As many tiles per row as fit, so the gaps stay within a few pixels at any modal width -->
+                <div class="grid grid-cols-[repeat(auto-fill,minmax(2.25rem,1fr))] gap-1">
                     <button
                         v-for="option in filteredOptions"
                         :key="option.none ? '__none__' : option.value"
                         type="button"
-                        class="flex size-9 items-center justify-center rounded-lg"
+                        class="flex size-9 items-center justify-center justify-self-center"
                         :aria-label="__(option.label)"
                         :aria-pressed="option.value === value"
-                        :class="{
-                            'bg-gray-100 dark:bg-gray-900': option.value === value,
-                            'hover:bg-gray-100 dark:hover:bg-gray-900': option.value !== value,
-                        }"
-                        :title="__(option.label)"
+                        :class="
+                            option.none
+                                ? 'group rounded-full'
+                                : {
+                                      'rounded-lg': true,
+                                      'bg-gray-100 dark:bg-gray-900': option.value === value,
+                                      'hover:bg-gray-100 dark:hover:bg-gray-900': option.value !== value,
+                                  }
+                        "
+                        :title="option.none ? undefined : __(option.label)"
+                        v-tooltip="option.none ? __(option.label) : null"
                         @click="selectIcon(option.value)"
                     >
-                        <Icon v-if="option.none" name="x" class="size-3.5 opacity-40" />
+                        <span
+                            v-if="option.none"
+                            class="flex size-8 items-center justify-center rounded-full border border-dashed border-gray-400 bg-gray-100 text-gray-800 group-hover:border-gray-500 group-hover:bg-gray-200 group-focus-visible:border-gray-500 group-focus-visible:bg-gray-200 dark:border-gray-500 dark:bg-gray-900 dark:text-gray-200 dark:group-hover:border-gray-400 dark:group-hover:bg-gray-800 dark:group-focus-visible:border-gray-400 dark:group-focus-visible:bg-gray-800"
+                        >
+                            <Icon name="x" class="size-4" />
+                        </span>
                         <Icon v-else-if="!option.html" :name="option.label" class="size-5" />
                         <div v-else v-html="option.html" class="[&>svg]:size-5" />
                     </button>

@@ -1025,6 +1025,7 @@
     "Updater": "Frissítő",
     "Updates": "Frissítések",
     "Upload": "Feltöltés",
+    "upload": "feltöltés",
     "Upload failed. The file is larger than is allowed by your server.": "Feltöltés sikertelen. A fájl nagyobb, mint amit a szerver engedélyez.",
     "Upload failed. The file might be larger than is allowed by your server.": "Feltöltés sikertelen. Lehet, hogy a fájl nagyobb, mint amit a szerver engedélyez.",
     "Upload file": "Fájl feltöltése",

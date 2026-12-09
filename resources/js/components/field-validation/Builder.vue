@@ -41,7 +41,10 @@
                 @added="ifSearchNotFoundAddCustom"
             >
                 <template #option="option">
-                    {{ option.display }} <code class="px-1 rounded-sm text-[0.8rem]">{{ valueWithoutTrailingColon(option.value) }}</code>
+                    <span v-if="option.create" class="truncate">{{ __('Add ":value"', { value: option.value }) }}</span>
+                    <template v-else>
+                        <span class="shrink-0 whitespace-nowrap">{{ option.display }}</span> <code class="min-w-0 truncate px-1 rounded-sm text-[0.8rem]">{{ valueWithoutTrailingColon(option.value) }}</code>
+                    </template>
                 </template>
 
                 <template #selected-options>
@@ -65,18 +68,21 @@
                 :mirror="false"
                 v-model="rules"
             >
-                <div class="flex flex-wrap gap-2">
+                <div class="flex flex-wrap gap-2" :class="{ 'mt-2.5': rules.length }">
                     <div
                         v-for="rule in rules"
                         :key="rule"
-                        class="sortable-item mt-2"
+                        class="sortable-item min-w-0 max-w-full"
                     >
-                        <Badge pill size="lg">
-                            {{ rule }}
+                        <Badge
+                            size="lg"
+                            class="*:st-text-trim-optical max-w-full whitespace-normal! py-1.25 supports-[text-box:ex_alphabetic]:py-2.5 rounded-2xl!"
+                        >
+                            <span class="min-w-0 break-all font-mono text-[0.8125rem] leading-[1.125rem]">{{ rule }}</span>
 
                             <button
                                 type="button"
-                                class="opacity-75 hover:opacity-100 cursor-pointer"
+                                class="shrink-0 opacity-75 hover:opacity-100 cursor-pointer"
                                 :aria-label="__('Remove :label', { label: rule })"
                                 @click="remove(rule)"
                             >
@@ -116,10 +122,15 @@ export default {
         config: {
             required: true,
         },
+        showUniqueValueRules: {
+            type: Boolean,
+            default: true,
+        },
     },
 
     data() {
         return {
+            initialized: false,
             isRequired: false,
             sometimesValidate: false,
             rules: [],
@@ -144,6 +155,7 @@ export default {
             return clone(RULES)
                 .filter((rule) => (rule.minVersion ? SemVer.gte(this.laravelVersion, rule.minVersion) : true))
                 .filter((rule) => (rule.maxVersion ? SemVer.lte(this.laravelVersion, rule.maxVersion) : true))
+                .filter((rule) => this.showUniqueValueRules || !rule.uniqueValue)
                 .map((rule) => {
                     return this.prepareRenderableRule(rule);
                 });
@@ -188,15 +200,19 @@ export default {
             }
         },
 
-        rules(value) {
-            this.resetState();
+        rules: {
+            handler(value) {
+                this.resetState();
 
-            this.$emit('updated', value);
+                if (this.initialized) this.$emit('updated', value);
+            },
+            deep: true,
         },
     },
 
     created() {
         this.getInitial();
+        this.$nextTick(() => this.initialized = true);
     },
 
     methods: {
@@ -256,8 +272,9 @@ export default {
 
         ifSearchNotFoundAddCustom() {
             let rulesSelect = this.$refs.rulesSelect;
-            let rule = rulesSelect.searchQuery.value;
+            let rule = rulesSelect?.searchQuery;
 
+            if (!rule) return;
             if (this.searchNotFound(rulesSelect) || this.hasUnfinishedParameters(rule)) return;
 
             this.add(rule);
@@ -272,7 +289,7 @@ export default {
         },
 
         searchNotFound(rulesSelect) {
-            return rulesSelect.searchQuery.value?.length === 0 || rulesSelect?.filteredOptions.length === 0;
+            return rulesSelect.filteredOptions.length === 0;
         },
 
         updated(rules) {

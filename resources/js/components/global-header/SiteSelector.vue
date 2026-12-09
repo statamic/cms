@@ -18,7 +18,7 @@
                 <div class="size-4 shrink-0">
                     <Icon name="globe-arrow" class="text-gray-900 dark:text-white dark:opacity-50" />
                 </div>
-                <span class="flex min-w-0 items-center gap-1.5">
+                <span class="flex min-w-0 items-center gap-1.5 max-[350px]:sr-only">
                     <template v-if="groupLabel(option)">
                         <span class="truncate">{{ groupLabel(option) }}</span>
                         <Icon name="chevron-right" class="size-3.5! opacity-75" aria-hidden="true" />
