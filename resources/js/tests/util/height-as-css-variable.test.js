@@ -29,7 +29,7 @@ test('it writes the rounded height to the variable on the target', () => {
     expect(target.style.getPropertyValue('--grid-header-height')).toBe('57px');
 });
 
-test('nothing is written while the target is missing', () => {
+test('it does nothing, without throwing, while the target is missing', () => {
     expect(() => {
         heightAsCssVariable(document.createElement('div'), () => null, '--x');
         callback([{ borderBoxSize: [{ blockSize: 10 }] }]);
