@@ -14,7 +14,7 @@
         "bacon/bacon-qr-code": "^3.0",
         "composer/semver": "^3.4",
         "guzzlehttp/guzzle": "^6.3 || ^7.0",
-        "inertiajs/inertia-laravel": "^2.0 || ^3.0",
+        "inertiajs/inertia-laravel": "^2.0.7 || ^3.0",
         "intervention/image": "^3.9.1 || ^4.0",
         "james-heinrich/getid3": "^1.9.21",
         "laravel/framework": "^12.40.0 || ^13.0",
@@ -58,7 +58,8 @@
         "spatie/laravel-ray": "^1.43.6"
     },
     "conflict": {
-        "algolia/algoliasearch-client-php": "<4.32"
+        "algolia/algoliasearch-client-php": "<4.32",
+        "statamic/eloquent-driver": "<5.14.0"
     },
     "suggest": {
         "algolia/algoliasearch-client-php": "Required to use Algolia search driver (^4.32)"

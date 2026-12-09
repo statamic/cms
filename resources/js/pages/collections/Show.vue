@@ -15,7 +15,7 @@
                         <DropdownItem v-if="canEdit" :text="__('Configure Collection')" icon="cog" :href="editUrl" />
                         <DropdownItem v-if="canEditBlueprints" :text="__('Edit Blueprints')" icon="blueprint-edit" :href="blueprintsUrl" />
                         <DropdownItem v-if="canEdit" :text="__('Scaffold Views')" icon="scaffold" :href="scaffoldUrl" />
-                        <DropdownSeparator v-if="canEdit || canEditBlueprints || actions.length" />
+                        <DropdownSeparator v-if="(canEdit || canEditBlueprints) && actions.length" />
                         <DropdownItem
                             v-for="action in actions"
                             :key="action.handle"
@@ -388,6 +388,8 @@ export default {
         view(view) {
             this.site = this.site || this.initialSite;
 
+            if (view === this.$preferences.get(`collections.${this.handle}.view`)) return;
+
             this.$preferences.set(`collections.${this.handle}.view`, view);
         },
     },
@@ -502,7 +504,7 @@ export default {
         treeActionCompleted(successful = null, response = {}) {
             Statamic.$progress.loading('action', false);
 
-            if (!successful) {
+            if (!successful || response.success === false) {
                 Statamic.$toast.error(response.message || __('Action failed'));
                 return;
             }
@@ -527,7 +529,7 @@ export default {
         },
 
         actionCompleted(successful, response = {}) {
-            if (!successful) {
+            if (!successful || response.success === false) {
                 Statamic.$toast.error(response.message || __('Action failed'));
                 return;
             }
@@ -536,7 +538,13 @@ export default {
                 Statamic.$toast.success(response.message || __('Action completed'));
             }
 
-            if (!response.redirect) router.reload();
+            if (!response.redirect) router.reload({ onSuccess: () => this.refreshCurrentView() });
+        },
+
+        refreshCurrentView() {
+            if (this.view === 'list') this.$refs.list?.refresh();
+            if (this.view === 'calendar') this.$refs.calendar?.refresh();
+            if (this.view === 'tree' && !this.treeIsDirty) this.$refs.tree?.refresh();
         },
 
         addToCommandPalette() {
@@ -544,6 +552,7 @@ export default {
                 category: Statamic.$commandPalette.category.Actions,
                 text: [__('Collection'), __('Configure')],
                 icon: 'cog',
+                when: () => this.canEdit,
                 url: this.editUrl,
             });
 
@@ -551,6 +560,7 @@ export default {
                 category: Statamic.$commandPalette.category.Actions,
                 text: [__('Collection'), __('Edit Blueprints')],
                 icon: 'blueprint-edit',
+                when: () => this.canEditBlueprints,
                 url: this.blueprintsUrl,
             });
 
@@ -558,6 +568,7 @@ export default {
                 category: Statamic.$commandPalette.category.Actions,
                 text: [__('Collection'), __('Scaffold Views')],
                 icon: 'scaffold',
+                when: () => this.canEdit,
                 url: this.scaffoldUrl,
             });
 

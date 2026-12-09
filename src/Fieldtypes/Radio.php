@@ -27,6 +27,9 @@ class Radio extends Fieldtype
                         'instructions' => __('statamic::fieldtypes.radio.config.options'),
                         'type' => 'array',
                         'expand' => true,
+                        'key_header' => __('Key'),
+                        'value_header' => __('Label').' ('.__('Optional').')',
+                        'add_button' => __('Add Option'),
                         'field' => [
                             'type' => 'text',
                         ],

@@ -1,25 +1,54 @@
 import characterWidths from './TruncateTextCharacterMap.js';
 
 const BASE_FONT_SIZE = 16;
+const FALLBACK_FONT_FAMILY = 'inter';
+
+// One observer for every truncated element. The browser hands all their resizes to a single callback, which measures every element before
+// changing any. With an observer each, every change came between two measurements, so the browser restyled the page once per element: a
+// grid of a few hundred files froze the tab for seconds.
+const watched = new WeakMap();
+let observer = null;
 
 /**
  * Observes the parent element for resize events and truncates the text
  * with a middle ellipsis when it overflows.
  *
- * Returns a cleanup function to disconnect the observer.
+ * Returns a cleanup function to stop observing.
  */
 export default function truncateOnResize(element, text, { ellipsis = '...' } = {}) {
     if (!element.offsetParent || !text) {
         return () => {};
     }
 
-    const observer = new ResizeObserver(() => {
-        element.textContent = middleTruncate(element, text, ellipsis);
+    const target = element.offsetParent;
+    const item = { element, text, ellipsis };
+    observer ??= new ResizeObserver(truncateAll);
+
+    if (!watched.has(target)) watched.set(target, new Set());
+    watched.get(target).add(item);
+
+    // Observing (again) reports the target's current size, so the new text is truncated straight away
+    observer.unobserve(target);
+    observer.observe(target);
+
+    return () => {
+        const items = watched.get(target);
+        items?.delete(item);
+        if (items?.size) return;
+        watched.delete(target);
+        observer.unobserve(target);
+    };
+}
+
+function truncateAll(entries) {
+    const items = entries.flatMap((entry) => [...(watched.get(entry.target) ?? [])]);
+
+    // Every measurement first, then every change, so the page is restyled once rather than once per element
+    const truncated = items.map(({ element, text, ellipsis }) => middleTruncate(element, text, ellipsis));
+
+    items.forEach(({ element }, i) => {
+        if (element.textContent !== truncated[i]) element.textContent = truncated[i];
     });
-
-    observer.observe(element.offsetParent);
-
-    return () => observer.disconnect();
 }
 
 /**
@@ -29,7 +58,7 @@ export default function truncateOnResize(element, text, { ellipsis = '...' } = {
 function middleTruncate(element, text, ellipsis) {
     const style = window.getComputedStyle(element);
     const fontSize = Number.parseFloat(style.fontSize);
-    const fontFamily = normalizeFontFamily(style.fontFamily.split(',')[0]);
+    const fontFamily = resolveFontFamily(style.fontFamily);
 
     const availableWidth = measureAvailableWidth(element);
 
@@ -62,6 +91,7 @@ function middleTruncate(element, text, ellipsis) {
 // Uses a precomputed character width map (at 16px base size) to estimate
 // text width without triggering DOM layout. Unmapped characters fall back
 // to 'W' width (the widest common character) for a safe overestimate.
+// Fonts without a map (e.g. system fonts) are estimated using the fallback map.
 
 function measureCharWidth(char, fontFamily, fontSize) {
     const widths = characterWidths[fontFamily] ?? {};
@@ -71,6 +101,15 @@ function measureCharWidth(char, fontFamily, fontSize) {
 
 function normalizeFontFamily(fontFamily) {
     return fontFamily.replaceAll('"', '').replaceAll("'", '').trim().toLowerCase();
+}
+
+function resolveFontFamily(fontFamilies) {
+    const mapped = fontFamilies
+        .split(',')
+        .map(normalizeFontFamily)
+        .find((fontFamily) => characterWidths[fontFamily]);
+
+    return mapped ?? FALLBACK_FONT_FAMILY;
 }
 
 function measureTextWidth(text, fontFamily, fontSize) {
