@@ -117,7 +117,7 @@
 =================================================== */
 @layer ui {
     .bard-fixed-toolbar {
-        @apply top-(--sticky-offset) flex items-start justify-between rounded-t-[calc(var(--radius-lg)-1px)] border-b border-gray-300 bg-gray-50 p-1 text-sm shadow-none px-2 py-1 dark:border-white/10 dark:bg-gray-925;
+        @apply top-[var(--bard-top,var(--sticky-offset))] flex items-start justify-between rounded-t-[calc(var(--radius-lg)-1px)] border-b border-gray-300 bg-gray-50 p-1 text-sm shadow-none px-2 py-1 dark:border-white/10 dark:bg-gray-925;
 
         .bard-toolbar-button {
             @apply m-0 flex size-8 items-center justify-center rounded-sm px-1 text-center text-base text-gray-900 dark:text-gray-100;
@@ -219,17 +219,26 @@
             > .bard-fixed-toolbar {
                 position: unset;
             }
+            /* Its content then starts where the toolbar would have stuck */
+            > .bard-editor {
+                --sticky-below: var(--bard-top);
+            }
         }
     }
 
-    /* Bard field with a fixed toolbar > stacked Grid > Bard */
-    .bard-fieldtype:has(> .bard-fixed-toolbar) .bard-content .grid-stacked .bard-fixed-toolbar {
-        top: calc(var(--sticky-offset) + var(--spacing) * 10);
+    /* The toolbar sticks where whatever's stuck above hands over; its content starts under it */
+    .bard-fieldtype {
+        --bard-top: var(--sticky-below, var(--sticky-offset));
+        /* One row of buttons: a size-8 button, py-1 and the border */
+        --bard-toolbar-row: calc(var(--spacing) * 10 + 1px);
     }
-
-    /* Grid > Bard in a stack. Top-level Grid headers don't stick there, so the Bard sits at the top */
-    .stack-content .grid-table .bard-fixed-toolbar {
-        top: var(--sticky-offset);
+    /* As tall before its buttons render as after, so nothing jumps */
+    .bard-fieldtype > .bard-fixed-toolbar {
+        min-height: var(--bard-toolbar-row);
+    }
+    /* Height from BardFieldtype.vue, as buttons can wrap. Own editor only, not nested Bards */
+    .bard-fieldtype:has(> .bard-fixed-toolbar) > .bard-editor {
+        --sticky-below: calc(var(--bard-top) + var(--bard-toolbar-height, var(--bard-toolbar-row)) - 1px);
     }
 }
 /* BARD / MODES / FLOATING

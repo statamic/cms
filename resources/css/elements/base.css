@@ -24,7 +24,7 @@
     --z-index-max: 5;
 
     /* Sticky toolbars and headers. Padded scroll areas set it to minus their top padding */
-    /* Nested ones add --spacing * 10 per Bard toolbar above them, and --grid-header-offset in a Grid */
+    /* Bard content and Grid rows pass --sticky-below down, so nested ones stick under them */
     --sticky-offset: 0px;
 
     /* Used for entry animations */
