@@ -62,6 +62,11 @@
                     &:first-child.grid-cell {
                         @apply ltr:pl-3 rtl:pr-3;
                     }
+
+                    /* Room for a set's fields */
+                    &.grid-cell:is(.bard-fieldtype, .replicator-fieldtype) {
+                        min-width: 25rem;
+                    }
         
                     &.drag-handle {
                         width: 1%;
