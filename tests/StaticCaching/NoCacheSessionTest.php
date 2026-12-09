@@ -65,6 +65,31 @@ class NoCacheSessionTest extends TestCase
     }
 
     #[Test]
+    public function when_pushing_a_region_it_will_filter_out_the_exception()
+    {
+        // Error views receive the exception, whose trace can hold closures when
+        // zend.exception_ignore_args is off, which would make the region unserializable.
+        $previous = ini_set('zend.exception_ignore_args', '0');
+
+        try {
+            $exception = (fn (\Closure $callback) => new \Exception('Not found'))(fn () => null);
+        } finally {
+            ini_set('zend.exception_ignore_args', $previous);
+        }
+
+        $session = new Session('/');
+
+        $region = $session->pushRegion('', [
+            'foo' => 'bar',
+            'exception' => $exception,
+        ], '');
+
+        $this->assertEquals([
+            'foo' => 'bar',
+        ], $session->region($region->key())->context());
+    }
+
+    #[Test]
     public function it_gets_the_fragment_data()
     {
         // fragment data should be the context,
