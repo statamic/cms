@@ -159,6 +159,23 @@ class ServiceProvider extends LaravelServiceProvider
         $this->app[ResponseStatusTracker::class]->registerMacros();
 
         $this->storeApplicationCachedResponses();
+
+        $this->forgetDriversBetweenOctaneRequests();
+    }
+
+    /**
+     * A driver is made with the current site (the file cacher writes each site's pages to
+     * its own path), and it's usually made while the app boots. Under Octane, the boot
+     * only happens once per worker, so drivers are made again for each request.
+     */
+    private function forgetDriversBetweenOctaneRequests()
+    {
+        // Listened for by name, since Octane isn't necessarily installed.
+        Event::listen('Laravel\Octane\Events\RequestReceived', function () {
+            if ($this->app->resolved(StaticCacheManager::class)) {
+                $this->app[StaticCacheManager::class]->forgetDrivers();
+            }
+        });
     }
 
     /**
