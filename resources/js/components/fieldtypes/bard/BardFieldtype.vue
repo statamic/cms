@@ -34,7 +34,7 @@
                         </div>
                     </publish-field-fullscreen-header>
 
-                    <div class="bard-fixed-toolbar" v-if="editor && !readOnly && showFixedToolbar && !fullScreenMode">
+                    <div class="bard-fixed-toolbar" :ref="observeToolbarHeight" v-if="editor && !readOnly && showFixedToolbar && !fullScreenMode">
                         <div class="no-select flex flex-1 flex-wrap items-center gap-1" v-if="toolbarIsFixed && toolbarIsNearViewport">
                             <component
                                 v-for="button in visibleButtons(buttons)"
@@ -184,6 +184,7 @@ import readTimeEstimate from 'read-time-estimate';
 import { common, createLowlight } from 'lowlight';
 import 'highlight.js/styles/github.css';
 import importTiptap from '@/util/tiptap.js';
+import heightAsCssVariable from '@/util/height-as-css-variable.js';
 import { computed } from 'vue';
 import { data_get } from "@/bootstrap/globals.js";
 import { useContentDirection } from '@/composables/content-direction';
@@ -862,6 +863,14 @@ export default {
 
         // Rendering every toolbar button adds up on entries with lots of Bard fields, so they're
         // only rendered once the editor is close to being scrolled into view, or its set is expanded.
+        // Nested content sticks under this toolbar, which grows when buttons wrap. Vue passes null on unmount.
+        observeToolbarHeight(el) {
+            if (el === this.toolbarEl) return;
+            this.stopObservingToolbar?.();
+            this.toolbarEl = el;
+            this.stopObservingToolbar = el && heightAsCssVariable(el, () => this.$refs.container, '--bard-toolbar-height');
+        },
+
         observeToolbarVisibility() {
             this.toolbarObserver = new IntersectionObserver(
                 ([entry]) => {

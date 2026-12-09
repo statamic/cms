@@ -54,24 +54,9 @@
     @apply border-b border-gray-300 dark:border-white/20 dark:border-b-white/10 dark:bg-gray-925;
 }
 
-/* Grid > Markdown, level with Grid > Bard */
-.grid-cell [data-markdown-toolbar] {
-    top: calc(var(--sticky-offset) + var(--grid-header-offset));
-}
-
-/* Top-level Grid headers don't stick in stacks */
-.stack-content .grid-cell [data-markdown-toolbar] {
-    top: var(--sticky-offset);
-}
-
-/* Bard field with a fixed toolbar > Grid > Markdown, level with Bard > Grid > Bard */
-.bard-fieldtype:has(> .bard-fixed-toolbar) .bard-content .grid-cell [data-markdown-toolbar] {
-    top: calc(var(--sticky-offset) + var(--spacing) * 10 + var(--grid-header-offset));
-}
-
-/* Bard field with a fixed toolbar > stacked Grid > Markdown, level with Bard > stacked Grid > Bard */
-.bard-fieldtype:has(> .bard-fixed-toolbar) .bard-content .grid-stacked [data-markdown-toolbar] {
-    top: calc(var(--sticky-offset) + var(--spacing) * 10);
+/* Sticks where whatever's stuck above hands over */
+[data-markdown-toolbar] {
+    top: var(--sticky-below, var(--sticky-offset));
 }
 
 /* Preview Mode Typography

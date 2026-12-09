@@ -53,6 +53,7 @@ import View from './View.vue';
 import GridRow from './Row.vue';
 import GridHeaderCell from './HeaderCell.vue';
 import { SortableList, POINTER_DRAG_THRESHOLD } from '../../sortable/Sortable';
+import heightAsCssVariable from '@/util/height-as-css-variable.js';
 
 export default {
     mixins: [View],
@@ -63,22 +64,13 @@ export default {
         SortableList,
     },
 
-    beforeUnmount() {
-        this.headerObserver?.disconnect();
-    },
-
     methods: {
-        // Row toolbars stick under the header, so the CSS needs its height when labels wrap.
-        // Set straight on the table so a resize doesn't re-render the Grid.
+        // Row toolbars stick under the header, which grows when labels wrap. Vue passes null on unmount.
         observeHeader(el) {
             if (el === this.headerEl) return;
-            this.headerObserver?.disconnect();
+            this.stopObservingHeader?.();
             this.headerEl = el;
-            if (!el) return;
-            this.headerObserver = new ResizeObserver(([entry]) => {
-                el.closest('table').style.setProperty('--grid-header-height', `${Math.round(entry.borderBoxSize[0].blockSize)}px`);
-            });
-            this.headerObserver.observe(el);
+            this.stopObservingHeader = el && heightAsCssVariable(el, () => el.closest('table'), '--grid-header-height');
         },
     },
 
