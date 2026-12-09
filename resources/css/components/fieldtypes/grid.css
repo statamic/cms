@@ -64,8 +64,8 @@
                     }
 
                     /* Room for a set's fields */
-                    &.grid-cell:is(.bard-fieldtype, .replicator-fieldtype) {
-                        min-width: 25rem;
+                    &.grid-cell.has-sets {
+                        min-width: 16rem;
                     }
         
                     &.drag-handle {
