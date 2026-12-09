@@ -24,6 +24,18 @@ Table Fieldtype
             .bard-fieldtype:has(> .bard-fixed-toolbar) .bard-content & {
                 top: calc(var(--sticky-offset) + var(--spacing) * 10);
             }
+            /* Grid > Table, under the Grid header */
+            .grid-cell & {
+                top: calc(var(--sticky-offset) + var(--grid-header-offset));
+            }
+            /* Top-level Grid headers don't stick in stacks */
+            .stack-content .grid-cell & {
+                top: var(--sticky-offset);
+            }
+            /* Bard field with a fixed toolbar > Grid > Table */
+            .bard-fieldtype:has(> .bard-fixed-toolbar) .bard-content .grid-cell & {
+                top: calc(var(--sticky-offset) + var(--spacing) * 10 + var(--grid-header-offset));
+            }
             display: table-cell;
             position: sticky;
             text-align: left;

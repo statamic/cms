@@ -1,7 +1,7 @@
 <template>
     <table class="grid-table" :class="{ 'mb-4': rows.length > 0 }" v-if="rows.length > 0">
         <thead>
-            <tr>
+            <tr :ref="observeHeader">
                 <th class="w-3" v-if="grid.isReorderable"></th>
                 <grid-header-cell v-for="field in fields" :key="field.handle" :field="field" />
                 <th class="grid-row-controls row-controls"></th>
@@ -61,6 +61,25 @@ export default {
         GridRow,
         GridHeaderCell,
         SortableList,
+    },
+
+    beforeUnmount() {
+        this.headerObserver?.disconnect();
+    },
+
+    methods: {
+        // Row toolbars stick under the header, so the CSS needs its height when labels wrap.
+        // Set straight on the table so a resize doesn't re-render the Grid.
+        observeHeader(el) {
+            if (el === this.headerEl) return;
+            this.headerObserver?.disconnect();
+            this.headerEl = el;
+            if (!el) return;
+            this.headerObserver = new ResizeObserver(([entry]) => {
+                el.closest('table').style.setProperty('--grid-header-height', `${Math.round(entry.borderBoxSize[0].blockSize)}px`);
+            });
+            this.headerObserver.observe(el);
+        },
     },
 
     setup() {
