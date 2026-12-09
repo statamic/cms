@@ -560,31 +560,27 @@ class DuplicateEntryTest extends TestCase
     }
 
     #[Test]
-    public function it_adds_duplicated_entry_to_tree()
+    public function it_adds_duplicated_entry_to_tree_when_parent_is_root()
     {
-        $this->setSites([
-            'en' => ['url' => 'http://domain.com/', 'locale' => 'en'],
-            'fr' => ['url' => 'http://domain.com/fr/', 'locale' => 'fr'],
-        ]);
+        $collection = tap(Collection::make('test')->structure((new CollectionStructure)->expectsRoot(true)))->save();
 
-        $structure = new CollectionStructure;
-        Collection::make('test')->sites(['en', 'fr'])->structure($structure)->save();
+        EntryFactory::id('root-id')->collection('test')->slug('root')->data(['title' => 'Root'])->create();
+        EntryFactory::id('alfa-id')->collection('test')->slug('alfa')->data(['title' => 'Alfa'])->create();
 
-        $entry = EntryFactory::id('alfa-id')->collection('test')->slug('alfa')->data(['title' => 'Alfa'])->create();
-        $entry->makeLocalization('fr')->id('alfa-id-fr')->slug('alfa-fr')->data(['title' => 'Alfa (French)'])->save();
+        $collection->structure()->in('en')->tree([['entry' => 'root-id'], ['entry' => 'alfa-id']])->save();
 
         // Make super user since this test isn't concerned with permissions.
         $this->actingAs(tap(User::make()->makeSuper())->save());
 
-        (new DuplicateEntry)->run(collect([
-            Entry::find('alfa-id-fr'),
-            Entry::find('alfa-id'),
-        ]), []);
+        (new DuplicateEntry)->run(collect([Entry::find('alfa-id')]), []);
 
-        Entry::all()->each(function ($entry) use ($structure) {
-            $tree = $structure->in($entry->site());
-            $this->assertEquals($entry, $tree->withEntries()->entry($entry->id()));
-        });
+        $duplicate = Entry::query()->where('slug', 'alfa-1')->first();
+
+        $this->assertEquals([
+            ['entry' => 'root-id'],
+            ['entry' => 'alfa-id'],
+            ['entry' => $duplicate->id()],
+        ], $collection->structure()->in('en')->fileData()['tree']);
     }
 
     private function entryData()

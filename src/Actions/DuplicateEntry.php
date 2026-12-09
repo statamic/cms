@@ -141,6 +141,10 @@ class DuplicateEntry extends Action
             return null;
         }
 
+        if ($entry->structure()->expectsRoot() && $entry->structure()->in($entry->locale())->root()['entry'] === $parentEntry->id()) {
+            return null;
+        }
+
         return $parentEntry;
     }
 
