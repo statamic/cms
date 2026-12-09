@@ -226,18 +226,19 @@
         }
     }
 
-    /* As tall before its buttons render as after (a size-8 button, py-1 and the border), so nothing jumps */
-    .bard-fieldtype > .bard-fixed-toolbar {
-        min-height: calc(var(--spacing) * 10 + 1px);
-    }
-
     /* The toolbar sticks where whatever's stuck above hands over; its content starts under it */
     .bard-fieldtype {
         --bard-top: var(--sticky-below, var(--sticky-offset));
+        /* One row of buttons: a size-8 button, py-1 and the border */
+        --bard-toolbar-row: calc(var(--spacing) * 10 + 1px);
     }
-    /* Its height comes from BardFieldtype.vue, as buttons can wrap. Only its own editor, not nested Bards */
+    /* As tall before its buttons render as after, so nothing jumps */
+    .bard-fieldtype > .bard-fixed-toolbar {
+        min-height: var(--bard-toolbar-row);
+    }
+    /* Height from BardFieldtype.vue, as buttons can wrap. Own editor only, not nested Bards */
     .bard-fieldtype:has(> .bard-fixed-toolbar) > .bard-editor {
-        --sticky-below: calc(var(--bard-top) + var(--bard-toolbar-height, 41px) - 1px);
+        --sticky-below: calc(var(--bard-top) + var(--bard-toolbar-height, var(--bard-toolbar-row)) - 1px);
     }
 }
 /* BARD / MODES / FLOATING
