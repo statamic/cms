@@ -21,7 +21,7 @@ class EntryQueryBuilder extends Builder implements QueryBuilder
     {
         if ($column === 'collection') {
             if ($this->nested) {
-                return parent::where('collectionHandle', $operator, $value, $boolean);
+                return parent::where('collectionHandle', ...array_slice(func_get_args(), 1));
             }
 
             $this->verifyCollectionBeforeStatus();

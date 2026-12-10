@@ -63,6 +63,17 @@ class EntryQueryBuilderTest extends TestCase
         $this->assertEquals(['id-4'], Entry::query()->whereIn('id', ['id-1', 'id-4'])->where('title', $value)->get()->map->id()->all());
     }
 
+    #[Test]
+    #[DataProvider('operatorValueProvider')]
+    public function nested_where_with_two_arguments_treats_an_operator_like_collection_as_the_value($value)
+    {
+        $this->createDummyCollectionAndEntries();
+        EntryFactory::id('id-4')->slug('post-4')->collection($value)->create();
+
+        $this->assertEquals(['id-4'], Entry::query()->where(fn ($query) => $query->where('collection', $value))->get()->map->id()->all());
+        $this->assertEquals(['id-4'], Entry::query()->where(fn ($query) => $query->where('collection', 'nope')->orWhere('collection', $value))->get()->map->id()->all());
+    }
+
     public static function operatorValueProvider()
     {
         return [
