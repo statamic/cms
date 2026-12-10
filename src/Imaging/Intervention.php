@@ -2,6 +2,7 @@
 
 namespace Statamic\Imaging;
 
+use Intervention\Image\Decoders\BinaryImageDecoder;
 use Intervention\Image\Drivers\Gd\Driver as GdDriver;
 use Intervention\Image\Drivers\Imagick\Driver as ImagickDriver;
 use Intervention\Image\ImageManager;
@@ -48,7 +49,7 @@ class Intervention
     {
         return static::isV4()
             ? $manager->decodeBinary($contents)
-            : $manager->read($contents);
+            : $manager->read($contents, BinaryImageDecoder::class);
     }
 
     public static function create(ImageManager $manager, int $width, int $height): ImageInterface
