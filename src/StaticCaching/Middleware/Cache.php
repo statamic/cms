@@ -204,6 +204,12 @@ class Cache
             return false;
         }
 
+        // Pages rendered with flashed validation errors or old input contain
+        // data specific to the current visitor, so they shouldn't be cached.
+        if ($request->hasSession() && $request->session()->hasAny(['errors', '_old_input'])) {
+            return false;
+        }
+
         return true;
     }
 

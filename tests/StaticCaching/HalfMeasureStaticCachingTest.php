@@ -4,7 +4,9 @@ namespace Tests\StaticCaching;
 
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\ViewErrorBag;
 use Orchestra\Testbench\Attributes\DefineEnvironment;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
 use Statamic\StaticCaching\Replacer;
 use Symfony\Component\HttpFoundation\Response;
@@ -68,6 +70,45 @@ class HalfMeasureStaticCachingTest extends TestCase
             ->assertSee('<h1>The About Page</h1> <p>This is the about page.</p>', false);
         $this->assertEquals(['bar'], $response->headers->all('foo'));
         $this->assertEquals(['bravo', 'charlie'], $response->headers->all('alfa'));
+    }
+
+    #[Test]
+    #[DataProvider('flashedSessionDataProvider')]
+    public function it_doesnt_cache_pages_rendered_with_flashed_form_data($key, $value)
+    {
+        $this->withStandardFakeViews();
+        $this->viewShouldReturnRaw('default', '<h1>{{ title }}</h1>');
+
+        $page = $this->createPage('about', ['with' => ['title' => 'The About Page']]);
+
+        $this
+            ->withSession([$key => $value])
+            ->get('/about')
+            ->assertOk()
+            ->assertSee('<h1>The About Page</h1>', false);
+
+        $page->set('title', 'Updated Title')->saveQuietly();
+
+        $this
+            ->flushSession()
+            ->get('/about')
+            ->assertOk()
+            ->assertSee('<h1>Updated Title</h1>', false);
+
+        $page->set('title', 'Updated Title Again')->saveQuietly();
+
+        $this
+            ->get('/about')
+            ->assertOk()
+            ->assertSee('<h1>Updated Title</h1>', false);
+    }
+
+    public static function flashedSessionDataProvider()
+    {
+        return [
+            'errors' => ['errors', new ViewErrorBag],
+            'old input' => ['_old_input', ['name' => 'Bob']],
+        ];
     }
 
     #[Test]

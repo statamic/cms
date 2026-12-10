@@ -2,6 +2,8 @@
 
 namespace Tests\StaticCaching;
 
+use Illuminate\Support\ViewErrorBag;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
 use Statamic\Facades\File;
 use Statamic\Facades\StaticCache;
@@ -158,6 +160,40 @@ class FullMeasureStaticCachingTest extends TestCase
         // The cached response should be the same as the initial response.
         $this->assertTrue(file_exists($this->dir.'/about_.html'));
         $this->assertEquals('<html><body>STATAMIC_CSRF_TOKEN<script>js here</script></body></html>', file_get_contents($this->dir.'/about_.html'));
+    }
+
+    #[Test]
+    #[DataProvider('flashedSessionDataProvider')]
+    public function pages_rendered_with_flashed_form_data_should_not_be_cached($key, $value)
+    {
+        $this->withFakeViews();
+        $this->viewShouldReturnRaw('layout', '<html><body>{{ template_content }}</body></html>');
+        $this->viewShouldReturnRaw('default', '{{ title }}');
+
+        $this->createPage('about', ['with' => ['title' => 'The About Page']]);
+
+        $this
+            ->withSession([$key => $value])
+            ->get('/about')
+            ->assertOk()
+            ->assertSee('The About Page');
+
+        $this->assertFalse(file_exists($this->dir.'/about_.html'));
+
+        $this
+            ->flushSession()
+            ->get('/about')
+            ->assertOk();
+
+        $this->assertTrue(file_exists($this->dir.'/about_.html'));
+    }
+
+    public static function flashedSessionDataProvider()
+    {
+        return [
+            'errors' => ['errors', new ViewErrorBag],
+            'old input' => ['_old_input', ['name' => 'Bob']],
+        ];
     }
 
     #[Test]
