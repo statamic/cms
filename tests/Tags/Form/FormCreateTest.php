@@ -667,6 +667,26 @@ EOT
         $this->assertStringNotContainsString('<b>Hey</b>', $output);
     }
 
+    #[Test]
+    #[DataProvider('templateLanguageProvider')]
+    public function it_escapes_ranking_old_input($language)
+    {
+        config(['statamic.templates.language' => $language]);
+
+        $this->createForm(['fields' => [
+            ['handle' => 'failing_field', 'field' => ['type' => 'short_answer', 'validate' => ['required']]],
+            ['handle' => 'rank', 'field' => ['type' => 'ranking', 'options' => ['a' => 'A', 'b' => 'B']]],
+        ]], 'escaping');
+
+        $this->post('/!/forms/escaping', ['rank' => ['"><b>Hey</b>', 'a']])
+            ->assertSessionHasInput('rank', ['"><b>Hey</b>', 'a']);
+
+        $output = $this->tag('{{ form:escaping }}{{ form:fields }}{{ field }}{{ /form:fields }}{{ /form:escaping }}');
+
+        $this->assertStringContainsString('&quot;&gt;&lt;b&gt;Hey&lt;/b&gt;', $output);
+        $this->assertStringNotContainsString('<b>Hey</b>', $output);
+    }
+
     public static function oldInputEscapingProvider()
     {
         $types = [
