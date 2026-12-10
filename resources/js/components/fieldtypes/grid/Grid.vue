@@ -1,7 +1,7 @@
 <template>
     <portal name="grid-fullscreen" :disabled="!fullScreenMode" :provide="provide">
         <element-container @resized="containerWidth = $event.width">
-            <div :class="{ '@apply fixed inset-0 min-h-screen overflow-scroll rounded-none bg-gray-100 dark:bg-gray-900': fullScreenMode }">
+            <div ref="container" :class="{ '@apply fixed inset-0 min-h-screen overflow-scroll rounded-none bg-gray-100 dark:bg-gray-900': fullScreenMode }">
                 <publish-field-fullscreen-header
                     v-if="fullScreenMode"
                     :title="config.display"
@@ -44,6 +44,7 @@
                         @moved="moved"
                         @focus="focused = true"
                         @blur="blurred"
+                        @overflow="tableOverflowed"
                     />
 
                     <ui-button size="sm" v-if="canAddRows" v-text="__(addRowButtonLabel)" @click.prevent="addRow" />
@@ -82,6 +83,7 @@ export default {
     data() {
         return {
             containerWidth: null,
+            minTableWidth: null,
             focused: false,
             fullScreenMode: false,
             deletingRow: null,
@@ -99,8 +101,9 @@ export default {
         component() {
             const stackAt = this.config.stack_at ?? 550;
             const isNarrow = this.fields.length > 1 && this.containerWidth < stackAt;
+            const tableDoesNotFit = this.minTableWidth !== null && this.containerWidth < this.minTableWidth;
 
-            return this.config.mode === 'stacked' || isNarrow ? 'GridStacked' : 'GridTable';
+            return this.config.mode === 'stacked' || isNarrow || tableDoesNotFit ? 'GridStacked' : 'GridTable';
         },
 
         fields() {
@@ -185,6 +188,16 @@ export default {
     },
 
     methods: {
+        // The table is wider than the Grid, so stack until the Grid is wide enough for it.
+        // Reads clientWidth now rather than waiting for the container's throttled resize.
+        tableOverflowed(overflow) {
+            const width = this.$refs.container?.clientWidth;
+            if (!width) return;
+
+            this.containerWidth = width;
+            this.minTableWidth = width + overflow;
+        },
+
         addRow() {
             const id = uniqid();
             const defaults = JSON.parse(JSON.stringify(this.meta.defaults));
