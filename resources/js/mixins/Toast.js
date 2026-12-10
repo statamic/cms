@@ -61,7 +61,7 @@ export default {
                     return el;
                 },
             ...opts};
-            this.$toasted.show(message, this.normalizeToastOptions(opts))
+            this.$toasted.show(this.toastMessage(message), this.normalizeToastOptions(opts))
         },
 
         setFlashSuccess(message, opts) {
@@ -72,7 +72,7 @@ export default {
                     return el;
                 },
             ...opts};
-            this.$toasted.success(message, this.normalizeToastOptions(opts))
+            this.$toasted.success(this.toastMessage(message), this.normalizeToastOptions(opts))
         },
 
         setFlashError(message, opts) {
@@ -84,7 +84,16 @@ export default {
                 },
                 ...opts
             };
-            this.$toasted.error(message, this.normalizeToastOptions(opts))
+            this.$toasted.error(this.toastMessage(message), this.normalizeToastOptions(opts))
+        },
+
+        toastMessage(message) {
+            if (message instanceof HTMLElement) return message;
+
+            const el = document.createElement('span');
+            el.textContent = message;
+
+            return el;
         },
 
         normalizeToastOptions(opts) {
