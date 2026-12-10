@@ -203,7 +203,7 @@
     "Collection already exists": "Kolekce již existuje",
     "Collection created": "Kolekce vytvořena",
     "Collection deleted": "Kolekce smazána",
-    "Collection is not available on site \":handle\".": "Kolekce není k dispozici na webu &quot; :handle &quot;.",
+    "Collection is not available on site \":handle\".": "Kolekce není k dispozici na webu \":handle\".",
     "Collection saved": "Kolekce uložena",
     "Collection tree deleted": "Strom kolekcí smazán",
     "Collection tree saved": "Strom kolekcí uložen",
