@@ -113,6 +113,12 @@ class AllowedFile implements ValidationRule
     {
     }
 
+    /** @internal */
+    public static function defaultExtensions(): array
+    {
+        return array_merge(static::EXTENSIONS, config('statamic.assets.additional_uploadable_extensions', []));
+    }
+
     public function validate(string $attribute, mixed $value, Closure $fail): void
     {
         if (! $this->isAllowedExtension($value)) {
@@ -126,7 +132,7 @@ class AllowedFile implements ValidationRule
             return false;
         }
 
-        $extensions = $this->allowedExtensions ?? array_merge(static::EXTENSIONS, config('statamic.assets.additional_uploadable_extensions', []));
+        $extensions = $this->allowedExtensions ?? static::defaultExtensions();
 
         return in_array(trim(strtolower($file->getClientOriginalExtension())), $extensions);
     }

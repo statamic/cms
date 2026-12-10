@@ -4,6 +4,7 @@ namespace Statamic\Http\Controllers\CP\Fieldtypes;
 
 use Facades\Statamic\Fields\FieldtypeRepository as Fieldtype;
 use Illuminate\Http\Request;
+use Illuminate\Support\Arr;
 use Statamic\Assets\FileUploader as Uploader;
 use Statamic\Fields\Field;
 use Statamic\Http\Controllers\CP\CpController;
@@ -16,7 +17,7 @@ class FilesFieldtypeController extends CpController
         $fieldtype = $request->config ? $this->fieldtype($request) : null;
 
         $request->validate([
-            'file' => ['file', new AllowedFile($fieldtype?->config('allowed_extensions'))],
+            'file' => ['file', new AllowedFile($this->allowedExtensions($fieldtype))],
         ]);
 
         $file = $request->file('file');
@@ -24,6 +25,17 @@ class FilesFieldtypeController extends CpController
         $path = Uploader::container($request->container)->upload($file);
 
         return ['data' => ['id' => $path]];
+    }
+
+    private function allowedExtensions($fieldtype): ?array
+    {
+        if (is_null($requested = $fieldtype?->config('allowed_extensions'))) {
+            return null;
+        }
+
+        $normalize = fn ($extensions) => array_map(fn ($extension) => trim(strtolower($extension)), Arr::wrap($extensions));
+
+        return array_values(array_intersect($normalize($requested), $normalize(AllowedFile::defaultExtensions())));
     }
 
     protected function fieldtype($request)

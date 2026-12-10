@@ -3,6 +3,7 @@
 namespace Statamic\Assets;
 
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Str;
 use Statamic\Facades\AssetContainer;
 use Symfony\Component\HttpFoundation\File\UploadedFile;
 
@@ -22,7 +23,11 @@ class FileUploader extends Uploader
 
     protected function uploadPath(UploadedFile $file)
     {
-        return now()->timestamp.'/'.$file->getClientOriginalName();
+        do {
+            $path = Str::random(16).'/'.now()->timestamp.'/'.$file->getClientOriginalName();
+        } while ($this->disk()->exists($this->uploadPathPrefix().$path));
+
+        return $path;
     }
 
     protected function uploadPathPrefix()
