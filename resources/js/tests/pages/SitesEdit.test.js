@@ -48,9 +48,10 @@ test('it warns before saving a changed site handle', () => {
 test('it warns before saving a changed handle when multisite is enabled', () => {
     multisiteEnabled = true;
     const confirm = vi.spyOn(window, 'confirm').mockReturnValue(false);
-    const wrapper = mountEdit({ sites: [{ handle: 'default' }, { handle: 'french' }] });
+    // With multisite on, sites are grouped, and ungrouped ones live under group_other_sites
+    const wrapper = mountEdit({ group_other_sites: [{ handle: 'default' }, { handle: 'french' }] });
 
-    data_set(wrapper.vm.values, 'sites.0.handle', 'english');
+    data_set(wrapper.vm.values, 'group_other_sites.0.handle', 'english');
     wrapper.vm.save();
 
     expect(confirm).toHaveBeenCalledOnce();
