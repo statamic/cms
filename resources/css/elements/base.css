@@ -23,6 +23,10 @@
     --z-index-modal: 4;
     --z-index-max: 5;
 
+    /* Sticky toolbars and headers. Padded scroll areas set it to minus their top padding */
+    /* Bard content and Grid rows pass --sticky-below down, so nested ones stick under them */
+    --sticky-offset: 0px;
+
     /* Used for entry animations */
     --starting-style-transition-duration: 0.125s;
 }

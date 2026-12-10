@@ -5,10 +5,13 @@ import {inject} from "vue";
 const layout = inject('layout', {});
 const isMaxWidthEnabled = layout.isMaxWidthEnabled;
 const toggleMaxWidth = layout.toggleMaxWidth;
+// Hidden when the page is no wider than the layout, as it would do nothing (see Layout.vue)
+const contentIsNarrow = layout.contentIsNarrow;
 </script>
 
 <template>
 	<button
+		v-if="!contentIsNarrow"
 		@click="toggleMaxWidth"
 		:aria-label="isMaxWidthEnabled ? __('Expand Layout') : __('Constrain Layout')"
 		v-tooltip="isMaxWidthEnabled ? __('Expand Layout') : __('Constrain Layout')"
