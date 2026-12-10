@@ -563,6 +563,8 @@ class PathDataManager
         $this->didFind = true;
         $this->reducedVar = null;
         $didScanSourceData = false;
+        $guardPath = [];
+        $hasDynamicKey = false;
 
         if ($data instanceof Arrayable) {
             $data = $data->toArray();
@@ -579,6 +581,14 @@ class PathDataManager
                     $this->reducedVar = $pathItem->name;
 
                     continue;
+                }
+
+                $guardPath[] = $pathItem->name;
+
+                if ($hasDynamicKey && ! $this->guardRuntimeAccess(implode('.', $guardPath))) {
+                    $this->resetInternalState();
+
+                    return null;
                 }
 
                 if ($pathItem->name == 'void' && count($path->pathParts) == 1) {
@@ -734,6 +744,15 @@ class PathDataManager
                     intval($pathItem->originalContent) == $pathItem->originalContent) {
                     $numericIndex = intval($pathItem->originalContent);
 
+                    $guardPath[] = $numericIndex;
+                    $hasDynamicKey = true;
+
+                    if (! $this->guardRuntimeAccess(implode('.', $guardPath))) {
+                        $this->resetInternalState();
+
+                        return null;
+                    }
+
                     if (array_key_exists($numericIndex, $this->reducedVar)) {
                         $this->reducedVar = $this->reducedVar[$numericIndex];
                     } else {
@@ -761,6 +780,15 @@ class PathDataManager
                         $retriever->setEnvironment($this->environment);
                         $retriever->setIsPaired(false);
                         $referencePath = $retriever->getData($pathItem, $data, true);
+                    }
+
+                    $guardPath[] = is_scalar($referencePath) ? $referencePath : '';
+                    $hasDynamicKey = true;
+
+                    if (! $this->guardRuntimeAccess(implode('.', $guardPath))) {
+                        $this->resetInternalState();
+
+                        return null;
                     }
 
                     if (is_numeric($referencePath) && array_key_exists($referencePath, $this->reducedVar)) {
