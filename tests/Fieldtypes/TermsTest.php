@@ -3,7 +3,9 @@
 namespace Tests\Fieldtypes;
 
 use Facades\Tests\Factories\EntryFactory;
+use Illuminate\Database\Events\QueryExecuted;
 use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\Event;
 use Mockery;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
@@ -493,6 +495,27 @@ class TermsTest extends TestCase
         $this->expectExceptionMessage('A terms fieldtype configures its available taxonomies using the `taxonomies` option, but only found `taxonomy`.');
 
         $this->fieldtype(['taxonomy' => 'categories'])->taxonomies();
+    }
+
+    #[Test]
+    public function it_returns_an_empty_collection_when_preprocessing_index_and_nothing_is_selected()
+    {
+        config(['statamic.system.fake_sql_queries' => true]);
+        $fieldtype = $this->fieldtype(['taxonomies' => 'tags']);
+
+        $queries = 0;
+        Event::listen(QueryExecuted::class, function () use (&$queries) {
+            $queries++;
+        });
+
+        foreach ([null, []] as $value) {
+            $preProcessed = $fieldtype->preProcessIndex($value);
+
+            $this->assertInstanceOf(Collection::class, $preProcessed);
+            $this->assertCount(0, $preProcessed);
+        }
+
+        $this->assertSame(0, $queries);
     }
 
     public function fieldtype($config = [], $parent = null, $handle = 'test', $parentField = null)

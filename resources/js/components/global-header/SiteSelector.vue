@@ -17,7 +17,7 @@
                 <div class="size-4">
                     <Icon name="globe-arrow" class="text-gray-900 dark:text-white dark:opacity-50" />
                 </div>
-                <span class="block truncate">{{ __(':name Site', { name: option.name }) }}</span>
+                <span class="block truncate max-[350px]:sr-only">{{ __(':name Site', { name: option.name }) }}</span>
             </template>
         </Select>
     </div>

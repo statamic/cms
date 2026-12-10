@@ -18,6 +18,7 @@ use Statamic\Facades\AssetContainer;
 use Statamic\Facades\Blueprint;
 use Statamic\Facades\Fieldset as FieldsetRepository;
 use Statamic\Facades\Form;
+use Statamic\Facades\FormSubmission;
 use Statamic\Fields\Fieldset;
 use Statamic\Forms\SendEmail;
 use Statamic\Statamic;
@@ -2193,6 +2194,16 @@ EOT
         $this->assertStringContainsString('name=,', $output);
 
         $form->querySubmissions()->get()->each->delete();
+    }
+
+    #[Test]
+    public function it_does_not_look_up_a_submission_when_there_is_no_partial_submission()
+    {
+        FormSubmission::partialMock()->shouldNotReceive('find');
+
+        $output = $this->tag('{{ form:contact js="alpine" }}{{ /form:contact }}');
+
+        $this->assertStringContainsString('<form', $output);
     }
 
     #[Test]
