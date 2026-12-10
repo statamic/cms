@@ -9,6 +9,7 @@ use Statamic\Facades\Scope;
 use Statamic\Facades\User;
 use Statamic\Facades\UserGroup;
 use Statamic\Http\Controllers\CP\CpController;
+use Statamic\Http\Middleware\CP\RequireElevatedSession;
 use Statamic\Http\Middleware\RequireStatamicPro;
 use Statamic\Http\Resources\CP\Users\Users;
 use Statamic\Statamic;
@@ -21,6 +22,7 @@ class UserGroupsController extends CpController
     public function __construct()
     {
         $this->middleware(RequireStatamicPro::class);
+        $this->middleware(RequireElevatedSession::class)->except(['index', 'show']);
     }
 
     public function index(Request $request)
@@ -196,7 +198,7 @@ class UserGroupsController extends CpController
 
         $blueprint = UserGroup::blueprint();
 
-        if (! User::current()->can('edit roles')) {
+        if (! User::current()->can('assign roles')) {
             $blueprint->ensureField('roles', ['visibility' => 'read_only']);
         }
 
