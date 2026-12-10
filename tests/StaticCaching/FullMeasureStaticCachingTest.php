@@ -164,7 +164,7 @@ class FullMeasureStaticCachingTest extends TestCase
 
     #[Test]
     #[DataProvider('flashedSessionDataProvider')]
-    public function pages_rendered_with_flashed_form_data_should_not_be_cached($key, $value)
+    public function pages_rendered_with_flashed_session_data_should_not_be_cached($session)
     {
         $this->withFakeViews();
         $this->viewShouldReturnRaw('layout', '<html><body>{{ template_content }}</body></html>');
@@ -173,7 +173,7 @@ class FullMeasureStaticCachingTest extends TestCase
         $this->createPage('about', ['with' => ['title' => 'The About Page']]);
 
         $this
-            ->withSession([$key => $value])
+            ->withSession($session)
             ->get('/about')
             ->assertOk()
             ->assertSee('The About Page');
@@ -191,8 +191,10 @@ class FullMeasureStaticCachingTest extends TestCase
     public static function flashedSessionDataProvider()
     {
         return [
-            'errors' => ['errors', new ViewErrorBag],
-            'old input' => ['_old_input', ['name' => 'Bob']],
+            'errors' => [['errors' => new ViewErrorBag]],
+            'old input' => [['_old_input' => ['name' => 'Bob']]],
+            'submission' => [['submission' => ['name' => 'Bob'], '_flash' => ['old' => ['submission'], 'new' => []]]],
+            'success message' => [['form.contact.success' => 'Submission successful.', '_flash' => ['old' => ['form.contact.success'], 'new' => []]]],
         ];
     }
 
