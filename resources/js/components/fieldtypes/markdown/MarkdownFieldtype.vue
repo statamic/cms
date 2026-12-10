@@ -268,6 +268,7 @@ export default {
                 words: 0,
             },
             escBinding: null,
+            fullScreenOpener: null,
             markdownPreviewText: null,
             showFloatingToolbar: false,
             floatingToolbarX: 0,
@@ -322,9 +323,25 @@ export default {
             this.fullScreenMode = false;
             this.escBinding.destroy();
             this.trackHeightUpdates();
+            this.returnFocusFromFullScreen();
+        },
+
+        // Back to whatever opened fullscreen, or the editor if that's gone (or a click didn't focus anything)
+        returnFocusFromFullScreen() {
+            const opener = this.fullScreenOpener;
+            this.fullScreenOpener = null;
+
+            this.$nextTick(() => {
+                if (opener?.isConnected && opener !== document.body) {
+                    opener.focus();
+                } else {
+                    this.codemirror?.focus();
+                }
+            });
         },
 
         openFullScreen() {
+            this.fullScreenOpener = document.activeElement;
             this.fullScreenMode = true;
             this.escBinding = this.$keys.bindGlobal('esc', this.closeFullScreen);
             this.trackHeightUpdates();

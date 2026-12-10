@@ -142,3 +142,35 @@ test('inline buttons wrap a whitespace-only selection as is', () => {
     editor.toggleInline('bold');
     expect(codemirror.getValue()).toBe('before\n**\n**\nafter');
 });
+
+function fullScreenCloser(opener) {
+    return {
+        fullScreenOpener: opener,
+        codemirror: { focus: vi.fn() },
+        $nextTick: (callback) => callback(),
+        returnFocusFromFullScreen: MarkdownFieldtype.methods.returnFocusFromFullScreen,
+    };
+}
+
+test('closing fullscreen returns focus to what opened it', () => {
+    const button = document.body.appendChild(document.createElement('button'));
+    const field = fullScreenCloser(button);
+
+    field.returnFocusFromFullScreen();
+
+    expect(document.activeElement).toBe(button);
+    expect(field.codemirror.focus).not.toHaveBeenCalled();
+    expect(field.fullScreenOpener).toBe(null);
+    button.remove();
+});
+
+test.each([
+    ['nothing was focused', () => document.body],
+    ['the opener has gone', () => document.createElement('button')],
+])('closing fullscreen focuses the editor when %s', (_, opener) => {
+    const field = fullScreenCloser(opener());
+
+    field.returnFocusFromFullScreen();
+
+    expect(field.codemirror.focus).toHaveBeenCalled();
+});
