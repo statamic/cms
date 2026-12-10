@@ -1941,7 +1941,15 @@ class CoreModifiers extends Modifier
      */
     public function partial($value, $params, $context)
     {
-        $name = $this->getFromContext($context, $params);
+        $name = (string) $this->getFromContext($context, $params);
+
+        if (
+            str_contains($name, '\\')
+            || ($name !== '' && Path::isAbsolute($name))
+            || in_array('..', explode('/', $name), true)
+        ) {
+            return '';
+        }
 
         $partial = 'partials/'.$name.'.html';
 
