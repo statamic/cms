@@ -173,8 +173,12 @@ class AssetsController extends CpController
             ? $this->authorize('reupload', $asset)
             : $this->authorize('store', [AssetContract::class, $asset->container()]);
 
+        $source = $asset->contents();
+
+        abort_unless($this->isCroppableImage($source), 422, __('The asset is not an image.'));
+
         $contents = app(CropProcessor::class)->crop(
-            $asset->contents(),
+            $source,
             $extension,
             $request->integer('x'),
             $request->integer('y'),
@@ -222,6 +226,13 @@ class AssetsController extends CpController
             ['file' => $file],
             ['file' => array_merge(['file', new AllowedFile], $rules)]
         )->validate();
+    }
+
+    private function isCroppableImage($contents)
+    {
+        $mimeType = (new \finfo(FILEINFO_MIME_TYPE))->buffer($contents);
+
+        return in_array($mimeType, ['image/jpeg', 'image/png', 'image/gif', 'image/webp', 'image/avif']);
     }
 
     private function normalizeExtension($extension)
