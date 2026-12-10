@@ -23,8 +23,6 @@ class FilesTest extends TestCase
     {
         parent::setUp();
 
-        Str::createRandomStringsUsing(fn () => 'random');
-
         config(['statamic.assets.image_manipulation.presets.upload' => [
             'w' => '15',
             'h' => '20',
@@ -42,6 +40,8 @@ class FilesTest extends TestCase
     #[DataProvider('uploadProvider')]
     public function it_uploads_a_file($container, $isImage, $expectedPath, $expectedWidth, $expectedHeight)
     {
+        Str::createRandomStringsUsing(fn () => 'random');
+
         $glideDir = storage_path('statamic/glide/tmp');
         app('files')->deleteDirectory($glideDir);
 
@@ -85,6 +85,8 @@ class FilesTest extends TestCase
     #[DataProvider('unnormalizedSvgExtensionProvider')]
     public function it_sanitizes_svgs_on_upload_regardless_of_how_the_extension_is_written($extension)
     {
+        Str::createRandomStringsUsing(fn () => 'random');
+
         if (trim($extension) !== $extension) {
             $this->markTestSkippedInWindows('Windows does not allow filenames with trailing whitespace.');
         }
@@ -157,6 +159,8 @@ class FilesTest extends TestCase
     #[Test]
     public function it_allows_config_to_narrow_the_allowlist()
     {
+        Str::createRandomStringsUsing(fn () => 'random');
+
         Date::setTestNow(Date::createFromTimestamp(1671484636, config('app.timezone')));
 
         $disk = Storage::fake('local');
@@ -187,6 +191,8 @@ class FilesTest extends TestCase
     #[Test]
     public function it_allows_config_to_use_additional_uploadable_extensions()
     {
+        Str::createRandomStringsUsing(fn () => 'random');
+
         config(['statamic.assets.additional_uploadable_extensions' => ['xyz']]);
 
         Date::setTestNow(Date::createFromTimestamp(1671484636, config('app.timezone')));
@@ -214,6 +220,23 @@ class FilesTest extends TestCase
             ->actingAs(tap(User::make()->makeSuper())->save())
             ->postJson('/cp/fieldtypes/files/upload', [
                 'file' => UploadedFile::fake()->createWithContent('probe.html', '<p>test</p>'),
+            ])
+            ->assertUnprocessable()
+            ->assertJsonValidationErrors('file');
+
+        $this->assertEmpty($disk->allFiles());
+    }
+
+    #[Test]
+    public function it_rejects_non_string_extensions_in_config()
+    {
+        $disk = Storage::fake('local');
+
+        $this
+            ->actingAs(tap(User::make()->makeSuper())->save())
+            ->postJson('/cp/fieldtypes/files/upload', [
+                'file' => UploadedFile::fake()->create('test.pdf'),
+                'config' => $this->encodeConfig(['type' => 'files', 'allowed_extensions' => [['pdf']]]),
             ])
             ->assertUnprocessable()
             ->assertJsonValidationErrors('file');
