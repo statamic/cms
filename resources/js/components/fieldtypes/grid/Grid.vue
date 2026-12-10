@@ -188,7 +188,8 @@ export default {
     },
 
     methods: {
-        // The table is wider than the Grid, so stack until the Grid is wide enough for it
+        // The table is wider than the Grid, so stack until the Grid is wide enough for it.
+        // Reads clientWidth now rather than waiting for the container's throttled resize.
         tableOverflowed(overflow) {
             const width = this.$refs.container?.clientWidth;
             if (!width) return;
