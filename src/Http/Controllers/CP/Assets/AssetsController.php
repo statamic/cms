@@ -175,7 +175,7 @@ class AssetsController extends CpController
 
         $source = $asset->contents();
 
-        abort_unless($this->isCroppableImage($source), 422, __('The asset is not an image.'));
+        abort_unless($this->isCroppableImage($source, $asset->extension()), 422, __('The asset is not an image.'));
 
         $contents = app(CropProcessor::class)->crop(
             $source,
@@ -228,11 +228,18 @@ class AssetsController extends CpController
         )->validate();
     }
 
-    private function isCroppableImage($contents)
+    private function isCroppableImage($contents, $extension)
     {
         $mimeType = (new \finfo(FILEINFO_MIME_TYPE))->buffer($contents);
 
-        return in_array($mimeType, ['image/jpeg', 'image/png', 'image/gif', 'image/webp', 'image/avif']);
+        $allowed = ['image/jpeg', 'image/png', 'image/gif', 'image/webp', 'image/avif'];
+
+        // Some AVIF files declare a generic HEIF brand, so they're detected as HEIF.
+        if (strtolower($extension) === 'avif') {
+            $allowed = [...$allowed, 'image/heif', 'image/heif-sequence'];
+        }
+
+        return in_array($mimeType, $allowed);
     }
 
     private function normalizeExtension($extension)

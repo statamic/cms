@@ -253,6 +253,33 @@ class CropAssetTest extends TestCase
     }
 
     #[Test]
+    public function it_can_crop_an_avif_image_with_a_generic_heif_brand()
+    {
+        $this->mock(CropProcessor::class)->shouldReceive('crop')->once()->andReturn('cropped');
+        Event::fake([AssetUploaded::class]);
+
+        Storage::disk('test')->put('path/to/photo.avif', "\x00\x00\x00\x1cftypmif1\x00\x00\x00\x00mif1avifmiaf");
+        $this->container->makeAsset('path/to/photo.avif')->save();
+
+        $this
+            ->actingAs($this->userWithPermission())
+            ->postJson($this->cropRoute('path/to/photo.avif'), ['x' => 0, 'y' => 0, 'width' => 100, 'height' => 100])
+            ->assertOk();
+    }
+
+    #[Test]
+    public function it_does_not_crop_a_heif_image_with_another_extension()
+    {
+        Storage::disk('test')->put('path/to/photo.jpg', "\x00\x00\x00\x1cftypmif1\x00\x00\x00\x00mif1heicmiaf");
+        $this->container->makeAsset('path/to/photo.jpg')->save();
+
+        $this
+            ->actingAs($this->userWithPermission())
+            ->postJson($this->cropRoute('path/to/photo.jpg'), ['x' => 0, 'y' => 0, 'width' => 10, 'height' => 10])
+            ->assertStatus(422);
+    }
+
+    #[Test]
     public function it_does_not_crop_an_svg_with_an_image_extension()
     {
         Storage::disk('test')->put('path/to/vector.png', '<svg xmlns="http://www.w3.org/2000/svg" width="20" height="10"><rect width="20" height="10" fill="red"/></svg>');
