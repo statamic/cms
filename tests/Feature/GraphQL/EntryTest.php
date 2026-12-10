@@ -948,7 +948,7 @@ GQL;
     }
 
     #[Test]
-    public function it_does_not_find_entries_in_non_allowed_collections_using_filters()
+    public function it_cannot_filter_entry_by_collection()
     {
         config()->set('statamic.graphql.resources.collections', [
             'blog' => ['enabled' => true, 'allowed_filters' => ['collection', 'title']],
@@ -966,8 +966,19 @@ GQL;
         $this
             ->withoutExceptionHandling()
             ->post('/graphql', ['query' => $query])
-            ->assertGqlOk()
-            ->assertExactJson(['data' => ['entry' => null]]);
+            ->assertJson([
+                'errors' => [[
+                    'message' => 'validation',
+                    'extensions' => [
+                        'validation' => [
+                            'filter' => ['Forbidden: collection'],
+                        ],
+                    ],
+                ]],
+                'data' => [
+                    'entry' => null,
+                ],
+            ]);
     }
 
     #[Test]

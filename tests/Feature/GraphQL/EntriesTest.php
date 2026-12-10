@@ -404,6 +404,44 @@ GQL;
     }
 
     #[Test]
+    public function it_cannot_filter_entries_by_collection()
+    {
+        $this->createEntries();
+
+        config()->set('statamic.graphql.resources.collections', [
+            'blog' => ['enabled' => true, 'allowed_filters' => ['collection', 'title']],
+            'events' => false,
+        ]);
+
+        $query = <<<'GQL'
+{
+    entries(filter: { collection: "events" }) {
+        data {
+            id
+        }
+    }
+}
+GQL;
+
+        $this
+            ->withoutExceptionHandling()
+            ->post('/graphql', ['query' => $query])
+            ->assertJson([
+                'errors' => [[
+                    'message' => 'validation',
+                    'extensions' => [
+                        'validation' => [
+                            'filter' => ['Forbidden: collection'],
+                        ],
+                    ],
+                ]],
+                'data' => [
+                    'entries' => null,
+                ],
+            ]);
+    }
+
+    #[Test]
     public function it_can_filter_collection_entries_when_configuration_allows_for_it()
     {
         $this->createEntries();

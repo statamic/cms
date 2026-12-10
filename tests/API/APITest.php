@@ -595,6 +595,69 @@ class APITest extends TestCase
         ]);
     }
 
+    #[Test]
+    public function it_never_allows_filtering_collection_entries_by_collection()
+    {
+        Facades\Config::set('statamic.api.resources.collections', [
+            'blog' => ['enabled' => true, 'allowed_filters' => ['collection']],
+            'secret' => false,
+        ]);
+
+        $this->makeCollection('blog')->save();
+        $this->makeCollection('secret')->save();
+        $this->makeEntry('blog', 'one')->save();
+        $this->makeEntry('secret', 'two')->save();
+
+        $this
+            ->get('/api/collections/blog/entries?filter[collection]=secret')
+            ->assertJson([
+                'message' => 'Forbidden filter: collection',
+            ]);
+    }
+
+    #[Test]
+    public function it_never_allows_filtering_term_entries_by_collection()
+    {
+        Facades\Config::set('statamic.api.resources.taxonomies', true);
+        Facades\Config::set('statamic.api.resources.collections', [
+            'blog' => ['enabled' => true, 'allowed_filters' => ['collection']],
+            'secret' => false,
+        ]);
+
+        $this->makeTaxonomy('topics')->save();
+        $this->makeTerm('topics', 'dance')->save();
+        $this->makeCollection('blog')->taxonomies(['topics'])->save();
+        $this->makeCollection('secret')->taxonomies(['topics'])->save();
+        $this->makeEntry('blog', 'one')->data(['topics' => 'dance'])->save();
+        $this->makeEntry('secret', 'two')->data(['topics' => 'dance'])->save();
+
+        $this
+            ->get('/api/taxonomies/topics/terms/dance/entries?filter[collection]=secret')
+            ->assertJson([
+                'message' => 'Forbidden filter: collection',
+            ]);
+    }
+
+    #[Test]
+    public function it_never_allows_filtering_terms_by_taxonomy()
+    {
+        Facades\Config::set('statamic.api.resources.taxonomies', [
+            'tags' => ['enabled' => true, 'allowed_filters' => ['taxonomy:is']],
+            'secret' => false,
+        ]);
+
+        $this->makeTaxonomy('tags')->save();
+        $this->makeTaxonomy('secret')->save();
+        $this->makeTerm('tags', 'one')->save();
+        $this->makeTerm('secret', 'two')->save();
+
+        $this
+            ->get('/api/taxonomies/tags/terms?filter[taxonomy:is]=secret')
+            ->assertJson([
+                'message' => 'Forbidden filter: taxonomy:is',
+            ]);
+    }
+
     private function makeCollection($handle)
     {
         return Facades\Collection::make($handle);

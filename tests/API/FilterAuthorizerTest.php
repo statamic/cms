@@ -354,6 +354,30 @@ class FilterAuthorizerTest extends TestCase
         $this->assertEqualsCanonicalizing(['name', 'email'], FilterAuthorizer::allowedForResource($configFile, 'users'));
     }
 
+    #[Test]
+    #[DataProvider('configFileProvider')]
+    public function it_never_allows_filtering_by_the_sub_resource_key($configFile)
+    {
+        Config::set("statamic.{$configFile}.resources", [
+            'collections' => [
+                '*' => ['enabled' => true, 'allowed_filters' => ['collection']],
+                'blog' => ['allowed_filters' => ['title', 'collection']],
+            ],
+            'taxonomies' => [
+                '*' => ['enabled' => true, 'allowed_filters' => ['taxonomy']],
+                'tags' => ['allowed_filters' => ['title', 'taxonomy', 'taxonomy:is']],
+            ],
+        ]);
+
+        $this->assertEqualsCanonicalizing(['title'], FilterAuthorizer::allowedForSubResources($configFile, 'collections', 'blog'));
+        $this->assertEqualsCanonicalizing([], FilterAuthorizer::allowedForSubResources($configFile, 'collections', ['blog', 'pages']));
+        $this->assertEqualsCanonicalizing([], FilterAuthorizer::allowedForSubResources($configFile, 'collections', '*'));
+
+        $this->assertEqualsCanonicalizing(['title'], FilterAuthorizer::allowedForSubResources($configFile, 'taxonomies', 'tags'));
+        $this->assertEqualsCanonicalizing([], FilterAuthorizer::allowedForSubResources($configFile, 'taxonomies', ['tags', 'topics']));
+        $this->assertEqualsCanonicalizing([], FilterAuthorizer::allowedForSubResources($configFile, 'taxonomies', '*'));
+    }
+
     private function makeGlobalSet($handle)
     {
         $set = Facades\GlobalSet::make()->handle($handle);
