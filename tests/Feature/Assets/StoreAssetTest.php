@@ -169,18 +169,31 @@ class StoreAssetTest extends TestCase
     }
 
     #[Test]
-    public function it_cannot_overwrite_without_edit_permission()
+    #[DataProvider('overwriteFolderProvider')]
+    public function it_cannot_overwrite_without_edit_permission($folder)
     {
         Storage::disk('test')->put('path/to/test.jpg', 'contents');
         $this->container->makeAsset('path/to/test.jpg')->save();
 
         $this
             ->actingAs($this->userWithPermission())
-            ->submit(['option' => 'overwrite'])
+            ->submit(['option' => 'overwrite', 'folder' => $folder])
             ->assertForbidden();
 
         $this->assertCount(1, Storage::disk('test')->files('path/to'));
         $this->assertEquals('contents', Storage::disk('test')->get('path/to/test.jpg'));
+    }
+
+    public static function overwriteFolderProvider()
+    {
+        return [
+            'path/to' => ['path/to'],
+            'path//to' => ['path//to'],
+            'path/./to' => ['path/./to'],
+            './path/to' => ['./path/to'],
+            'path\\to' => ['path\\to'],
+            'path/to/' => ['path/to/'],
+        ];
     }
 
     #[Test]
