@@ -204,6 +204,15 @@ class Cache
             return false;
         }
 
+        // Pages rendered with flashed data (e.g. validation errors, old input, or success
+        // messages and submissions) may contain data specific to the current visitor.
+        if ($request->hasSession() && (
+            $request->session()->hasAny(['errors', '_old_input'])
+            || ! empty($request->session()->get('_flash.old'))
+        )) {
+            return false;
+        }
+
         return true;
     }
 
