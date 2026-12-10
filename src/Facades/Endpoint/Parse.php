@@ -113,7 +113,9 @@ class Parse
         return preg_replace_callback('/\{\{\s*config[\.:]([\w\.\:]+)\s*\}\}/', function ($matches) {
             $key = str_replace(':', '.', $matches[1]);
 
-            if (strtolower($key) === 'app.key') {
+            $lowerKey = strtolower($key);
+
+            if ($lowerKey === 'app.key' || $lowerKey === 'app.previous_keys' || str_starts_with($lowerKey, 'app.previous_keys.')) {
                 return '';
             }
 

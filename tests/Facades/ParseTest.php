@@ -83,6 +83,17 @@ class ParseTest extends TestCase
     }
 
     #[Test]
+    public function previous_app_keys_are_banned_from_config_parsing()
+    {
+        config(['app.previous_keys' => ['old-secret', 'older-secret']]);
+
+        $this->assertSame('', Parse::config('{{ config:app:previous_keys:0 }}'));
+        $this->assertSame('', Parse::config('{{ config.app.previous_keys.1 }}'));
+        $this->assertSame('', Parse::config('{{ config:APP:PREVIOUS_KEYS:0 }}'));
+        $this->assertSame('', Parse::config('{{ config:app:previous_keys }}'));
+    }
+
+    #[Test]
     public function it_parses_env_placeholders()
     {
         $_SERVER['STATAMIC_PARSE_TEST'] = 'bar';
