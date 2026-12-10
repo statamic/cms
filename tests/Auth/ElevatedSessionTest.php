@@ -2,6 +2,7 @@
 
 namespace Tests\Auth;
 
+use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Str;
@@ -317,6 +318,36 @@ class ElevatedSessionTest extends TestCase
     }
 
     #[Test]
+    #[DataProvider('nonStringConfirmationPayloads')]
+    public function it_does_not_elevate_when_confirmation_fields_are_not_strings(string $url, string $field, $value): void
+    {
+        $this
+            ->actingAs($this->user)
+            ->withHeaders(['Accept' => 'application/json'])
+            ->post($url, [$field => $value()])
+            ->assertStatus(422)
+            ->assertJsonValidationErrors($field)
+            ->assertSessionMissing('statamic_elevated_session');
+    }
+
+    public static function nonStringConfirmationPayloads(): array
+    {
+        $file = fn () => UploadedFile::fake()->create('file.txt');
+        $array = fn () => ['secret'];
+
+        $payloads = [];
+
+        foreach (['cp' => '/cp/elevated-session', 'frontend' => '/!/auth/elevated-session'] as $endpoint => $url) {
+            foreach (['password', 'verification_code', 'id'] as $field) {
+                $payloads["$endpoint $field file"] = [$url, $field, $file];
+                $payloads["$endpoint $field array"] = [$url, $field, $array];
+            }
+        }
+
+        return $payloads;
+    }
+
+    #[Test]
     #[DataProvider('invalidPasskeyPayloads')]
     public function it_handles_invalid_passkey_payloads(array $payload, bool $expectsValidationError): void
     {
@@ -345,8 +376,8 @@ class ElevatedSessionTest extends TestCase
         return [
             'no fields' => [[], true],
             'string zero' => [['id' => '0'], false],
-            'integer zero' => [['id' => 0], false],
-            'false' => [['id' => false], false],
+            'integer zero' => [['id' => 0], true],
+            'false' => [['id' => false], true],
             'empty string' => [['id' => ''], true],
             'null' => [['id' => null], true],
         ];
