@@ -55,10 +55,13 @@ class RenderableField implements Htmlable
     public static function minify(string $html): string
     {
         // Leave whitespace around textually inline html elements.
-        $ignoredHtmlElements = collect(['a', 'span'])->implode('|');
+        $ignoredHtmlElements = collect([
+            'a', 'abbr', 'b', 'cite', 'code', 'del', 'em', 'i', 'ins', 'kbd',
+            'mark', 'q', 's', 'small', 'span', 'strong', 'sub', 'sup', 'u',
+        ])->implode('|');
 
         // Trim whitespace between all other html elements.
-        $html = preg_replace('/\s*(<(?!\/*('.$ignoredHtmlElements.'))[^>]+>)\s*/', '$1', $html);
+        $html = preg_replace('/\s*(<(?!\/*('.$ignoredHtmlElements.')[\s\/>])[^>]+>)\s*/', '$1', $html);
 
         return $html;
     }
