@@ -3,6 +3,7 @@
 namespace Tests\Data\Taxonomies;
 
 use Facades\Tests\Factories\EntryFactory;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
 use Statamic\Facades\Blueprint;
 use Statamic\Facades\Collection;
@@ -47,6 +48,32 @@ class TermQueryBuilderTest extends TestCase
             ->sortBy->slug()
             ->map(fn ($t) => $t->locale().' '.$t->title())
             ->values()->all());
+    }
+
+    #[Test]
+    #[DataProvider('operatorValueProvider')]
+    public function where_with_two_arguments_treats_an_operator_like_value_as_the_value($value)
+    {
+        Taxonomy::make('tags')->save();
+        Term::make('a')->taxonomy('tags')->data(['test' => 'foo'])->save();
+        Term::make('b')->taxonomy('tags')->data(['test' => $value])->save();
+        Term::make('c')->taxonomy('tags')->data(['test' => 'bar'])->save();
+
+        $this->assertEquals(['b'], Term::query()->where('test', $value)->get()->map->slug()->all());
+        $this->assertEquals(['b'], Term::query()->where('test', 'nope')->orWhere('test', $value)->get()->map->slug()->all());
+    }
+
+    public static function operatorValueProvider()
+    {
+        return [
+            '=' => ['='],
+            '<>' => ['<>'],
+            '!=' => ['!='],
+            'like' => ['like'],
+            'not like' => ['not like'],
+            '>' => ['>'],
+            '<' => ['<'],
+        ];
     }
 
     #[Test]

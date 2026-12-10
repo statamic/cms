@@ -171,6 +171,10 @@ abstract class Builder implements Contract
 
     public function orWhere($column, $operator = null, $value = null)
     {
+        if (func_num_args() === 2) {
+            [$value, $operator] = [$operator, '='];
+        }
+
         return $this->where($column, $operator, $value, 'or');
     }
 
@@ -314,6 +318,10 @@ abstract class Builder implements Contract
 
     public function orWhereJsonLength($column, $operator, $value = null)
     {
+        [$value, $operator] = $this->prepareValueAndOperator(
+            $value, $operator, func_num_args() === 2
+        );
+
         return $this->whereJsonLength($column, $operator, $value, 'or');
     }
 
