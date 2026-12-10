@@ -51,6 +51,31 @@ class EntryQueryBuilderTest extends TestCase
     }
 
     #[Test]
+    #[DataProvider('operatorValueProvider')]
+    public function where_with_two_arguments_treats_an_operator_like_value_as_the_value($value)
+    {
+        $this->createDummyCollectionAndEntries();
+        EntryFactory::id('id-4')->slug('post-4')->collection('posts')->data(['title' => $value])->create();
+
+        $this->assertEquals(['id-4'], Entry::query()->where('title', $value)->get()->map->id()->all());
+        $this->assertEquals(['id-4'], Entry::query()->where('title', 'nope')->orWhere('title', $value)->get()->map->id()->all());
+        $this->assertEquals(['id-4'], Entry::query()->whereIn('id', ['id-1', 'id-4'])->where('title', $value)->get()->map->id()->all());
+    }
+
+    public static function operatorValueProvider()
+    {
+        return [
+            '=' => ['='],
+            '<>' => ['<>'],
+            '!=' => ['!='],
+            'like' => ['like'],
+            'not like' => ['not like'],
+            '>' => ['>'],
+            '<' => ['<'],
+        ];
+    }
+
+    #[Test]
     public function entries_are_found_using_or_where()
     {
         $this->createDummyCollectionAndEntries();
@@ -523,6 +548,15 @@ class EntryQueryBuilderTest extends TestCase
     }
 
     #[Test]
+    public function or_where_json_length_with_two_arguments_uses_equality()
+    {
+        EntryFactory::id('1')->slug('post-1')->collection('posts')->data(['title' => 'Post 1', 'test_taxonomy' => ['taxonomy-1', 'taxonomy-2']])->create();
+        EntryFactory::id('2')->slug('post-2')->collection('posts')->data(['title' => 'Post 2', 'test_taxonomy' => ['taxonomy-3']])->create();
+
+        $this->assertCount(0, Entry::query()->whereJsonLength('test_taxonomy', 5)->orWhereJsonLength('test_taxonomy', '>')->get());
+    }
+
+    #[Test]
     public function entries_are_found_using_where_json_length()
     {
         EntryFactory::id('1')->slug('post-1')->collection('posts')->data(['title' => 'Post 1', 'test_taxonomy' => ['taxonomy-1', 'taxonomy-2']])->create();
@@ -936,6 +970,22 @@ class EntryQueryBuilderTest extends TestCase
 
         $this->assertCount(2, $entries);
         $this->assertEquals(['Post 1', 'Post 3'], $entries->map->title->all());
+    }
+
+    #[Test]
+    public function where_relation_with_three_arguments_treats_an_operator_like_value_as_the_value()
+    {
+        $blueprint = Blueprint::makeFromFields(['entries_field' => ['type' => 'entries']]);
+        Blueprint::shouldReceive('in')->with('collections/posts')->andReturn(collect(['posts' => $blueprint]));
+
+        $this->createDummyCollectionAndEntries();
+
+        Entry::find('id-1')->merge(['entries_field' => ['id-2']])->save();
+        Entry::find('id-3')->merge(['entries_field' => ['id-1']])->save();
+
+        $this->assertCount(0, Entry::query()->whereRelation('entries_field', 'title', '<>')->get());
+        $this->assertCount(0, Entry::query()->where('title', 'nope')->orWhereRelation('entries_field', 'title', '<>')->get());
+        $this->assertEquals(['Post 1'], Entry::query()->whereRelation('entries_field', 'title', '<>', 'Post 1')->get()->map->title->all());
     }
 
     #[Test]

@@ -4,6 +4,7 @@ namespace Tests\Auth\Eloquent;
 
 use Illuminate\Filesystem\Filesystem;
 use Illuminate\Support\Carbon;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
 use Statamic\Facades\User as Users;
 use Statamic\Query\Scopes\Scope;
@@ -58,6 +59,31 @@ class EloquentUserQueryBuilderTest extends TestCase
         (new Filesystem)->deleteDirectory(static::migrationsDir().'/tmp');
 
         parent::tearDownAfterClass();
+    }
+
+    #[Test]
+    #[DataProvider('operatorValueProvider')]
+    public function where_with_two_arguments_treats_an_operator_like_value_as_the_value($value)
+    {
+        User::create(['name' => 'Jack', 'email' => 'jack@statamic.com']);
+        User::create(['name' => $value, 'email' => 'jason@statamic.com']);
+        User::create(['name' => 'Bob', 'email' => 'bob@statamic.com']);
+
+        $this->assertEquals(['jason@statamic.com'], Users::query()->where('name', $value)->get()->map->email()->all());
+        $this->assertEquals(['jason@statamic.com'], Users::query()->where('name', 'nope')->orWhere('name', $value)->get()->map->email()->all());
+    }
+
+    public static function operatorValueProvider()
+    {
+        return [
+            '=' => ['='],
+            '<>' => ['<>'],
+            '!=' => ['!='],
+            'like' => ['like'],
+            'not like' => ['not like'],
+            '>' => ['>'],
+            '<' => ['<'],
+        ];
     }
 
     #[Test]
