@@ -91,7 +91,11 @@ class Parse
             return $val;
         }
 
-        return str_replace($matches[0], env($matches[1]), $val);
+        $replacement = in_array(strtoupper(trim($matches[1])), ['APP_KEY', 'APP_PREVIOUS_KEYS'])
+            ? ''
+            : env($matches[1]);
+
+        return str_replace($matches[0], $replacement, $val);
     }
 
     /**
