@@ -361,11 +361,11 @@ class FilterAuthorizerTest extends TestCase
         Config::set("statamic.{$configFile}.resources", [
             'collections' => [
                 '*' => ['enabled' => true, 'allowed_filters' => ['collection']],
-                'blog' => ['allowed_filters' => ['title', 'collection']],
+                'blog' => ['allowed_filters' => ['title', 'collection', 'collections', 'collections:in']],
             ],
             'taxonomies' => [
                 '*' => ['enabled' => true, 'allowed_filters' => ['taxonomy']],
-                'tags' => ['allowed_filters' => ['title', 'taxonomy', 'taxonomy:is']],
+                'tags' => ['allowed_filters' => ['title', 'taxonomy', 'taxonomy:is', 'taxonomies', 'taxonomies:in']],
             ],
         ]);
 

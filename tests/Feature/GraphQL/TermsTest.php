@@ -451,6 +451,44 @@ GQL;
     }
 
     #[Test]
+    public function it_cannot_filter_terms_by_taxonomies()
+    {
+        $this->createTaxonomies()->createTerms()->createBlueprints();
+
+        config()->set('statamic.graphql.resources.taxonomies', [
+            'tags' => ['enabled' => true, 'allowed_filters' => ['taxonomies']],
+            'categories' => false,
+        ]);
+
+        $query = <<<'GQL'
+{
+    terms(filter: { taxonomies: { in: ["categories"] } }) {
+        data {
+            id
+        }
+    }
+}
+GQL;
+
+        $this
+            ->withoutExceptionHandling()
+            ->post('/graphql', ['query' => $query])
+            ->assertJson([
+                'errors' => [[
+                    'message' => 'validation',
+                    'extensions' => [
+                        'validation' => [
+                            'filter' => ['Forbidden: taxonomies'],
+                        ],
+                    ],
+                ]],
+                'data' => [
+                    'terms' => null,
+                ],
+            ]);
+    }
+
+    #[Test]
     public function it_can_filter_taxonomy_terms_when_configuration_allows_for_it()
     {
         $this->createTaxonomies()->createTerms()->createBlueprints();

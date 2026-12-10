@@ -10,8 +10,8 @@ class FilterAuthorizer extends AbstractAuthorizer
     protected $configKey = 'allowed_filters';
 
     protected $subResourceKeys = [
-        'collections' => 'collection',
-        'taxonomies' => 'taxonomy',
+        'collections' => ['collection', 'collections'],
+        'taxonomies' => ['taxonomy', 'taxonomies'],
     ];
 
     /**
@@ -84,10 +84,7 @@ class FilterAuthorizer extends AbstractAuthorizer
 
     private function isSubResourceKey($queriedResource, $filter)
     {
-        if (! $key = $this->subResourceKeys[$queriedResource] ?? null) {
-            return false;
-        }
-
-        return $filter === $key || Str::startsWith($filter, $key.':');
+        return collect($this->subResourceKeys[$queriedResource] ?? [])
+            ->contains(fn ($key) => $filter === $key || Str::startsWith($filter, $key.':'));
     }
 }

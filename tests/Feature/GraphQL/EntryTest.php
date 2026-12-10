@@ -1022,4 +1022,31 @@ GQL;
                 'title' => 'That was so rad!',
             ]]]);
     }
+
+    #[Test]
+    public function it_does_not_return_entries_outside_the_allowed_collections()
+    {
+        config()->set('statamic.graphql.resources.collections', [
+            'blog' => ['enabled' => true],
+            'events' => false,
+        ]);
+
+        FilterAuthorizer::shouldReceive('allowedForSubResources')
+            ->with('graphql', 'collections', '*')
+            ->andReturn(['collections']);
+
+        $query = <<<'GQL'
+{
+    entry(id: "3", filter: { collections: { in: ["events"] } }) {
+        title
+    }
+}
+GQL;
+
+        $this
+            ->withoutExceptionHandling()
+            ->post('/graphql', ['query' => $query])
+            ->assertGqlOk()
+            ->assertExactJson(['data' => ['entry' => null]]);
+    }
 }

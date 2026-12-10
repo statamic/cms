@@ -616,6 +616,26 @@ class APITest extends TestCase
     }
 
     #[Test]
+    public function it_never_allows_filtering_collection_entries_by_collections()
+    {
+        Facades\Config::set('statamic.api.resources.collections', [
+            'blog' => ['enabled' => true, 'allowed_filters' => ['collections']],
+            'secret' => false,
+        ]);
+
+        $this->makeCollection('blog')->save();
+        $this->makeCollection('secret')->save();
+        $this->makeEntry('blog', 'one')->save();
+        $this->makeEntry('secret', 'two')->save();
+
+        $this
+            ->get('/api/collections/blog/entries?filter[collections:in]=secret')
+            ->assertJson([
+                'message' => 'Forbidden filter: collections',
+            ]);
+    }
+
+    #[Test]
     public function it_never_allows_filtering_term_entries_by_collection()
     {
         Facades\Config::set('statamic.api.resources.taxonomies', true);

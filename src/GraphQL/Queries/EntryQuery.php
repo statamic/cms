@@ -77,6 +77,10 @@ class EntryQuery extends Query
 
         $entry = $query->limit(1)->get()->first();
 
+        if ($entry && ! in_array($entry->collectionHandle(), $collections)) {
+            return null;
+        }
+
         if ($entry && $entry->status() !== 'published' && request()->isLivePreview() && ! request()->isLivePreviewOf($entry)) {
             return null;
         }
