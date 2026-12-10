@@ -2,6 +2,7 @@
 
 namespace Tests\Feature\UserGroups;
 
+use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\Attributes\Test;
 use Statamic\Facades\Role;
 use Statamic\Facades\User;
@@ -9,6 +10,7 @@ use Statamic\Facades\UserGroup;
 use Tests\PreventSavingStacheItemsToDisk;
 use Tests\TestCase;
 
+#[Group('elevated-session')]
 class StoreGroupTest extends TestCase
 {
     use PreventSavingStacheItemsToDisk;
@@ -45,14 +47,42 @@ class StoreGroupTest extends TestCase
         return tap(User::make()->assignRole('user'))->save();
     }
 
+    private function withActiveElevatedSession()
+    {
+        return $this->session(['statamic_elevated_session' => now()->timestamp]);
+    }
+
     #[Test]
     public function it_denies_access_without_permission_to_edit_groups()
     {
         $this
             ->actingAsUserWithPermissions([])
+            ->withActiveElevatedSession()
             ->from('/original')
             ->store()
             ->assertRedirect('/original');
+    }
+
+    #[Test]
+    public function it_denies_access_without_active_elevated_session()
+    {
+        $this
+            ->actingAsUserWithPermissions(['edit user groups', 'assign roles'])
+            ->store(['roles' => ['one']])
+            ->assertRedirect(cp_route('confirm-password'));
+
+        $this->assertNull(UserGroup::find('test'));
+    }
+
+    #[Test]
+    public function it_denies_access_without_active_elevated_session_via_json()
+    {
+        $this
+            ->actingAsUserWithPermissions(['edit user groups', 'assign roles'])
+            ->postJson(cp_route('user-groups.store'), ['title' => 'Test', 'handle' => 'test', 'roles' => ['one']])
+            ->assertForbidden();
+
+        $this->assertNull(UserGroup::find('test'));
     }
 
     #[Test]
@@ -60,6 +90,7 @@ class StoreGroupTest extends TestCase
     {
         $this
             ->actingAsUserWithPermissions(['edit user groups'])
+            ->withActiveElevatedSession()
             ->store([
                 'title' => 'Test',
                 'handle' => 'test_role',
@@ -77,6 +108,7 @@ class StoreGroupTest extends TestCase
     {
         $this
             ->actingAsUserWithPermissions(['edit user groups', 'assign roles'])
+            ->withActiveElevatedSession()
             ->store([
                 'roles' => ['one', 'three'],
             ])
@@ -95,6 +127,7 @@ class StoreGroupTest extends TestCase
     {
         $this
             ->actingAsUserWithPermissions(['edit user groups'])
+            ->withActiveElevatedSession()
             ->store([
                 'roles' => ['one', 'three'],
             ])

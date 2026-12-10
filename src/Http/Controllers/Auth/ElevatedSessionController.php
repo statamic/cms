@@ -45,9 +45,15 @@ class ElevatedSessionController extends Controller
     {
         $user = User::current();
 
-        $this->validatePasswordConfirmation($request, $user);
-        $this->validateVerificationCodeConfirmation($request);
-        $this->validatePasskeyConfirmation($request, $user);
+        $confirmed = $this->validatePasswordConfirmation($request, $user)
+            || $this->validateVerificationCodeConfirmation($request)
+            || $this->validatePasskeyConfirmation($request, $user);
+
+        if (! $confirmed) {
+            $this->throwValidationException($request, [
+                $this->confirmationField($user) => [__('statamic::validation.required')],
+            ]);
+        }
 
         session()->elevate();
 
@@ -95,14 +101,14 @@ class ElevatedSessionController extends Controller
         return back()->with('status', __('statamic::messages.elevated_session_verification_code_sent'));
     }
 
-    private function validatePasswordConfirmation(Request $request, $user): void
+    private function validatePasswordConfirmation(Request $request, $user): bool
     {
         if (! $request->filled('password')) {
-            return;
+            return false;
         }
 
         if (Hash::check($request->password, $user->password())) {
-            return;
+            return true;
         }
 
         $this->throwValidationException($request, [
@@ -110,10 +116,10 @@ class ElevatedSessionController extends Controller
         ]);
     }
 
-    private function validateVerificationCodeConfirmation(Request $request): void
+    private function validateVerificationCodeConfirmation(Request $request): bool
     {
         if (! $request->filled('verification_code')) {
-            return;
+            return false;
         }
 
         $verificationCode = $request->verification_code;
@@ -124,7 +130,7 @@ class ElevatedSessionController extends Controller
             && is_string($storedVerificationCode)
             && hash_equals($storedVerificationCode, $verificationCode)
         ) {
-            return;
+            return true;
         }
 
         $this->throwValidationException($request, [
@@ -143,13 +149,23 @@ class ElevatedSessionController extends Controller
         );
     }
 
-    private function validatePasskeyConfirmation(Request $request, $user): void
+    private function validatePasskeyConfirmation(Request $request, $user): bool
     {
         if (! $request->filled('id')) {
-            return;
+            return false;
         }
 
         $credentials = $request->only(['id', 'rawId', 'response', 'type']);
-        WebAuthn::validateAssertion($user, $credentials);
+
+        return WebAuthn::validateAssertion($user, $credentials) === true;
+    }
+
+    private function confirmationField($user): string
+    {
+        return match ($user->getElevatedSessionMethod()) {
+            'verification_code' => 'verification_code',
+            'passkey' => 'id',
+            default => 'password',
+        };
     }
 }
