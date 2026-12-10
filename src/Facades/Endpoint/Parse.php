@@ -91,7 +91,7 @@ class Parse
             return $val;
         }
 
-        $replacement = in_array(strtoupper(trim($matches[1])), ['APP_KEY', 'APP_PREVIOUS_KEYS'])
+        $replacement = in_array(strtoupper(trim(Str::before($matches[1], '='))), ['APP_KEY', 'APP_PREVIOUS_KEYS'])
             ? ''
             : env($matches[1]);
 

@@ -121,4 +121,27 @@ class ParseTest extends TestCase
             'previous keys whitespace' => ['{env: App_Previous_Keys }', ' App_Previous_Keys '],
         ];
     }
+
+    #[Test]
+    #[DataProvider('bannedEnvKeysWithEqualsDataProvider')]
+    public function app_keys_followed_by_an_equals_sign_are_banned_from_env_parsing($placeholder, $name)
+    {
+        $original = getenv($name);
+        putenv("{$name}=secret");
+
+        try {
+            $this->assertSame('prefix  suffix', Parse::env("prefix {$placeholder} suffix"));
+        } finally {
+            putenv($original === false ? $name : "{$name}={$original}");
+        }
+    }
+
+    public static function bannedEnvKeysWithEqualsDataProvider(): array
+    {
+        return [
+            'app key' => ['{env:APP_KEY=}', 'APP_KEY'],
+            'app key with value' => ['{env:APP_KEY=x}', 'APP_KEY'],
+            'previous keys' => ['{env:APP_PREVIOUS_KEYS=}', 'APP_PREVIOUS_KEYS'],
+        ];
+    }
 }
