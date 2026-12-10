@@ -174,3 +174,20 @@ test.each([
 
     expect(field.codemirror.focus).toHaveBeenCalled();
 });
+
+test('opening fullscreen remembers what had focus', () => {
+    const button = document.body.appendChild(document.createElement('button'));
+    button.focus();
+    const field = {
+        $keys: { bindGlobal: vi.fn() },
+        $nextTick: () => {},
+        trackHeightUpdates: () => {},
+        openFullScreen: MarkdownFieldtype.methods.openFullScreen,
+    };
+
+    field.openFullScreen();
+
+    expect(field.fullScreenMode).toBe(true);
+    expect(field.fullScreenOpener).toBe(button);
+    button.remove();
+});
