@@ -6,6 +6,7 @@ use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\ValidationException;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
 use Statamic\Facades\AssetContainer;
 use Statamic\Facades\Form;
@@ -157,6 +158,41 @@ EOT
             ],
         ], [
             'comment' => 'Hey hoser!',
+        ]);
+    }
+
+    #[Test]
+    #[DataProvider('oldInputEscapingProvider')]
+    public function it_escapes_old_input_when_rendering_fields($type, $expected)
+    {
+        $this->assertFieldRendersHtml($expected, [
+            'handle' => 'comment',
+            'field' => ['type' => $type],
+        ], [
+            'comment' => '"><b>Hey</b>',
+        ]);
+    }
+
+    public static function oldInputEscapingProvider()
+    {
+        return [
+            'text' => ['text', '<input id="[[form-handle]]-form-comment-field" type="text" name="comment" value="&quot;&gt;&lt;b&gt;Hey&lt;/b&gt;">'],
+            'integer' => ['integer', '<input type="number" name="comment" value="&quot;&gt;&lt;b&gt;Hey&lt;/b&gt;">'],
+            'textarea' => ['textarea', '<textarea id="[[form-handle]]-form-comment-field" name="comment" rows="5">&quot;&gt;&lt;b&gt;Hey&lt;/b&gt;</textarea>'],
+            'default' => ['markdown', '<input id="[[form-handle]]-form-comment-field" type="text" name="comment" value="&quot;&gt;&lt;b&gt;Hey&lt;/b&gt;">'],
+        ];
+    }
+
+    #[Test]
+    public function it_renders_fields_with_array_old_input()
+    {
+        $this->assertFieldRendersHtml([
+            '<input id="[[form-handle]]-form-comment-field" type="text" name="comment" value="">',
+        ], [
+            'handle' => 'comment',
+            'field' => ['type' => 'text'],
+        ], [
+            'comment' => ['one', 'two'],
         ]);
     }
 

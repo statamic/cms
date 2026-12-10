@@ -2240,6 +2240,10 @@ class CoreModifiers extends Modifier
      */
     public function sanitize($value, $params)
     {
+        if (is_array($value)) {
+            return array_map(fn ($item) => $this->sanitize($item, $params), $value);
+        }
+
         $double_encode = (bool) Arr::get($params, 0, false);
 
         return htmlspecialchars($value, ENT_QUOTES, Config::get('statamic.system.charset', 'UTF-8'), $double_encode);
