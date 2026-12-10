@@ -238,7 +238,7 @@ class CropAssetTest extends TestCase
         // the mocked (non-image) output and has the same AVIF codec dependency.
         Event::fake([AssetUploaded::class]);
 
-        Storage::disk('test')->put('path/to/photo.avif', 'source');
+        Storage::disk('test')->put('path/to/photo.avif', "\x00\x00\x00\x1cftypavif\x00\x00\x00\x00avifmif1miaf");
         $this->container->makeAsset('path/to/photo.avif')->save();
 
         Carbon::setTestNow(Carbon::createFromTimestamp(1697379288, config('app.timezone')));
@@ -250,6 +250,61 @@ class CropAssetTest extends TestCase
             ->assertJson(['data' => ['path' => 'path/to/photo-1697379288.avif']]);
 
         $this->assertEquals('cropped', Storage::disk('test')->get('path/to/photo-1697379288.avif'));
+    }
+
+    #[Test]
+    public function it_can_crop_an_avif_image_with_a_generic_heif_brand()
+    {
+        $this->mock(CropProcessor::class)->shouldReceive('crop')->once()->andReturn('cropped');
+        Event::fake([AssetUploaded::class]);
+
+        Storage::disk('test')->put('path/to/photo.avif', "\x00\x00\x00\x1cftypmif1\x00\x00\x00\x00mif1avifmiaf");
+        $this->container->makeAsset('path/to/photo.avif')->save();
+
+        $this
+            ->actingAs($this->userWithPermission())
+            ->postJson($this->cropRoute('path/to/photo.avif'), ['x' => 0, 'y' => 0, 'width' => 100, 'height' => 100])
+            ->assertOk();
+    }
+
+    #[Test]
+    public function it_does_not_crop_a_heif_image_with_another_extension()
+    {
+        Storage::disk('test')->put('path/to/photo.jpg', "\x00\x00\x00\x1cftypmif1\x00\x00\x00\x00mif1heicmiaf");
+        $this->container->makeAsset('path/to/photo.jpg')->save();
+
+        $this
+            ->actingAs($this->userWithPermission())
+            ->postJson($this->cropRoute('path/to/photo.jpg'), ['x' => 0, 'y' => 0, 'width' => 10, 'height' => 10])
+            ->assertStatus(422);
+    }
+
+    #[Test]
+    public function it_does_not_crop_an_svg_with_an_image_extension()
+    {
+        Storage::disk('test')->put('path/to/vector.png', '<svg xmlns="http://www.w3.org/2000/svg" width="20" height="10"><rect width="20" height="10" fill="red"/></svg>');
+        $this->container->makeAsset('path/to/vector.png')->save();
+
+        $this
+            ->actingAs($this->userWithPermission())
+            ->postJson($this->cropRoute('path/to/vector.png'), ['x' => 0, 'y' => 0, 'width' => 10, 'height' => 10])
+            ->assertStatus(422);
+
+        $this->assertCount(2, Storage::disk('test')->files('path/to'));
+    }
+
+    #[Test]
+    public function it_does_not_crop_an_asset_whose_contents_are_not_an_image()
+    {
+        Storage::disk('test')->put('path/to/text.jpg', 'not an image');
+        $this->container->makeAsset('path/to/text.jpg')->save();
+
+        $this
+            ->actingAs($this->userWithPermission())
+            ->postJson($this->cropRoute('path/to/text.jpg'), ['x' => 0, 'y' => 0, 'width' => 10, 'height' => 10])
+            ->assertStatus(422);
+
+        $this->assertCount(2, Storage::disk('test')->files('path/to'));
     }
 
     #[Test]
