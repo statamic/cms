@@ -181,6 +181,7 @@ export default {
                 percent: 0,
                 errorMessage: null,
                 errorStatus: null,
+                canOverwrite: this.can(`edit ${this.container} assets`) || this.can('configure asset containers'),
                 instance: upload,
                 retry: (opts) => this.retry(id, opts)
             });

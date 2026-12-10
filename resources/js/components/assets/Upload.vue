@@ -25,7 +25,7 @@
                 <template #trigger>
                     <button class="ml-4 btn btn-xs" v-text="`${__('Fix')}...`" />
                 </template>
-                <dropdown-item @click="retryAndOverwrite" :text="__('messages.uploader_overwrite_existing')" />
+                <dropdown-item @click="retryAndOverwrite" v-if="canOverwrite" :text="__('messages.uploader_overwrite_existing')" />
                 <dropdown-item @click="openNewFilenameModal" :text="`${__('messages.uploader_choose_new_filename')}...`" />
                 <dropdown-item @click="retryWithTimestamp" :text="__('messages.uploader_append_timestamp')" />
                 <dropdown-item @click="selectExisting" v-if="allowSelectingExisting" :text="__('messages.uploader_discard_use_existing')" />
@@ -57,6 +57,7 @@ export default {
         error: String,
         errorStatus: Number,
         allowSelectingExisting: Boolean,
+        canOverwrite: { type: Boolean, default: true },
     },
 
     data() {

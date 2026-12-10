@@ -118,7 +118,13 @@ class AssetsController extends CpController
             }
         }
 
-        $asset = $container->asset($path) ?? $container->makeAsset($path);
+        $asset = $container->asset($path);
+
+        if ($asset && $request->option === 'overwrite') {
+            $this->authorize('reupload', $asset);
+        }
+
+        $asset ??= $container->makeAsset($path);
 
         $asset = $request->option === 'overwrite'
             ? $asset->reupload(new UploadedReplacementFile($file))
