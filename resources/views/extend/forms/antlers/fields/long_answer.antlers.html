@@ -12,5 +12,5 @@
         aria-describedby="{{ id }}-instructions"
     {{ /if }}
 >
-    {{ value }}
+    {{ value | sanitize }}
 </textarea>

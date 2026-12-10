@@ -16,7 +16,7 @@
         min="{{ min ?? 1 }}"
         max="{{ max_stars }}"
         step="{{ step ?? 1 }}"
-        value="{{ if (value ?? 0) == 0 }}{{ min ?? 1 }}{{ else }}{{ value }}{{ /if }}"
+        value="{{ if (value ?? 0) == 0 }}{{ min ?? 1 }}{{ else }}{{ value | sanitize }}{{ /if }}"
         {{ if js_driver }}{{ js_attributes }}{{ /if }}
         {{ if validate|contains:required }}required{{ /if }}
         {{ if display }}aria-label="{{ display }}"{{ /if }}

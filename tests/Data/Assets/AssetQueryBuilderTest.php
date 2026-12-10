@@ -3,6 +3,7 @@
 namespace Tests\Data\Assets;
 
 use Illuminate\Support\Facades\Storage;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
 use Statamic\Facades\Asset;
 use Statamic\Facades\AssetContainer;
@@ -39,6 +40,31 @@ class AssetQueryBuilderTest extends TestCase
 
         $this->assertCount(6, $assets);
         $this->assertEquals(['a', 'b', 'c', 'd', 'e', 'f'], $assets->map->filename()->all());
+    }
+
+    #[Test]
+    #[DataProvider('operatorValueProvider')]
+    public function where_with_two_arguments_treats_an_operator_like_value_as_the_value($value)
+    {
+        foreach (['a.jpg', 'b.txt', 'c.txt'] as $path) {
+            $this->container->makeAsset($path)->data(['test' => $path === 'b.txt' ? $value : 'foo'])->save();
+        }
+
+        $this->assertEquals(['b'], $this->container->queryAssets()->where('test', $value)->get()->map->filename()->all());
+        $this->assertEquals(['b'], $this->container->queryAssets()->where('test', 'nope')->orWhere('test', $value)->get()->map->filename()->all());
+    }
+
+    public static function operatorValueProvider()
+    {
+        return [
+            '=' => ['='],
+            '<>' => ['<>'],
+            '!=' => ['!='],
+            'like' => ['like'],
+            'not like' => ['not like'],
+            '>' => ['>'],
+            '<' => ['<'],
+        ];
     }
 
     #[Test]

@@ -35,7 +35,7 @@ class EntryQueryBuilder extends Builder implements QueryBuilder
             throw new StatusFilterNotSupportedException('Filtering by status is not supported. Use whereStatus() instead.');
         }
 
-        return parent::where($column, $operator, $value, $boolean);
+        return parent::where(...func_get_args());
     }
 
     public function whereIn($column, $values, $boolean = 'and')
