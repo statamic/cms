@@ -21,6 +21,7 @@ class GuardedVariablesTest extends ParserTestCase
         'n' => 'name',
         'o' => 'other',
         'i' => 1,
+        'z' => 0,
     ];
 
     public function tearDown(): void
@@ -72,6 +73,13 @@ class GuardedVariablesTest extends ParserTestCase
             'middle wildcard with variable keys' => [['settings.*.key'], '{{ settings[a][k] }}'],
             'middle wildcard with mixed keys' => [['settings.*.key'], '{{ settings.app[k] }}'],
             'prefix wildcard' => [['*.key'], '{{ settings.app[k] }}'],
+            'interpolated key' => [['secret.key'], '{{ secret.{k} }}'],
+            'nested interpolated keys' => [['settings.app.key'], '{{ settings.{a}.{k} }}'],
+            'path then interpolated key' => [['settings.app.key'], '{{ settings.app.{k} }}'],
+            'interpolated key then path' => [['settings.app.key'], '{{ settings.{a}.key }}'],
+            'numeric interpolated key' => [['list.1'], '{{ list.{i} }}'],
+            'wildcard with interpolated key' => [['secret.*'], '{{ secret.{k} }}'],
+            'middle wildcard with interpolated keys' => [['settings.*.key'], '{{ settings.{a}.{k} }}'],
         ];
     }
 
@@ -105,6 +113,10 @@ class GuardedVariablesTest extends ParserTestCase
             'nested sibling via mixed keys' => [['settings.app.key'], '{{ settings.app[n] }}', 'Statamic'],
             'other index' => [['list.1'], '{{ list[0] }}', 'first'],
             'key used as variable' => [['secret.key'], '{{ k }}', 'key'],
+            'sibling via interpolated key' => [['secret.key'], '{{ secret.{o} }}', 'visible'],
+            'nested sibling via interpolated keys' => [['settings.app.key'], '{{ settings.{a}.{n} }}', 'Statamic'],
+            'interpolated key then sibling path' => [['settings.app.key'], '{{ settings.{a}.name }}', 'Statamic'],
+            'other interpolated index' => [['list.1'], '{{ list.{z} }}', 'first'],
         ];
     }
 

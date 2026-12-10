@@ -607,6 +607,15 @@ class PathDataManager
                         $this->resolvedPath[] = $pathItem->name;
 
                         if ((is_string($varResult) || is_numeric($varResult)) && is_array($this->reducedVar) && array_key_exists($varResult, $this->reducedVar)) {
+                            $guardPath[count($guardPath) - 1] = $varResult;
+                            $hasDynamicKey = true;
+
+                            if (! $this->guardRuntimeAccess(implode('.', $guardPath))) {
+                                $this->resetInternalState();
+
+                                return null;
+                            }
+
                             $this->reducedVar = $this->reducedVar[$varResult];
                         } else {
                             $this->reducedVar = $varResult;
