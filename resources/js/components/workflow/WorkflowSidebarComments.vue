@@ -87,6 +87,19 @@ watch(
 );
 onBeforeUnmount(unfade);
 
+// Escape anywhere on the page closes it too, leaving focus where it is (in a field, say); the card handles its own
+function escapeAnywhere(event) {
+    if (event.key !== 'Escape' || event.defaultPrevented || event.target.closest?.('.c-comments-card')) return;
+    const active = document.activeElement;
+    close({ refocus: !active || active === document.body });
+}
+watch(
+    path,
+    (p) => (p ? document.addEventListener('keydown', escapeAnywhere) : document.removeEventListener('keydown', escapeAnywhere)),
+    { immediate: true },
+);
+onBeforeUnmount(() => document.removeEventListener('keydown', escapeAnywhere));
+
 const control = (p) => document.querySelector(`[data-workflow-comment-control="${CSS.escape(p)}"]`);
 
 // Closing drops a comment being written, and goes back to the field's comment control
