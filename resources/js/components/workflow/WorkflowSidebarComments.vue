@@ -41,36 +41,35 @@ onBeforeUnmount(() => {
     window.removeEventListener('resize', measureTall);
 });
 
-// While the card shows, the sidebar fades by its distance from the card, worked out once as it opens: blocks within 24px of it to 30%,
-// then 10% clearer for every 120px further away, until they're as they were. A block is a panel, or the preview buttons' row.
+// While the card shows, whatever it covers fades back: the sidebar, or the fields beside a narrow field (see .c-comments-faded)
+const sidebarAside = () => document.querySelector('[data-workflow-sidebar]')?.closest('aside') ?? null;
 const card = ref(null);
 let faded = [];
-const sidebarAside = () => document.querySelector('[data-workflow-sidebar]')?.closest('aside') ?? null;
-function fadeSidebar() {
-    const aside = sidebarAside();
-    if (!aside || !card.value) return;
-    const near = card.value.getBoundingClientRect();
-    faded = [...aside.querySelectorAll(':scope > * > *')];
-    faded.forEach((block) => {
-        const box = block.getBoundingClientRect();
-        const gap = Math.max(0, box.top - near.bottom, near.top - box.bottom);
-        const opacity = gap <= 24 ? 0.3 : Math.min(1, 0.3 + Math.ceil((gap - 24) / 120) * 0.1);
-        block.classList.add('transition-opacity', 'duration-150', 'ease-out');
-        block.style.opacity = opacity < 1 ? opacity : '';
-    });
-}
 function unfade() {
-    faded.forEach((block) => (block.style.opacity = ''));
+    faded.forEach(([el, cls]) => el.classList.remove(cls));
     faded = [];
 }
-// Again whenever another field's card opens in its place
+const overlaps = (el) => {
+    const r = card.value?.getBoundingClientRect();
+    const b = el.getBoundingClientRect();
+    return r && b.left < r.right && b.right > r.left && b.top < r.bottom && b.bottom > r.top;
+};
+const coveredFields = () =>
+    [...document.querySelectorAll('[data-workflow-field]')].filter((f) => f.dataset.workflowField !== path.value && overlaps(f));
+function fade() {
+    unfade();
+    if (!(grid.value && path.value)) return;
+    const aside = sidebarAside();
+    if (aside && overlaps(aside)) faded.push([aside, 'c-comments-faded']);
+    coveredFields().forEach((f) => faded.push([f, 'c-comments-faded-field']));
+    faded.forEach(([el, cls]) => el.classList.add(cls));
+}
 watch(
     () => grid.value && path.value,
-    async (showing) => {
+    async () => {
         unfade();
-        if (!showing) return;
         await nextTick();
-        fadeSidebar();
+        requestAnimationFrame(fade);
     },
     { immediate: true },
 );
@@ -190,6 +189,17 @@ aside:has(> [data-workflow-sidebar]) {
     anchor-name: --workflow-sidebar;
 }
 
+/* What a comments card covers while open: grey at 15%, easing in, back quickly on close */
+aside:has([data-workflow-sidebar]) > * > *,
+[data-workflow-field] {
+    transition: opacity 150ms ease-out, filter 150ms ease-out;
+}
+.c-comments-faded > * > *,
+.c-comments-faded-field {
+    opacity: 0.15;
+    filter: grayscale(1);
+    transition: opacity 500ms cubic-bezier(0.45, 0, 0.2, 1), filter 500ms cubic-bezier(0.45, 0, 0.2, 1);
+}
 /* Comments card, after the AI chat's: white, a quiet grey edge, and contact plus soft wide shadows */
 .c-comments-card {
     background: white;
