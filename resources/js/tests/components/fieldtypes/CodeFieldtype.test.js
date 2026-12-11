@@ -79,10 +79,12 @@ test('uses the configured color mode for the editor theme', async () => {
     expect(wrapper.get('.CodeMirror').classes()).toContain('cm-s-material');
 });
 
+// Opens fullscreen, moves focus into the editor as typing would, then closes it
 async function openAndCloseFullscreen(wrapper) {
     const editor = wrapper.getComponent(CodeEditor).vm;
     editor.toggleFullscreen();
     await wrapper.vm.$nextTick();
+    wrapper.get('.CodeMirror').element.CodeMirror.getInputField().focus();
     editor.toggleFullscreen();
     await wrapper.vm.$nextTick();
     await wrapper.vm.$nextTick();
