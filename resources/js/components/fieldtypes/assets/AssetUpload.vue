@@ -42,6 +42,7 @@
             <DropdownMenu>
                 <template v-if="errorStatus === 409">
                     <DropdownItem
+                        v-if="canOverwrite"
                         :text="__('messages.uploader_overwrite_existing')"
                         @select="retryAndOverwrite"
                     />
