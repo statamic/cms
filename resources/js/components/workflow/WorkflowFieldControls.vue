@@ -293,7 +293,7 @@ function comment(event) {
                 :aria-label="open ? __('Hide the suggestion') : __('Show the suggestion')"
                 @click="open = !open"
             >
-                {{ suggestionName }}
+                <span class="st-text-trim-optical">{{ suggestionName }}</span>
                 <Icon name="chevron-down" class="size-2.5! transition-transform" :class="{ 'rotate-180': open }" />
             </button>
             <!-- Accept and Reject, or Undo, only while the badge is open, so the label row is just the badge until you look at the change -->
@@ -375,7 +375,9 @@ function comment(event) {
             :style="{ left: pillLeft }"
             @click="goToChange"
         >
-            <Icon name="triangle-arrow-down" class="size-3!" />{{ changeSummary }}
+            <Icon name="triangle-arrow-down" class="size-3!" />
+            <!-- In a span, as text-box doesn't reach text sitting straight in a flex button -->
+            <span class="st-text-trim-optical">{{ changeSummary }}</span>
         </button>
         <!-- In Bard, in the editor's place, with its classes so it takes the field's own type and spacing: block by block, what was cut struck
              through and what was added in yellow, as the AI branch shows its changes -->
