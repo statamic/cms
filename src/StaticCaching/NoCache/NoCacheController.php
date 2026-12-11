@@ -11,8 +11,6 @@ class NoCacheController
 {
     public function __invoke(Request $request, Session $session)
     {
-        $request->validate(['url' => 'required|string']);
-
         $url = $request->input('url');
 
         if (Str::endsWith($url, '?')) {

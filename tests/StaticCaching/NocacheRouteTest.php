@@ -172,6 +172,14 @@ class NocacheRouteTest extends TestCase
             ->assertJsonValidationErrorFor('url');
     }
 
+    #[Test]
+    public function url_must_be_a_string()
+    {
+        $this
+            ->postJson('/!/nocache', ['url' => ['http://localhost/test']])
+            ->assertJsonValidationErrorFor('url');
+    }
+
     /**
      * @see https://github.com/statamic/cms/issues/10801
      */
