@@ -530,3 +530,16 @@ test('opening fullscreen remembers what had focus', () => {
     expect(field.fullScreenOpener).toBe(button);
     button.remove();
 });
+
+test('closing fullscreen returns focus', () => {
+    const field = {
+        initEditor: vi.fn(),
+        escBinding: { destroy: vi.fn() },
+        returnFocusFromFullscreen: vi.fn(),
+    };
+
+    BardFieldtype.watch.fullScreenMode.call(field, false);
+
+    expect(field.escBinding.destroy).toHaveBeenCalled();
+    expect(field.returnFocusFromFullscreen).toHaveBeenCalled();
+});
