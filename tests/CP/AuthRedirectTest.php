@@ -3,6 +3,7 @@
 namespace Tests\CP;
 
 use Illuminate\Support\Facades\Route;
+use Orchestra\Testbench\Attributes\DefineEnvironment;
 use PHPUnit\Framework\Attributes\Test;
 use Statamic\Exceptions\AuthorizationException;
 use Statamic\Facades\User;
@@ -94,6 +95,62 @@ class AuthRedirectTest extends TestCase
             ->get('/cp')
             ->assertRedirect(cp_route('unauthorized'))
             ->assertSessionHas(['error' => 'Unauthorized.']);
+    }
+
+    #[Test]
+    #[DefineEnvironment('disableCpAuth')]
+    public function it_redirects_back_to_referrer_when_cp_authentication_is_disabled()
+    {
+        $this->setTestRoles(['test' => ['access cp']]);
+        $user = tap(User::make()->assignRole('test'))->save();
+
+        $this
+            ->actingAs($user)
+            ->from('/original')
+            ->get('/cp/hammertime')
+            ->assertRedirect('/original')
+            ->assertSessionHas(['error' => "Can't touch this."]);
+    }
+
+    #[Test]
+    #[DefineEnvironment('disableCpAuth')]
+    public function it_uses_the_configured_login_url_when_cp_authentication_is_disabled()
+    {
+        config(['statamic.cp.auth.redirect_to' => '/sign-in']);
+
+        $this
+            ->assertGuest()
+            ->get(cp_route('unauthorized'))
+            ->assertOk()
+            ->assertInertia(fn ($page) => $page
+                ->component('auth/Unauthorized')
+                ->where('isLoggedIn', false)
+                ->where('loginUrl', '/sign-in')
+                ->where('logoutUrl', cp_route('logout').'?redirect=/sign-in')
+            );
+    }
+
+    #[Test]
+    #[DefineEnvironment('disableCpAuth')]
+    public function it_shows_the_unauthorized_page_without_a_configured_login_url()
+    {
+        $user = tap(User::make())->save();
+
+        $this
+            ->actingAs($user)
+            ->get(cp_route('unauthorized'))
+            ->assertOk()
+            ->assertInertia(fn ($page) => $page
+                ->component('auth/Unauthorized')
+                ->where('isLoggedIn', true)
+                ->where('loginUrl', null)
+                ->where('logoutUrl', cp_route('logout').'?redirect=/')
+            );
+    }
+
+    protected function disableCpAuth($app)
+    {
+        $app['config']->set('statamic.cp.auth.enabled', false);
     }
 
     #[Test]
