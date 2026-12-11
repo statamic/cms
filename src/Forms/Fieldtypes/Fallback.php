@@ -42,6 +42,15 @@ class Fallback extends FormFieldtype
         return ! in_array($this->wrappedFieldtype->handle(), ['html', 'info', 'section', 'spacer']);
     }
 
+    protected function configCacheKey(): string
+    {
+        if (! $this->wrappedFieldtype) {
+            return parent::configCacheKey();
+        }
+
+        return parent::configCacheKey().'.'.$this->wrappedFieldtype->handle();
+    }
+
     public function title(): string
     {
         return $this->wrappedFieldtype?->title() ?? parent::title();
