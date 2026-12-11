@@ -1,5 +1,56 @@
 # Release Notes
 
+## 6.44.3 (2026-12-10)
+
+### What's fixed
+- Forms 2: Stop long recipient lists breaking headers [#16156](https://github.com/statamic/cms/issues/16156) by @jaygeorge
+- Forms 2: Fade long condition summaries [#16160](https://github.com/statamic/cms/issues/16160) by @jaygeorge
+- Forms 2: Keep dragged field type buttons the same shape [#16162](https://github.com/statamic/cms/issues/16162) by @jaygeorge
+- Forms 2: Stop the opinion scale overflowing narrow fields [#16165](https://github.com/statamic/cms/issues/16165) by @jaygeorge
+- Forms 2: Centre the empty section and fit it to the screen [#16170](https://github.com/statamic/cms/issues/16170) by @jaygeorge
+- Stop the Set Alt badge covering asset filenames [#16171](https://github.com/statamic/cms/issues/16171) by @jaygeorge
+- Forms 2: Make the whole header tab clickable [#16172](https://github.com/statamic/cms/issues/16172) by @jaygeorge
+- Forms 2: Collapse the header tabs when they don't fit [#16173](https://github.com/statamic/cms/issues/16173) by @jaygeorge
+- Keep the asset picker on one row in narrow fields [#16175](https://github.com/statamic/cms/issues/16175) by @jaygeorge
+- Put the pending folder message inside the drop zone [#16176](https://github.com/statamic/cms/issues/16176) by @jaygeorge
+- Fit the global header on very narrow screens [#16177](https://github.com/statamic/cms/issues/16177) by @jaygeorge
+- Avoid indexing form submissions when there's no partial submission [#16161](https://github.com/statamic/cms/issues/16161) by @duncanmcclean
+- Skip the terms lookup in listings when nothing is selected [#16169](https://github.com/statamic/cms/issues/16169) by @SteveEdson
+- Fix deleting directories with a dot in their name [#16164](https://github.com/statamic/cms/issues/16164) by @wake-up-jelle
+- Show the source field's label in the slug regenerate tooltip [#16087](https://github.com/statamic/cms/issues/16087) by @duncanmcclean
+- Forms 2: Open page logic from the logic tree [#16142](https://github.com/statamic/cms/issues/16142) by @jaygeorge
+- Fix pluralisation in form summary response count and toggle insight [#16143](https://github.com/statamic/cms/issues/16143) by @duncanmcclean
+- Truncate long values in compact array fields [#16191](https://github.com/statamic/cms/issues/16191) by @jaygeorge
+- Fix sticky toolbars and headers being cut off at the top [#16199](https://github.com/statamic/cms/issues/16199) by @jaygeorge
+- Stop sticky toolbars overlapping in Grids and stacks [#16200](https://github.com/statamic/cms/issues/16200) by @jaygeorge
+- Stop large asset grids freezing the browser [#16193](https://github.com/statamic/cms/issues/16193) by @jaygeorge
+- Show marketplace errors when publishing a theme fails [#16194](https://github.com/statamic/cms/issues/16194) by @duncanmcclean
+- Keep sticky Grid headers above their rows [#16202](https://github.com/statamic/cms/issues/16202) by @jaygeorge
+- Stick Grid row toolbars under the real header height [#16206](https://github.com/statamic/cms/issues/16206) by @jaygeorge
+- Fix unreadable licensing utility warnings in dark mode [#16208](https://github.com/statamic/cms/issues/16208) by @duncanmcclean
+- Stick nested toolbars under the real Bard toolbar height [#16211](https://github.com/statamic/cms/issues/16211) by @jaygeorge
+- Stop sets spilling out of narrow Grid columns [#16213](https://github.com/statamic/cms/issues/16213) by @jaygeorge
+- Keep the character counter under sticky Grid headers [#16216](https://github.com/statamic/cms/issues/16216) by @jaygeorge
+- Stack a Grid whose table doesn't fit [#16217](https://github.com/statamic/cms/issues/16217) by @jaygeorge
+- Limit Files field upload extensions to the allowed list [#16230](https://github.com/statamic/cms/issues/16230) by @jasonvarga
+- Don't statically cache pages with flashed session data [#16227](https://github.com/statamic/cms/issues/16227) by @jasonvarga
+- Only show published pages in GraphQL trees [#16224](https://github.com/statamic/cms/issues/16224) by @jasonvarga
+- Render toast messages as plain text [#16225](https://github.com/statamic/cms/issues/16225) by @jasonvarga
+- Authorize GraphQL entry filters before querying [#16228](https://github.com/statamic/cms/issues/16228) by @jasonvarga
+- Treat two-argument where clauses as equality [#16222](https://github.com/statamic/cms/issues/16222) by @jasonvarga
+- Harden env and config placeholders [#16221](https://github.com/statamic/cms/issues/16221) by @jasonvarga
+- Apply guarded variables to bracket and interpolated access [#16229](https://github.com/statamic/cms/issues/16229) by @jasonvarga
+- Require an elevated session for user groups and stricter session confirmation [#16226](https://github.com/statamic/cms/issues/16226) by @jasonvarga
+- Only load partials from the partials directory in the partial modifier [#16223](https://github.com/statamic/cms/issues/16223) by @jasonvarga
+- Only crop assets that contain raster image data [#16219](https://github.com/statamic/cms/issues/16219) by @jasonvarga
+- Require edit permission to overwrite assets when uploading [#16220](https://github.com/statamic/cms/issues/16220) by @jasonvarga
+- French translations [#16174](https://github.com/statamic/cms/issues/16174) by @ebeauchamps
+- French translations [#16181](https://github.com/statamic/cms/issues/16181) by @ebeauchamps
+- German translations [#16060](https://github.com/statamic/cms/issues/16060) by @mikewink
+- Bump the npm_and_yarn group across 1 directory with 2 updates [#16182](https://github.com/statamic/cms/issues/16182) by @dependabot
+
+
+
 ## 6.44.2 (2026-12-02)
 
 ### What's fixed
