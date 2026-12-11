@@ -176,7 +176,8 @@ async function watchChange() {
     // Centred on the field's column, under the text you're reading
     const w = fieldBox(anchor.value).getBoundingClientRect();
     pillLeft.value = `${w.left + w.width / 2}px`;
-    changeObserver = new IntersectionObserver(([entry]) => (changeBelow.value = !entry.isIntersecting && entry.boundingClientRect.top > 0));
+    // Stays until the change is 80px into view, so it's clear of the pill before the pill goes
+    changeObserver = new IntersectionObserver(([entry]) => (changeBelow.value = !entry.isIntersecting && entry.boundingClientRect.top > 0), { rootMargin: '0px 0px -80px 0px' });
     changeObserver.observe(first);
 }
 // Scrolls the change to the middle of the screen, then hands focus back to the badge without scrolling, as the pill goes
