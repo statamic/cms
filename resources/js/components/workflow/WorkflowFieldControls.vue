@@ -52,8 +52,17 @@ const boxStyle = ref({});
 // The field's box, round its fieldtype (see Field.vue)
 const fieldBox = (el) => el?.closest('[data-workflow-field]');
 
+// Bard's editor, which a suggestion's preview takes the place of, as the AI branch does. Not the preview itself, which takes its classes.
+const bard = ref(null);
+const proseClass = ref('');
+const showingInBard = computed(() => props.part === 'field' && open.value && !!bard.value && !!suggestion.value);
+const editorIn = (wrapper) => wrapper?.querySelector('.bard-editor .ProseMirror:not([data-workflow-preview], [data-workflow-preview] *)') ?? null;
+
 function measure() {
     const wrapper = fieldBox(anchor.value);
+    const prose = editorIn(wrapper);
+    bard.value = prose;
+    if (prose) proseClass.value = [...prose.classList].filter((name) => name !== 'ProseMirror-focused').join(' ');
     const field = wrapper?.querySelector('.bard-fieldtype, .replicator-fieldtype, .grid-fieldtype')
         ? null
         : wrapper?.querySelector('input:not([aria-hidden]), textarea:not([aria-hidden])');
@@ -86,8 +95,17 @@ if (props.part === 'field') {
         fieldBox(old)?.removeEventListener('focusin', stopComparing);
         fieldBox(el)?.addEventListener('focusin', stopComparing);
     });
-    watch(box, (has) => (has ? inFields.add(key.value) : inFields.delete(key.value)), { immediate: true });
-    onBeforeUnmount(() => inFields.delete(key.value));
+    watch(
+        () => !!box.value || !!bard.value,
+        (has) => (has ? inFields.add(key.value) : inFields.delete(key.value)),
+        { immediate: true },
+    );
+    // Bard's editor is hidden while the suggestion's preview shows in its place
+    watch(showingInBard, (showing) => bard.value && (bard.value.style.display = showing ? 'none' : ''));
+    onBeforeUnmount(() => {
+        inFields.delete(key.value);
+        if (bard.value) bard.value.style.display = '';
+    });
 }
 const showBelow = computed(() => !inFields.has(key.value));
 
@@ -103,6 +121,40 @@ const parts = computed(() => {
     if (before === null || after === null) return null;
     return diffWords(before, after).map((part) => ({ ...part, text: part.text + ' ' }));
 });
+
+// Bard's blocks before and after, lined up as the AI branch does (see its AiChangeControls.vue): a block that was kept, however reworded,
+// pairs with the one it became (they share most of their words); one that was cut has nothing after it, and one added nothing before it
+const blockText = (node) => (node.type === 'text' ? node.text : (node.content ?? []).map(blockText).join(''));
+const blocksOf = (value) =>
+    (Array.isArray(value) ? value : [])
+        .filter((node) => ['paragraph', 'heading'].includes(node.type))
+        .map((node) => ({ type: node.type, level: node.attrs?.level, text: blockText(node) }))
+        .filter((block) => block.text.trim());
+const wordSet = (text) => new Set(text.toLowerCase().match(/[\p{L}\p{N}']+/gu) ?? []);
+function alike(a, b) {
+    const x = wordSet(a);
+    const y = wordSet(b);
+    if (!x.size || !y.size) return false;
+    let shared = 0;
+    x.forEach((word) => y.has(word) && shared++);
+    return shared / Math.min(x.size, y.size) >= 0.5;
+}
+function rowsFor(change) {
+    const before = blocksOf(change.before);
+    const after = blocksOf(change.after);
+    const rows = [];
+    let j = 0;
+    before.forEach((block) => {
+        const match = after.findIndex((next, k) => k >= j && next.type === block.type && alike(block.text, next.text));
+        if (match === -1) return rows.push({ ...block, before: block.text, after: null, changed: true });
+        for (; j < match; j++) rows.push({ ...after[j], before: '', after: after[j].text, changed: true });
+        rows.push({ ...block, before: block.text, after: after[j].text, changed: block.text !== after[j].text });
+        j++;
+    });
+    for (; j < after.length; j++) rows.push({ ...after[j], before: '', after: after[j].text, changed: true });
+    return rows;
+}
+const bardChanges = computed(() => (showingInBard.value ? rowsFor(suggestion.value) : []));
 
 // Added words in yellow and cut ones struck through in red, as the AI prototype shows its changes
 const partClass = (type) => ({
@@ -265,6 +317,21 @@ function comment(event) {
         >
             <span v-for="(p, i) in parts" :key="i" :class="partClass(p.type)">{{ p.text }}</span>
         </div>
+        <!-- In Bard, in the editor's place, with its classes so it takes the field's own type and spacing: block by block, what was cut struck
+             through and what was added in yellow, as the AI branch shows its changes -->
+        <Teleport v-if="showingInBard" :to="bard.parentElement">
+            <div data-workflow-preview aria-hidden="true" :class="proseClass">
+                <component :is="row.type === 'heading' ? `h${row.level ?? 2}` : 'p'" v-for="(row, i) in bardChanges" :key="i">
+                    <span v-if="row.after === null" :class="partClass('removed')">{{ row.before }}</span>
+                    <template v-else-if="row.changed">
+                        <template v-for="(p, k) in diffWords(row.before, row.after)" :key="k">
+                            <span :class="partClass(p.type)">{{ p.text }}</span>{{ ' ' }}
+                        </template>
+                    </template>
+                    <template v-else>{{ row.before }}</template>
+                </component>
+            </div>
+        </Teleport>
     </template>
 
     <div
