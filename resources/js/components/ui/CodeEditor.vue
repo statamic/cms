@@ -262,16 +262,35 @@ function toggleFullscreen() {
     fullScreenMode.value = !fullScreenMode.value;
 }
 
+let fullScreenOpener = null;
+
 watch(
     () => fullScreenMode.value,
     (fullScreenMode) => {
+        if (fullScreenMode) fullScreenOpener = document.activeElement;
+
         codemirror.value.setOption('fullScreen', fullScreenMode);
 
         if (!fullScreenMode) {
             codemirrorElement.value.removeAttribute('style');
+            returnFocusFromFullscreen();
         }
     },
 );
+
+// Back to whatever opened fullscreen, or the editor if that's gone (or a click didn't focus anything)
+function returnFocusFromFullscreen() {
+    const opener = fullScreenOpener;
+    fullScreenOpener = null;
+
+    nextTick(() => {
+        if (opener?.isConnected && opener !== document.body) {
+            opener.focus();
+        } else {
+            codemirror.value?.focus();
+        }
+    });
+}
 </script>
 
 <template>

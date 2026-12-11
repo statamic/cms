@@ -5,13 +5,17 @@ import { CodeEditor, publishContextKey } from '@/components/ui';
 
 window.Statamic = { $fieldActions: { get: () => [] } };
 window.__ = (key) => key;
+// CodeMirror's fullscreen addon scrolls the window, and focus() focuses it; jsdom has neither
+window.scrollTo = () => {};
+window.focus = () => {};
 window.IntersectionObserver = class {
     observe() {}
     disconnect() {}
 };
 
-function mountField(code, config = {}, mode = 'javascript') {
+function mountField(code, config = {}, mode = 'javascript', options = {}) {
     return mount(CodeFieldtype, {
+        ...options,
         props: {
             value: { code, mode },
             handle: 'code',
@@ -73,4 +77,44 @@ test('uses the configured color mode for the editor theme', async () => {
 
     expect(wrapper.get('.theme-dark').exists()).toBe(true);
     expect(wrapper.get('.CodeMirror').classes()).toContain('cm-s-material');
+});
+
+async function openAndCloseFullscreen(wrapper) {
+    const editor = wrapper.getComponent(CodeEditor).vm;
+    editor.toggleFullscreen();
+    await wrapper.vm.$nextTick();
+    editor.toggleFullscreen();
+    await wrapper.vm.$nextTick();
+    await wrapper.vm.$nextTick();
+}
+
+test('closing fullscreen returns focus to what opened it', async () => {
+    const button = document.body.appendChild(document.createElement('button'));
+    const wrapper = mountField('', {}, 'javascript', { attachTo: document.body });
+    await wrapper.vm.$nextTick();
+    button.focus();
+
+    await openAndCloseFullscreen(wrapper);
+
+    expect(document.activeElement).toBe(button);
+    wrapper.unmount();
+    button.remove();
+});
+
+test('closing fullscreen focuses the editor when the opener has gone', async () => {
+    const button = document.body.appendChild(document.createElement('button'));
+    const wrapper = mountField('', {}, 'javascript', { attachTo: document.body });
+    await wrapper.vm.$nextTick();
+    button.focus();
+
+    const editor = wrapper.getComponent(CodeEditor).vm;
+    editor.toggleFullscreen();
+    await wrapper.vm.$nextTick();
+    button.remove();
+    editor.toggleFullscreen();
+    await wrapper.vm.$nextTick();
+    await wrapper.vm.$nextTick();
+
+    expect(wrapper.get('.CodeMirror').element.contains(document.activeElement)).toBe(true);
+    wrapper.unmount();
 });
