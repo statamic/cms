@@ -1,12 +1,12 @@
 <script setup>
-import { computed, nextTick } from 'vue';
+import { computed, nextTick, onBeforeUnmount, ref, watch } from 'vue';
 import { Button } from '@ui';
 import WorkflowComments from './WorkflowComments.vue';
 import { workflow, focusOn, openCommentsField } from './use-workflow.js';
 
-// Prototype: a field's comments, as chat bubbles in a card just right of the field's comment control, its notch on the control. It sticks
-// as you scroll and leaves with the field's end. The control opens it, and starting a comment on the field (from the control, or words
-// selected in it) does too.
+// Prototype: a field's comments, as chat bubbles in a card just right of the field's comment control, its notch on the control. On a field
+// taller than 75vh it sticks as you scroll and leaves with the field's end, as the field's comment badge does. The control opens it, and
+// starting a comment on the field (from the control, or words selected in it) does too.
 const props = defineProps({
     reference: { type: String, required: true },
     /** Each field's label, by handle */
@@ -19,6 +19,27 @@ const label = computed(() => props.labels[path.value] ?? path.value);
 // The card sits in a rail beside the field, in the grid that holds the fields and the sidebar, so it scrolls with the page. Looked up
 // each time the card opens, as the sidebar can arrive after this mounts. With no sidebar, the card's fixed in the corner instead.
 const grid = computed(() => path.value && (document.querySelector('[data-workflow-sidebar]')?.closest('aside')?.parentElement ?? null));
+
+// Whether the open field is taller than 75vh, the same test as its comment badge's (see WorkflowFieldControls.vue)
+const tall = ref(false);
+let field = null;
+const measureTall = () => (tall.value = (field?.offsetHeight ?? 0) > window.innerHeight * 0.75);
+const tallObserver = new ResizeObserver(measureTall);
+watch(
+    path,
+    (p) => {
+        tallObserver.disconnect();
+        field = p ? document.querySelector(`[data-workflow-field="${CSS.escape(p)}"]`) : null;
+        if (field) tallObserver.observe(field);
+        measureTall();
+    },
+    { immediate: true, flush: 'post' },
+);
+window.addEventListener('resize', measureTall);
+onBeforeUnmount(() => {
+    tallObserver.disconnect();
+    window.removeEventListener('resize', measureTall);
+});
 
 const control = (p) => document.querySelector(`[data-workflow-comment-control="${CSS.escape(p)}"]`);
 
@@ -39,7 +60,7 @@ function newComment(event) {
     <!-- Escape anywhere in it closes it -->
     <Teleport v-if="path" :to="grid || 'body'">
         <div :class="grid ? 'c-comments-rail' : 'contents'">
-            <div :class="grid ? 'c-comments-pin' : 'contents'">
+            <div :class="grid ? ['c-comments-pin', { 'is-tall': tall }] : 'contents'">
                 <section
                     class="c-comments-card fixed z-(--z-index-modal) flex max-w-[calc(100vw-2rem)] flex-col rounded-xl border border-transparent"
                     :data-place="grid ? 'rail' : 'corner'"
@@ -88,9 +109,12 @@ div:has(> aside > [data-workflow-sidebar]) {
 }
 /* Sticks with no height, so it rides the field's end and the card hangs below it */
 .c-comments-pin {
+    height: 0;
+}
+/* On fields taller than 75vh, as the comment badge does */
+.c-comments-pin.is-tall {
     position: sticky;
     top: 0.75rem;
-    height: 0;
 }
 .c-comments-card[data-place='rail'] {
     position: relative;
