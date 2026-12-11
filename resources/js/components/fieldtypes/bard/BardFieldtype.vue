@@ -234,6 +234,7 @@ export default {
             buttons: [],
             collapsed: this.meta.collapsed,
             mounted: false,
+            isUnmounting: false,
             toolbarIsNearViewport: false,
             toolbarObserver: null,
             initError: null,
@@ -414,6 +415,9 @@ export default {
     async mounted() {
         tiptap = await importTiptap();
 
+        // The field may have been removed while tiptap was loading.
+        if (this.isUnmounting) return;
+
         this.initToolbarButtons();
         this.initEditor();
 
@@ -451,6 +455,7 @@ export default {
     },
 
     beforeUnmount() {
+        this.isUnmounting = true;
         this.toolbarObserver?.disconnect();
         this.editor?.destroy();
         this.escBinding?.destroy();

@@ -10,6 +10,7 @@ import { availableButtons } from '@/components/fieldtypes/bard/buttons.js';
 import { getIconSet } from '@/components/ui/Icon/registry.js';
 import Provider from '@/components/portals/Provider.vue';
 import { containerContextKey } from '@/components/ui/Publish/Container.vue';
+import importTiptap from '@/util/tiptap.js';
 import { UPDATE_DEBOUNCE_MS } from '@/components/fieldtypes/constants.js';
 
 Object.keys(Globals).forEach((fn) => (window[fn] = Globals[fn]));
@@ -143,6 +144,18 @@ test('a loading indicator is shown in place of the editor and toolbar until the 
 
     expect(wrapper.find('.bard-loading').exists()).toBe(false);
     expect(wrapper.find('.bard-fixed-toolbar').exists()).toBe(true);
+});
+
+test('nothing is set up when the field is unmounted before tiptap has loaded', async () => {
+    const wrapper = mountFieldWithoutWaiting();
+    const vm = wrapper.vm;
+
+    wrapper.unmount();
+    await importTiptap();
+    await flushPromises();
+
+    expect(vm.editor).toBe(null);
+    expect(vm.toolbarObserver).toBe(null);
 });
 
 test('toolbar buttons are rendered once the editor is near the viewport', async () => {
