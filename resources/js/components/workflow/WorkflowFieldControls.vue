@@ -377,7 +377,7 @@ function comment(event) {
             :style="{ left: pillLeft }"
             @click="goToChange"
         >
-            <span class="c-change-pill_icon"><Icon name="triangle-arrow-down" /></span>
+            <span class="c-change-pill_icon"><Icon name="arrow-down" /></span>
             <!-- In a span, as text-box doesn't reach text sitting straight in a flex button -->
             <span class="st-text-trim-optical">{{ changeSummary }}</span>
         </button>
@@ -466,15 +466,15 @@ function comment(event) {
 .c-suggestion-badge {
     height: 1.25rem;
 }
-/* Negative margins cancel the arrow's spare sides, so its spacing is even */
+/* Negative margins cancel the arrow's spare sides; lifted so its foot sits on the text's baseline */
 .c-change-pill_icon {
-    --icon: 0.625rem;
     display: flex;
 }
 .c-change-pill_icon svg {
-    width: var(--icon);
-    height: var(--icon);
-    margin-inline: calc(var(--icon) * -0.24) calc(var(--icon) * -0.225);
+    width: auto;
+    height: 0.632rem;
+    margin-inline: -0.46px -0.3px;
+    translate: 0 -1.3px;
 }
 /* At the foot of the screen while the suggestion's first change is below it */
 .c-change-pill {
