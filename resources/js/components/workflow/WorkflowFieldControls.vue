@@ -484,7 +484,7 @@ function comment(event) {
     z-index: calc(var(--z-index-portal) + 1);
     translate: -50% 0;
     height: 1.75rem;
-    gap: 0.375rem;
+    gap: 0.4375rem;
     padding-inline: 0.75rem;
     font-size: 0.75rem;
     box-shadow: var(--shadow-ui-md);
