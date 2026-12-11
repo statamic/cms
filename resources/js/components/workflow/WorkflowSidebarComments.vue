@@ -162,11 +162,11 @@ div:has(> aside > [data-workflow-sidebar]) {
 }
 .c-comments-notch {
     position: absolute;
-    inset-inline-start: -7px;
-    /* Centred on --notch-y, less half its 12px and the card's 1px border */
-    top: calc(var(--notch-y) - 7px);
-    width: 12px;
-    height: 12px;
+    inset-inline-start: -5px;
+    /* Centred on --notch-y, less half its 8px and the card's 1px border */
+    top: calc(var(--notch-y) - 5px);
+    width: 8px;
+    height: 8px;
     rotate: 45deg;
     background: inherit;
     border-inline-start: 1px solid var(--color-gray-200);
