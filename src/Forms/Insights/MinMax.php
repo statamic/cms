@@ -20,8 +20,10 @@ class MinMax extends Insight
         $precision = (int) $this->config('precision');
 
         return array_filter([
-            'min' => number_format($numeric?->min() ?? 0, $precision),
-            'max' => number_format($numeric?->max() ?? 0, $precision),
+            'min' => $numeric?->min() ?? 0,
+            'max' => $numeric?->max() ?? 0,
+            'precision' => $precision,
+            'currency' => $this->config('currency'),
             'prefix' => $this->config('prefix'),
             'suffix' => $this->config('suffix'),
         ], fn ($value) => $value !== null);

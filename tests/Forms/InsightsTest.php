@@ -19,7 +19,7 @@ class InsightsTest extends TestCase
     public function average_averages_numeric_values()
     {
         $this->assertEquals(
-            ['average' => '2.3'],
+            ['average' => 2.3, 'precision' => 1],
             (new Average)->props($this->responses([1, 2, 4, 'nonsense']))
         );
     }
@@ -28,7 +28,7 @@ class InsightsTest extends TestCase
     public function average_can_be_prefixed_and_rounded()
     {
         $this->assertEquals(
-            ['average' => '2.33', 'prefix' => '£'],
+            ['average' => 2.33, 'precision' => 2, 'prefix' => '£'],
             (new Average)->setConfig(['prefix' => '£', 'precision' => 2])->props($this->responses([1, 2, 4]))
         );
     }
@@ -37,12 +37,12 @@ class InsightsTest extends TestCase
     public function min_max_uses_the_lowest_and_highest_values()
     {
         $this->assertEquals(
-            ['min' => '4', 'max' => '44'],
+            ['min' => 4, 'max' => 44, 'precision' => 0],
             (new MinMax)->props($this->responses([26, 4, 44, 'nonsense']))
         );
 
         $this->assertEquals(
-            ['min' => '5.00', 'max' => '50.00', 'prefix' => '£'],
+            ['min' => 5, 'max' => 50, 'precision' => 2, 'prefix' => '£'],
             (new MinMax)->setConfig(['prefix' => '£', 'precision' => 2])->props($this->responses([5, 50, 30]))
         );
     }
@@ -60,9 +60,9 @@ class InsightsTest extends TestCase
     public static function precisionProvider()
     {
         return [
-            'whole numbers' => [['precision' => 0], ['min' => '18', 'max' => '24'], ['average' => '21.3']],
-            'one decimal' => [['precision' => 1], ['min' => '18.0', 'max' => '24.0'], ['average' => '21.3']],
-            'currency' => [['precision' => 2], ['min' => '18.00', 'max' => '24.00'], ['average' => '21.33']],
+            'whole numbers' => [['precision' => 0], ['min' => 18, 'max' => 24, 'precision' => 0], ['average' => 21.3, 'precision' => 1]],
+            'one decimal' => [['precision' => 1], ['min' => 18, 'max' => 24, 'precision' => 1], ['average' => 21.3, 'precision' => 1]],
+            'currency' => [['precision' => 2, 'currency' => 'EUR'], ['min' => 18, 'max' => 24, 'precision' => 2, 'currency' => 'EUR'], ['average' => 21.33, 'precision' => 2, 'currency' => 'EUR']],
         ];
     }
 
@@ -87,8 +87,8 @@ class InsightsTest extends TestCase
     #[Test]
     public function insights_handle_having_no_responses()
     {
-        $this->assertEquals(['average' => '0.0'], (new Average)->props($this->responses([])));
-        $this->assertEquals(['min' => '0', 'max' => '0'], (new MinMax)->props($this->responses([])));
+        $this->assertEquals(['average' => 0, 'precision' => 1], (new Average)->props($this->responses([])));
+        $this->assertEquals(['min' => 0, 'max' => 0, 'precision' => 0], (new MinMax)->props($this->responses([])));
         $this->assertEquals(['count' => 0, 'percent' => 0], (new Checked)->props($this->responses([])));
         $this->assertEquals(['average' => 0.0, 'total' => 5], (new StarRating)->setConfig(['total' => 5])->props($this->responses([])));
     }
@@ -111,12 +111,12 @@ class InsightsTest extends TestCase
     public function config_values_are_cast_defensively()
     {
         $this->assertEquals(
-            ['average' => '2.3', 'suffix' => '%'],
+            ['average' => 2.3, 'precision' => 1, 'suffix' => '%'],
             (new Average)->setConfig(['precision' => 'nonsense', 'suffix' => '%'])->props($this->responses([1, 2, 4]))
         );
 
         $this->assertEquals(
-            ['min' => '1.0', 'max' => '4.0'],
+            ['min' => 1, 'max' => 4, 'precision' => 1],
             (new MinMax)->setConfig(['precision' => '1'])->props($this->responses([1, 2, 4]))
         );
 

@@ -16,8 +16,12 @@ class Average extends Insight
 
     public function props(FieldResponses $responses): array
     {
+        $precision = max((int) $this->config('precision'), 1);
+
         return array_filter([
-            'average' => number_format($responses->numeric()?->average() ?? 0, max((int) $this->config('precision'), 1)),
+            'average' => round($responses->numeric()?->average() ?? 0, $precision),
+            'precision' => $precision,
+            'currency' => $this->config('currency'),
             'prefix' => $this->config('prefix'),
             'suffix' => $this->config('suffix'),
         ], fn ($value) => $value !== null);

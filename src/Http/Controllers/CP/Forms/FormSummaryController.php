@@ -7,6 +7,7 @@ use Statamic\Contracts\Forms\SubmissionQueryBuilder;
 use Statamic\Facades\User;
 use Statamic\Forms\Charts\SummaryChart;
 use Statamic\Forms\Fields\FormField;
+use Statamic\Forms\Fieldtypes\Currency;
 use Statamic\Forms\Insights\Insight;
 use Statamic\Forms\Summary\FieldResponseCounter;
 use Statamic\Forms\Summary\FieldResponses;
@@ -146,6 +147,7 @@ class FormSummaryController extends CpController
             'fieldtype' => $fieldtype->handle(),
             'number' => $number,
             'responses' => $responses->total(),
+            'decimals' => $fieldtype instanceof Currency ? $fieldtype->decimals() : null,
             'chart' => [
                 'handle' => $chart::handle(),
                 'component' => $chart->component(),

@@ -75,12 +75,15 @@ class Currency extends FormFieldtype
 
     public function insightConfig(Insight $insight): array
     {
-        $extra = $this->currencyExtra();
-
         return [
-            'prefix' => Arr::get($extra, 'symbol'),
-            'precision' => Arr::get($extra, 'decimals', 2),
+            'currency' => Arr::get($this->currencyExtra(), 'code'),
+            'precision' => $this->decimals(),
         ];
+    }
+
+    public function decimals(): int
+    {
+        return Arr::get($this->currencyExtra(), 'decimals', 2);
     }
 
     public function example(): ?array
