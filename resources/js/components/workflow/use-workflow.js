@@ -46,7 +46,7 @@ watch(
 
 export const me = () => people[workflow.role];
 
-// The field whose comments are open in the sidebar, from its comment pill: its path, or null
+// The field whose comments are open in the sidebar, from its comment badge: its path, or null
 export const openCommentsField = ref(null);
 
 // Whether your changes are suggestions. There's no mode to choose: who you are decides it. A writer can't publish, so everything they

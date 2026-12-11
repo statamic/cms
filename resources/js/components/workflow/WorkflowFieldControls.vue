@@ -140,11 +140,30 @@ function commentButtonClicked(event) {
     openCommentsField.value = expanded.value ? null : props.path;
 }
 
-// A field's comment control, at the right of its label row: a plain bubble that starts a comment, or, once the field has some, an amber
-// pill with the count and a chevron that shows and hides them
-const pill = computed(() => threads.value.length > 0);
+// A field's comment control: a plain bubble at the right of its label row that starts a comment, or, once the field has some, a badge
+// with the count that shows and hides them
+const hasThreads = computed(() => threads.value.length > 0);
 // The control lives in the label row's actions, a different part from the one acting on it, so it's found by its path
 const commentControl = () => document.querySelector(`[data-workflow-comment-control="${CSS.escape(props.path)}"]`);
+
+// The badge sits on the field's right edge (part="tab", at the start of the field's box, so Tab reaches it before the field). It only
+// sticks on a field taller than 75vh, where its top can scroll away while you're still in it
+const place = useTemplateRef('place');
+const tall = ref(false);
+const measureTall = () => (tall.value = (place.value?.parentElement?.offsetHeight ?? 0) > window.innerHeight * 0.75);
+let tallObserver = null;
+watch(place, (el) => {
+    tallObserver?.disconnect();
+    window.removeEventListener('resize', measureTall);
+    if (!el) return;
+    tallObserver = new ResizeObserver(measureTall);
+    tallObserver.observe(el.parentElement);
+    window.addEventListener('resize', measureTall);
+});
+onBeforeUnmount(() => {
+    tallObserver?.disconnect();
+    window.removeEventListener('resize', measureTall);
+});
 
 // Starts a thread on this field, quoting whatever's selected in it (in rich text, the page's selection)
 function comment(event) {
@@ -194,23 +213,30 @@ function comment(event) {
 
     <!-- At the right of the label row, in the field's actions: shows how many threads are open, shows and hides them, and starts a new one -->
     <!-- Raised 4px and 20px high, the same as the field's own actions beside it (see FieldActions.vue), so the two line up -->
-    <span v-else-if="part === 'actions'" class="relative -top-1 inline-flex h-5 items-center">
-        <button
-            type="button"
-            :data-workflow-comment-control="path"
-            class="inline-flex h-5 cursor-pointer items-center gap-1 rounded-md px-1 text-2xs font-normal text-gray-500 hover:bg-gray-100 hover:text-gray-900 dark:text-gray-400 dark:hover:bg-gray-800 dark:hover:text-white"
-            :class="{ 'border border-amber-300 bg-amber-50 text-amber-700! hover:bg-amber-100 dark:border-amber-800 dark:bg-amber-900/30 dark:text-amber-400!': pill }"
-            :aria-label="openCount === 1 ? __('Comment on :field (1 open thread)', { field: label }) : openCount ? __('Comment on :field (:count open threads)', { count: openCount, field: label }) : __('Comment on :field', { field: label })"
-            :aria-expanded="threads.length ? expanded : null"
-            :data-workflow-comments-open="expanded ? '' : null"
-            v-tooltip="threads.length ? (expanded ? __('Hide comments') : __('Show comments')) : __('Comment (select text first to quote it)')"
-            @mousedown.prevent
-            @click="commentButtonClicked"
-        >
-            <Icon name="mail-chat-bubble-text" class="size-3.5!" />
-            <span v-if="openCount">{{ openCount }}</span>
-            <Icon v-if="pill" name="chevron-down" class="size-2.5! transition-transform" :class="{ 'rotate-180': expanded }" />
-        </button>
+    <!-- Or, once it has comments, a badge on the field's edge (part="tab", at the start of the field's box) that sticks to the top as you
+         scroll, as the comments card does, and leaves with the field's end -->
+    <span
+        v-else-if="(part === 'actions' && !hasThreads) || (part === 'tab' && hasThreads)"
+        :ref="part === 'tab' ? 'place' : undefined"
+        :class="part === 'tab' ? ['c-comment-badge-place', { 'is-tall': tall }] : 'relative -top-1 inline-flex h-5 items-center'"
+    >
+        <span :class="part === 'tab' ? 'c-comment-badge-pin' : 'contents'">
+            <button
+                type="button"
+                :data-workflow-comment-control="path"
+                class="inline-flex h-5 cursor-pointer items-center gap-1 rounded-md px-1 text-2xs font-normal text-gray-500 hover:bg-gray-100 hover:text-gray-900 dark:text-gray-400 dark:hover:bg-gray-800 dark:hover:text-white"
+                :class="{ 'c-comment-badge': hasThreads }"
+                :aria-label="openCount === 1 ? __('Comment on :field (1 open thread)', { field: label }) : openCount ? __('Comment on :field (:count open threads)', { count: openCount, field: label }) : __('Comment on :field', { field: label })"
+                :aria-expanded="threads.length ? expanded : null"
+                :data-workflow-comments-open="expanded ? '' : null"
+                v-tooltip="threads.length ? (expanded ? __('Hide comments') : __('Show comments')) : __('Comment (select text first to quote it)')"
+                @mousedown.prevent
+                @click="commentButtonClicked"
+            >
+                <Icon name="mail-chat-bubble-text" class="size-3.5!" />
+                <span v-if="openCount">{{ openCount }}</span>
+            </button>
+        </span>
     </span>
 
     <!-- A round bubble just above the end of selected text, to comment on it -->
@@ -263,5 +289,40 @@ function comment(event) {
 }
 .dark ::highlight(workflow-comment) {
     background-color: rgb(180 83 9 / 0.5);
+}
+
+/* A strip down the field's right border, from its first line to its end */
+.c-comment-badge-place {
+    position: absolute;
+    top: 0.5rem;
+    inset-inline-start: calc(100% - 0.75rem);
+    /* Above Bard's sticky toolbar (--z-index-portal), as Grid's sticky header is */
+    z-index: calc(var(--z-index-portal) + 1);
+    bottom: 0;
+    pointer-events: none;
+}
+.c-comment-badge-pin {
+    display: flex;
+    pointer-events: auto;
+}
+/* On fields taller than 75vh: sticks level with the card's notch (0.75rem + 21px − 12px) */
+.is-tall > .c-comment-badge-pin {
+    position: sticky;
+    top: calc(0.75rem + 9px);
+}
+
+/* The comment badge: round, pale yellow, with the count */
+.c-comment-badge {
+    height: 1.5rem;
+    padding-inline: 0.5rem;
+    border: 1px solid var(--color-yellow-300);
+    border-radius: 999px;
+    background: var(--color-yellow-100);
+    color: var(--color-yellow-950);
+    font-weight: 500;
+    box-shadow: var(--shadow-ui-sm);
+}
+.c-comment-badge:hover {
+    background: var(--color-yellow-200);
 }
 </style>

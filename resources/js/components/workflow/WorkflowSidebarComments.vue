@@ -64,7 +64,7 @@ function newComment(event) {
 
 <style>
 /* The open field, which the card lines up with */
-[data-ui-input-group]:has(> [data-ui-field-header] [data-workflow-comments-open]) {
+[data-ui-input-group]:has(> [data-ui-field-header] [data-workflow-comments-open], > [data-workflow-field] > .c-comment-badge-place [data-workflow-comments-open]) {
     anchor-name: --workflow-field;
 }
 

@@ -379,6 +379,8 @@ const fieldtypeComponentEvents = computed(() => ({
                 :data-workflow-field="inWorkflow ? fullPath : null"
                 :data-workflow-label="inWorkflow ? __(config.display) : null"
             >
+                <!-- Prototype: the comment badge on the field's edge, once it has comments, so Tab reaches it before the field -->
+                <WorkflowFieldControls v-if="inWorkflow" part="tab" :reference="containerReference" :path="fullPath" :label="__(config.display)" :field-id="fieldId" />
                 <Component
                     ref="fieldtype"
                     :is="fieldtypeComponent"
