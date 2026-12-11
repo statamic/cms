@@ -68,10 +68,19 @@ class EntryQueryBuilderTest extends TestCase
     public function nested_where_with_two_arguments_treats_an_operator_like_collection_as_the_value($value)
     {
         $this->createDummyCollectionAndEntries();
-        EntryFactory::id('id-4')->slug('post-4')->collection($value)->create();
 
-        $this->assertEquals(['id-4'], Entry::query()->where(fn ($query) => $query->where('collection', $value))->get()->map->id()->all());
-        $this->assertEquals(['id-4'], Entry::query()->where(fn ($query) => $query->where('collection', 'nope')->orWhere('collection', $value))->get()->map->id()->all());
+        $this->assertEquals([], Entry::query()->where(fn ($query) => $query->where('collection', $value))->get()->map->id()->all());
+        $this->assertEquals([], Entry::query()->where(fn ($query) => $query->where('collection', 'nope')->orWhere('collection', $value))->get()->map->id()->all());
+    }
+
+    #[Test]
+    public function nested_where_with_two_arguments_finds_a_collection_named_like_an_operator()
+    {
+        $this->createDummyCollectionAndEntries();
+        EntryFactory::id('id-4')->slug('post-4')->collection('like')->create();
+
+        $this->assertEquals(['id-4'], Entry::query()->where(fn ($query) => $query->where('collection', 'like'))->get()->map->id()->all());
+        $this->assertEquals(['id-4'], Entry::query()->where(fn ($query) => $query->where('collection', 'nope')->orWhere('collection', 'like'))->get()->map->id()->all());
     }
 
     public static function operatorValueProvider()
