@@ -1,5 +1,19 @@
 # Release Notes
 
+## 5.74.8 (2026-12-10)
+
+### What's fixed
+- Limit Files field upload extensions to the allowed list [#16230](https://github.com/statamic/cms/issues/16230) by @jasonvarga
+- Don't statically cache pages with flashed session data [#16227](https://github.com/statamic/cms/issues/16227) by @jasonvarga
+- Only show published pages in GraphQL trees [#16224](https://github.com/statamic/cms/issues/16224) by @jasonvarga
+- Render toast messages as plain text [#16225](https://github.com/statamic/cms/issues/16225) by @jasonvarga
+- Authorize GraphQL entry filters before querying [#16228](https://github.com/statamic/cms/issues/16228) by @jasonvarga
+- Treat two-argument where clauses as equality [#16222](https://github.com/statamic/cms/issues/16222) by @jasonvarga
+- Harden env and config placeholders [#16221](https://github.com/statamic/cms/issues/16221) by @jasonvarga
+- Require edit permission to overwrite assets when uploading [#16220](https://github.com/statamic/cms/issues/16220) by @jasonvarga
+
+
+
 ## 5.74.7 (2026-10-22)
 
 ### What's fixed
