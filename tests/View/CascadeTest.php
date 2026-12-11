@@ -3,6 +3,7 @@
 namespace Tests\View;
 
 use Facades\Tests\Factories\EntryFactory;
+use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Event;
 use PHPUnit\Framework\Attributes\Test;
@@ -649,6 +650,82 @@ class CascadeTest extends TestCase
             $this->assertEquals('foo defined in view model', $cascade['foo']);
             $this->assertEquals('foo defined in page', $cascade['page']['foo']);
         });
+    }
+
+    #[Test]
+    public function it_resets_the_request_state_but_keeps_hydrated_callbacks()
+    {
+        $cascade = $this->cascade();
+
+        $hydrated = 0;
+        $hydratedOnce = 0;
+        $cascade->hydrated(function () use (&$hydrated) {
+            $hydrated++;
+        });
+        $cascade->hydratedOnce(function () use (&$hydratedOnce) {
+            $hydratedOnce++;
+        });
+
+        $cascade->withContent('previous content')->set('foo', 'bar');
+        $cascade->sections()->put('main', 'previous section');
+
+        $request = Request::create('http://test.com/de/one/two?baz=qux');
+        $site = Site::get('de');
+
+        $this->assertSame($cascade, $cascade->reset($request, $site));
+
+        $this->assertNull($cascade->content());
+        $this->assertEquals([], $cascade->toArray());
+        $this->assertCount(0, $cascade->sections());
+
+        tap($cascade->hydrate()->toArray(), function ($data) use ($site) {
+            $this->assertEquals('http://test.com/de/one/two', $data['current_url']);
+            $this->assertEquals('/de/one/two', $data['current_uri']);
+            $this->assertEquals(['baz' => 'qux'], $data['get']);
+            $this->assertEquals('one', $data['segment_1']);
+            $this->assertEquals('two', $data['segment_2']);
+            $this->assertSame($site, $data['site']);
+        });
+
+        $this->assertEquals(1, $hydrated);
+        $this->assertEquals(0, $hydratedOnce);
+    }
+
+    #[Test]
+    public function the_shared_cascade_is_reset_when_octane_receives_a_request()
+    {
+        $this->get('/previous?foo=bar');
+
+        $cascade = app(Cascade::class);
+
+        $hydrated = 0;
+        $cascade->hydrated(function () use (&$hydrated) {
+            $hydrated++;
+        });
+
+        $cascade->withRequest(request())->hydrate();
+        $cascade->withContent('previous content');
+        $this->assertEquals('/previous', $cascade->get('current_uri'));
+        $this->assertEquals(1, $hydrated);
+
+        // Octane isn't a dependency, so its event is fired by name, as the listener is registered.
+        $request = Request::create('http://test.com/next');
+        Event::dispatch('Laravel\Octane\Events\RequestReceived', [(object) [
+            'app' => app(),
+            'sandbox' => app(),
+            'request' => $request,
+        ]]);
+
+        $this->assertSame($cascade, app(Cascade::class));
+        $this->assertNull($cascade->content());
+        $this->assertEquals([], $cascade->toArray());
+
+        tap($cascade->hydrate()->toArray(), function ($data) {
+            $this->assertEquals('/next', $data['current_uri']);
+            $this->assertEquals([], $data['get']);
+        });
+
+        $this->assertEquals(2, $hydrated);
     }
 
     private function fakeSiteConfig()

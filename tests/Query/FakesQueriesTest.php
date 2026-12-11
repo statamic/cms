@@ -58,4 +58,21 @@ class FakesQueriesTest extends TestCase
         $query = User::query()->where('name', 'Jack');
         $this->assertIsCallable([$query, 'ray']);
     }
+
+    #[Test]
+    public function it_reuses_the_fake_connection_when_the_container_binding_is_gone()
+    {
+        config(['statamic.system.fake_sql_queries' => true]);
+
+        User::query()->where('name', 'Jack')->get();
+        $connection = app('fake-query-connection');
+
+        // Under Octane each request gets its own copy of the container, so the
+        // binding is gone, but the shared database manager still has the connection.
+        app()->forgetInstance('fake-query-connection');
+
+        User::query()->where('name', 'Jill')->get();
+
+        $this->assertSame($connection, app('fake-query-connection'));
+    }
 }

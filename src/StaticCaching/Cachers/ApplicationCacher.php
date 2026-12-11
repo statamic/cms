@@ -4,10 +4,10 @@ namespace Statamic\StaticCaching\Cachers;
 
 use Illuminate\Http\Request;
 use Illuminate\Routing\Events\ResponsePrepared;
-use Illuminate\Support\Facades\Event;
 use Statamic\Events\UrlInvalidated;
 use Statamic\StaticCaching\Page;
 use Statamic\Support\Str;
+use Symfony\Component\HttpFoundation\Response as SymfonyResponse;
 
 class ApplicationCacher extends AbstractCacher
 {
@@ -20,6 +20,13 @@ class ApplicationCacher extends AbstractCacher
      * @var string|null
      */
     private $cached;
+
+    /**
+     * Pages waiting for their response to be prepared before they're stored.
+     *
+     * @var array<int, \Closure>
+     */
+    private static $pending = [];
 
     /**
      * Cache a page.
@@ -43,27 +50,20 @@ class ApplicationCacher extends AbstractCacher
         $key = $this->normalizeKey('responses:'.$hash);
         $value = $this->normalizeContent($content);
 
-        // The listener stays registered for the lifetime of the process, so it should
-        // only handle the response for the request that's currently being cached.
-        // Otherwise, in long-running processes (e.g. Octane, tests) it would
-        // re-store this entry using later requests' statuses and headers.
-        $handled = false;
-
-        Event::listen(ResponsePrepared::class, function (ResponsePrepared $event) use ($url, $hash, $key, $generatedAtKey, $value, &$handled) {
-            if ($handled) {
-                return;
-            }
-
-            $handled = true;
-
-            $headers = collect($event->response->headers->all())
+        // The response is stored once it has been prepared, so its final status and
+        // headers are cached along with it. See storePendingResponses(), which is
+        // called by a single listener registered when the application boots.
+        // Registering a listener per page would keep every page's content in
+        // memory for as long as the process lives (e.g. under Octane).
+        self::$pending[] = function (SymfonyResponse $response) use ($url, $hash, $key, $generatedAtKey, $value) {
+            $headers = collect($response->headers->all())
                 ->reject(fn ($value, $key) => in_array($key, ['date', 'x-powered-by', 'cache-control', 'expires', 'set-cookie']))
                 ->all();
 
             $cacheValue = [
                 'content' => $value,
                 'headers' => $headers,
-                'status' => $event->response->getStatusCode(),
+                'status' => $response->getStatusCode(),
             ];
 
             $this->cache->putMany([
@@ -74,7 +74,33 @@ class ApplicationCacher extends AbstractCacher
             // Track the URL only once its response is stored. Otherwise, an invalidation
             // in between would remove the URL but leave the response being served.
             $this->cacheUrl($hash, ...$this->getPathAndDomain($url));
-        });
+        };
+    }
+
+    /**
+     * Store the pages waiting for their response to be prepared.
+     *
+     * Each page is only stored using the first response prepared after it was cached.
+     * Otherwise, in long-running processes (e.g. Octane, tests) it would be stored
+     * again using later requests' statuses and headers.
+     */
+    public static function storePendingResponses(ResponsePrepared $event): void
+    {
+        $pending = self::$pending;
+
+        self::$pending = [];
+
+        foreach ($pending as $store) {
+            $store($event->response);
+        }
+    }
+
+    /**
+     * Forget the pages waiting for their response to be prepared.
+     */
+    public static function forgetPendingResponses(): void
+    {
+        self::$pending = [];
     }
 
     /**

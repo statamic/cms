@@ -64,6 +64,16 @@ class StaticCacheManager extends Manager
         ]);
     }
 
+    /**
+     * Forget the drivers that have been made, so they're made again when next needed.
+     */
+    public function forgetDrivers()
+    {
+        $this->drivers = [];
+
+        return $this;
+    }
+
     public function flush()
     {
         // Clear nocache data before the driver deletes files, so a page cached
