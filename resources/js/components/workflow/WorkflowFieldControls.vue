@@ -438,12 +438,11 @@ function comment(event) {
     top: calc(0.75rem + 9px);
 }
 
-/* The suggestion badge: the comment badge's look, at the label row's 20px */
-.c-suggestion-badge {
+/* The comment badge, suggestion badge and First change pill: round and pale yellow */
+:is(.c-comment-badge, .c-suggestion-badge, .c-change-pill) {
     display: inline-flex;
     align-items: center;
     gap: 0.25rem;
-    height: 1.25rem;
     padding-inline: 0.5rem;
     border: 1px solid var(--color-yellow-300);
     border-radius: 999px;
@@ -453,46 +452,26 @@ function comment(event) {
     box-shadow: var(--shadow-ui-sm);
     cursor: pointer;
 }
-.c-suggestion-badge:hover {
+:is(.c-comment-badge, .c-suggestion-badge, .c-change-pill):hover {
     background: var(--color-yellow-200);
 }
-
-/* The First change pill, at the foot of the screen while the change is below it */
+.c-comment-badge {
+    height: 1.5rem;
+}
+/* At the label row's 20px */
+.c-suggestion-badge {
+    height: 1.25rem;
+}
+/* At the foot of the screen while the suggestion's first change is below it */
 .c-change-pill {
     position: fixed;
     bottom: 1rem;
     left: 50%;
     z-index: calc(var(--z-index-portal) + 1);
     translate: -50% 0;
-    display: inline-flex;
-    align-items: center;
-    gap: 0.25rem;
     height: 1.75rem;
     padding-inline: 0.75rem;
-    border: 1px solid var(--color-yellow-300);
-    border-radius: 999px;
-    background: var(--color-yellow-100);
-    color: var(--color-yellow-950);
     font-size: 0.75rem;
-    font-weight: 500;
     box-shadow: var(--shadow-ui-md);
-    cursor: pointer;
-}
-.c-change-pill:hover {
-    background: var(--color-yellow-200);
-}
-/* The comment badge: round, pale yellow, with the count */
-.c-comment-badge {
-    height: 1.5rem;
-    padding-inline: 0.5rem;
-    border: 1px solid var(--color-yellow-300);
-    border-radius: 999px;
-    background: var(--color-yellow-100);
-    color: var(--color-yellow-950);
-    font-weight: 500;
-    box-shadow: var(--shadow-ui-sm);
-}
-.c-comment-badge:hover {
-    background: var(--color-yellow-200);
 }
 </style>
