@@ -8,7 +8,7 @@ const inFields = reactive(new Set());
 
 <script setup>
 import { computed, markRaw, nextTick, onBeforeUnmount, ref, useTemplateRef, watch } from 'vue';
-import { Badge, Icon } from '@ui';
+import { Icon } from '@ui';
 import diffWords from './diff-words.js';
 import { workflow, suggestionsFor, threadsFor, resolveSuggestion, selection, commentOnSelection, openCommentsField } from './use-workflow.js';
 import shortcutLabel from '@/util/shortcutLabel.js';
@@ -55,6 +55,7 @@ const fieldBox = (el) => el?.closest('[data-workflow-field]');
 // Bard's editor, which a suggestion's preview takes the place of, as the AI branch does. Not the preview itself, which takes its classes.
 const bard = ref(null);
 const proseClass = ref('');
+const suggestionName = computed(() => (props.part === 'label' && suggestion.value ? (isApprover.value ? __('Suggested by :name', { name: suggestion.value.by }) : __('Your suggestion')) : ''));
 const showingInBard = computed(() => props.part === 'field' && open.value && !!bard.value && !!suggestion.value);
 const editorIn = (wrapper) => wrapper?.querySelector('.bard-editor .ProseMirror:not([data-workflow-preview], [data-workflow-preview] *)') ?? null;
 
@@ -239,13 +240,15 @@ function comment(event) {
          otherwise make the row grow and nudge everything down -->
     <span v-if="part === 'label' && suggestion" class="ms-2 inline-flex h-5 items-center gap-1 align-top text-2xs font-normal text-gray-500 dark:text-gray-400">
         <template v-if="suggestion">
-            <button type="button" class="group/badge cursor-pointer" :aria-expanded="open" :aria-label="open ? __('Hide the suggestion') : __('Show the suggestion')" @click="open = !open">
-                <Badge
-                    size="sm"
-                    icon-append="chevron-down"
-                    :class="['bg-yellow-50 border-yellow-400 text-yellow-900 group-hover/badge:bg-yellow-100 dark:bg-yellow-900/30 dark:text-yellow-300 [&_svg]:transition-transform', open ? '[&_svg]:rotate-180' : '']"
-                    :text="isApprover ? __('Suggested by :name', { name: suggestion.by }) : __('Your suggestion')"
-                />
+            <button
+                type="button"
+                class="c-suggestion-badge"
+                :aria-expanded="open"
+                :aria-label="open ? __('Hide the suggestion') : __('Show the suggestion')"
+                @click="open = !open"
+            >
+                {{ suggestionName }}
+                <Icon name="chevron-down" class="size-2.5! transition-transform" :class="{ 'rotate-180': open }" />
             </button>
             <!-- Accept and Reject, or Undo, only while the badge is open, so the label row is just the badge until you look at the change -->
             <template v-if="isApprover && open">
@@ -376,6 +379,25 @@ function comment(event) {
 .is-tall > .c-comment-badge-pin {
     position: sticky;
     top: calc(0.75rem + 9px);
+}
+
+/* The suggestion badge: the comment badge's look, at the label row's 20px */
+.c-suggestion-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.25rem;
+    height: 1.25rem;
+    padding-inline: 0.5rem;
+    border: 1px solid var(--color-yellow-300);
+    border-radius: 999px;
+    background: var(--color-yellow-100);
+    color: var(--color-yellow-950);
+    font-weight: 500;
+    box-shadow: var(--shadow-ui-sm);
+    cursor: pointer;
+}
+.c-suggestion-badge:hover {
+    background: var(--color-yellow-200);
 }
 
 /* The comment badge: round, pale yellow, with the count */
