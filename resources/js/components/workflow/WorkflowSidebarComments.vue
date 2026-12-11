@@ -190,14 +190,15 @@ aside:has(> [data-workflow-sidebar]) {
     anchor-name: --workflow-sidebar;
 }
 
-/* Comments card, after the AI chat's: white, with a quiet grey edge and a soft shadow */
+/* Comments card, after the AI chat's: white, a quiet grey edge, and contact plus soft wide shadows */
 .c-comments-card {
     background: white;
     border-color: var(--color-gray-200);
-    box-shadow: 0 4px 16px -8px rgb(0 0 0 / 0.15);
+    box-shadow: 0 1px 2px rgb(0 0 0 / 0.04), 0 8px 24px -12px rgb(0 0 0 / 0.2);
 }
 .dark .c-comments-card {
     background: var(--color-gray-900);
     border-color: var(--color-gray-700);
+    box-shadow: 0 1px 2px rgb(0 0 0 / 0.2), 0 8px 24px -12px rgb(0 0 0 / 0.6);
 }
 </style>
