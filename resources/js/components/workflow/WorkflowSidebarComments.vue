@@ -41,6 +41,41 @@ onBeforeUnmount(() => {
     window.removeEventListener('resize', measureTall);
 });
 
+// While the card shows, the sidebar fades by its distance from the card, worked out once as it opens: blocks within 24px of it to 30%,
+// then 10% clearer for every 120px further away, until they're as they were. A block is a panel, or the preview buttons' row.
+const card = ref(null);
+let faded = [];
+const sidebarAside = () => document.querySelector('[data-workflow-sidebar]')?.closest('aside') ?? null;
+function fadeSidebar() {
+    const aside = sidebarAside();
+    if (!aside || !card.value) return;
+    const near = card.value.getBoundingClientRect();
+    faded = [...aside.querySelectorAll(':scope > * > *')];
+    faded.forEach((block) => {
+        const box = block.getBoundingClientRect();
+        const gap = Math.max(0, box.top - near.bottom, near.top - box.bottom);
+        const opacity = gap <= 24 ? 0.3 : Math.min(1, 0.3 + Math.ceil((gap - 24) / 120) * 0.1);
+        block.classList.add('transition-opacity', 'duration-150', 'ease-out');
+        block.style.opacity = opacity < 1 ? opacity : '';
+    });
+}
+function unfade() {
+    faded.forEach((block) => (block.style.opacity = ''));
+    faded = [];
+}
+// Again whenever another field's card opens in its place
+watch(
+    () => grid.value && path.value,
+    async (showing) => {
+        unfade();
+        if (!showing) return;
+        await nextTick();
+        fadeSidebar();
+    },
+    { immediate: true },
+);
+onBeforeUnmount(unfade);
+
 const control = (p) => document.querySelector(`[data-workflow-comment-control="${CSS.escape(p)}"]`);
 
 // Closing drops a comment being written, and goes back to the field's comment control
@@ -62,6 +97,7 @@ function newComment(event) {
         <div :class="grid ? 'c-comments-rail' : 'contents'">
             <div :class="grid ? ['c-comments-pin', { 'is-tall': tall }] : 'contents'">
                 <section
+                    ref="card"
                     class="c-comments-card fixed z-(--z-index-modal) flex max-w-[calc(100vw-2rem)] flex-col rounded-xl border border-transparent"
                     :data-place="grid ? 'rail' : 'corner'"
                     @keydown.esc="close"
