@@ -452,6 +452,8 @@ class Form implements Arrayable, Augmentable, ContainsQueryableValues, FormContr
 
         File::put($this->path(), YAML::dump($data));
 
+        Blink::forget("form-{$this->handle()}");
+
         if ($blueprint = Facades\Blueprint::find("forms.{$this->handle()}")) {
             $blueprint->delete();
         }
