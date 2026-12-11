@@ -31,6 +31,8 @@ class LicensingController extends CpController
                 'valid' => $statamic->valid(),
                 'pro' => $statamic->pro(),
                 'version' => $statamic->version(),
+                'versionLimit' => $statamic->versionLimit(),
+                'supportedUntil' => $statamic->supportedUntil(),
                 'invalidReason' => $statamic->invalidReason(),
             ],
             'addons' => $addons->map(fn ($addon) => [

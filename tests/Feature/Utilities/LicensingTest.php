@@ -45,18 +45,7 @@ class LicensingTest extends TestCase
 
         Facade::clearResolvedInstance(AddonRepository::class);
 
-        $handler = HandlerStack::create(new MockHandler([
-            new Response(200, [], json_encode([
-                'public' => true,
-                'site' => ['valid' => true],
-                'statamic' => ['valid' => true],
-                'packages' => ['acme/seo' => ['valid' => true, 'exists' => true]],
-            ])),
-        ]));
-
-        $handler->push(Middleware::history($this->outpostRequests));
-
-        $this->app->instance(Outpost::class, new Outpost(new Client(['handler' => $handler])));
+        $this->fakeOutpostResponse(['valid' => true]);
     }
 
     #[Test]
@@ -116,6 +105,42 @@ class LicensingTest extends TestCase
             ->actingAs(User::make()->makeSuper()->save())
             ->get(cp_route('dashboard'))
             ->assertOk();
+    }
+
+    #[Test]
+    public function it_shows_how_far_the_statamic_license_lets_you_update()
+    {
+        $this->fakeOutpostResponse([
+            'valid' => true,
+            'supported_until' => '2026-03-01',
+            'version_limit' => '6.4',
+        ]);
+
+        $this
+            ->actingAs(User::make()->makeSuper()->save())
+            ->get(cp_route('utilities.licensing'))
+            ->assertOk()
+            ->assertInertia(fn (AssertableInertia $page) => $page
+                ->where('statamic.valid', true)
+                ->where('statamic.supportedUntil', '2026-03-01')
+                ->where('statamic.versionLimit', '6.4')
+            );
+    }
+
+    private function fakeOutpostResponse(array $statamic)
+    {
+        $handler = HandlerStack::create(new MockHandler([
+            new Response(200, [], json_encode([
+                'public' => true,
+                'site' => ['valid' => true],
+                'statamic' => $statamic,
+                'packages' => ['acme/seo' => ['valid' => true, 'exists' => true]],
+            ])),
+        ]));
+
+        $handler->push(Middleware::history($this->outpostRequests));
+
+        $this->app->instance(Outpost::class, new Outpost(new Client(['handler' => $handler])));
     }
 
     private function outpostPayload()
