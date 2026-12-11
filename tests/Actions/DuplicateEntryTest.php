@@ -10,6 +10,7 @@ use Statamic\Facades\Collection;
 use Statamic\Facades\Entry;
 use Statamic\Facades\Site;
 use Statamic\Facades\User;
+use Statamic\Structures\CollectionStructure;
 use Tests\FakesRoles;
 use Tests\PreventSavingStacheItemsToDisk;
 use Tests\TestCase;
@@ -556,6 +557,30 @@ class DuplicateEntryTest extends TestCase
             ['slug' => 'alfa-1', 'published' => false, 'data' => ['title' => 'Alfa (Duplicated)', 'duplicated_from' => 'alfa-id'], 'locale' => 'en', 'origin' => null],
             ['slug' => 'alfa-fr-1', 'published' => false, 'data' => ['title' => 'Alfa (French) (Duplicated)', 'duplicated_from' => 'alfa-id-fr'], 'locale' => 'fr', 'origin' => 'en.alfa-1'],
         ], $this->entryData());
+    }
+
+    #[Test]
+    public function it_adds_duplicated_entry_to_tree_when_parent_is_root()
+    {
+        $collection = tap(Collection::make('test')->structure((new CollectionStructure)->expectsRoot(true)))->save();
+
+        EntryFactory::id('root-id')->collection('test')->slug('root')->data(['title' => 'Root'])->create();
+        EntryFactory::id('alfa-id')->collection('test')->slug('alfa')->data(['title' => 'Alfa'])->create();
+
+        $collection->structure()->in('en')->tree([['entry' => 'root-id'], ['entry' => 'alfa-id']])->save();
+
+        // Make super user since this test isn't concerned with permissions.
+        $this->actingAs(tap(User::make()->makeSuper())->save());
+
+        (new DuplicateEntry)->run(collect([Entry::find('alfa-id')]), []);
+
+        $duplicate = Entry::query()->where('slug', 'alfa-1')->first();
+
+        $this->assertEquals([
+            ['entry' => 'root-id'],
+            ['entry' => 'alfa-id'],
+            ['entry' => $duplicate->id()],
+        ], $collection->structure()->in('en')->fileData()['tree']);
     }
 
     private function entryData()
