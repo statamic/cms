@@ -231,6 +231,7 @@ export default {
             html: null,
             json: [],
             fullScreenMode: false,
+            fullScreenOpener: null,
             buttons: [],
             collapsed: this.meta.collapsed,
             mounted: false,
@@ -510,6 +511,8 @@ export default {
         },
 
         fullScreenMode(fullScreenMode) {
+            if (fullScreenMode) this.fullScreenOpener = document.activeElement;
+
             this.initEditor();
 
             if (fullScreenMode) {
@@ -522,6 +525,7 @@ export default {
                 });
             } else {
                 this.escBinding?.destroy();
+                this.returnFocusFromFullscreen();
             }
         },
 
@@ -706,6 +710,20 @@ export default {
 
         closeFullscreen() {
             this.fullScreenMode = false;
+        },
+
+        // Back to whatever opened fullscreen, or the editor if that's gone (or a click didn't focus anything)
+        returnFocusFromFullscreen() {
+            const opener = this.fullScreenOpener;
+            this.fullScreenOpener = null;
+
+            this.$nextTick(() => {
+                if (opener?.isConnected && opener !== document.body) {
+                    opener.focus();
+                } else {
+                    this.editor?.commands.focus();
+                }
+            });
         },
 
         shouldShowSetButton({ view, state }) {

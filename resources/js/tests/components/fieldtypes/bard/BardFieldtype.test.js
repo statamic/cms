@@ -482,3 +482,51 @@ test('sets are left alone when a modal overlay hides the page around a live regi
     root.remove();
     overlay.remove();
 });
+
+function fullscreenCloser(opener) {
+    return {
+        fullScreenOpener: opener,
+        editor: { commands: { focus: vi.fn() } },
+        $nextTick: (callback) => callback(),
+        returnFocusFromFullscreen: BardFieldtype.methods.returnFocusFromFullscreen,
+    };
+}
+
+test('closing fullscreen returns focus to what opened it', () => {
+    const button = document.body.appendChild(document.createElement('button'));
+    const field = fullscreenCloser(button);
+
+    field.returnFocusFromFullscreen();
+
+    expect(document.activeElement).toBe(button);
+    expect(field.editor.commands.focus).not.toHaveBeenCalled();
+    expect(field.fullScreenOpener).toBe(null);
+    button.remove();
+});
+
+test.each([
+    ['nothing was focused', () => document.body],
+    ['the opener has gone', () => document.createElement('button')],
+])('closing fullscreen focuses the editor when %s', (_, opener) => {
+    const field = fullscreenCloser(opener());
+
+    field.returnFocusFromFullscreen();
+
+    expect(field.editor.commands.focus).toHaveBeenCalled();
+});
+
+test('opening fullscreen remembers what had focus', () => {
+    const button = document.body.appendChild(document.createElement('button'));
+    button.focus();
+    const field = {
+        editor: null,
+        initEditor: vi.fn(),
+        $keys: { bindGlobal: vi.fn() },
+        $nextTick: () => {},
+    };
+
+    BardFieldtype.watch.fullScreenMode.call(field, true);
+
+    expect(field.fullScreenOpener).toBe(button);
+    button.remove();
+});
