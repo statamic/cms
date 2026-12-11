@@ -294,7 +294,8 @@ function comment(event) {
                 @click="open = !open"
             >
                 <span class="st-text-trim-optical">{{ suggestionName }}</span>
-                <Icon name="chevron-down" class="size-2.5! transition-transform" :class="{ 'rotate-180': open }" />
+                <!-- The chevron's ink sits low in its box: lifted half a pixel, and turned about the ink's centre, so it's level open or closed -->
+                <Icon name="chevron-down" class="relative -top-[0.5px] size-2.5! origin-[50%_54%] transition-transform" :class="{ 'rotate-180': open }" />
             </button>
             <!-- Accept and Reject, or Undo, only while the badge is open, so the label row is just the badge until you look at the change -->
             <template v-if="isApprover && open">
