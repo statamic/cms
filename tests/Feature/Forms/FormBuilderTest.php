@@ -9,6 +9,7 @@ use Statamic\Facades\Fieldset;
 use Statamic\Facades\File;
 use Statamic\Facades\Form;
 use Statamic\Facades\User;
+use Statamic\Fields\Fieldtype;
 use Statamic\Fieldtypes\Link;
 use Statamic\Fieldtypes\Text;
 use Statamic\Forms\Fields\FormFieldtype;
@@ -317,6 +318,82 @@ class FormBuilderTest extends TestCase
         $this->assertCount(2, $formFields->pages()[0]['sections'][0]['fields']);
         $this->assertEquals('name', $formFields->pages()[0]['sections'][0]['fields'][0]['handle']);
         $this->assertEquals('email', $formFields->pages()[0]['sections'][0]['fields'][1]['handle']);
+    }
+
+    #[Test]
+    #[DataProvider('nestedConfigFieldProvider')]
+    public function it_can_update_form_fields_using_addon_fieldtypes_with_nested_config_fields($configField, $value)
+    {
+        $this->registerAddonFieldtypeWithConfigField($configField);
+
+        $this->setTestRoles(['test' => ['access cp', 'configure forms']]);
+        $user = User::make()->assignRole('test')->save();
+        $form = tap(Form::make('test'))->save();
+
+        $payload = [
+            'pages' => [
+                [
+                    '_id' => 'page1',
+                    'sections' => [
+                        [
+                            '_id' => 'section1',
+                            'display' => 'Section',
+                            'fields' => [
+                                [
+                                    '_id' => 'field1',
+                                    'handle' => 'favourite',
+                                    'type' => 'inline',
+                                    'fieldtype' => 'choice_list',
+                                    'config' => [
+                                        'type' => 'choice_list',
+                                        'display' => 'Favourite',
+                                        'choices' => $value,
+                                    ],
+                                ],
+                            ],
+                        ],
+                    ],
+                ],
+            ],
+        ];
+
+        $this
+            ->actingAs($user)
+            ->post(cp_route('forms.builder.fields.edit', $form->handle()), [
+                'type' => 'choice_list',
+                'values' => $payload['pages'][0]['sections'][0]['fields'][0]['config'],
+            ])
+            ->assertSuccessful();
+
+        $this
+            ->actingAs($user)
+            ->patch(cp_route('forms.builder.update', $form->handle()), $payload)
+            ->assertSuccessful();
+
+        $field = Form::find('test')->formFields()->pages()[0]['sections'][0]['fields'][0];
+
+        $this->assertEquals('favourite', $field['handle']);
+        $this->assertEquals($value, $field['field']['choices']);
+    }
+
+    public static function nestedConfigFieldProvider()
+    {
+        $fields = [['handle' => 'value', 'field' => ['type' => 'text']]];
+
+        return [
+            'grid' => [
+                ['type' => 'grid', 'fields' => $fields],
+                [['value' => 'Apple']],
+            ],
+            'replicator' => [
+                ['type' => 'replicator', 'sets' => ['main' => ['sets' => ['choice' => ['fields' => $fields]]]]],
+                [['type' => 'choice', 'value' => 'Apple']],
+            ],
+            'group' => [
+                ['type' => 'group', 'fields' => $fields],
+                ['value' => 'Apple'],
+            ],
+        ];
     }
 
     #[Test]
@@ -1335,6 +1412,24 @@ class FormBuilderTest extends TestCase
         };
 
         $formFieldtype::register();
+    }
+
+    private function registerAddonFieldtypeWithConfigField(array $configField): void
+    {
+        $fieldtype = new class extends Fieldtype
+        {
+            public static $handle = 'choice_list';
+            public static $configField;
+            protected $selectableInForms = true;
+
+            protected function configFieldItems(): array
+            {
+                return ['choices' => self::$configField];
+            }
+        };
+
+        $fieldtype::$configField = $configField;
+        $fieldtype::register();
     }
 
     private function makeMultiPageForm($pages = 2)
