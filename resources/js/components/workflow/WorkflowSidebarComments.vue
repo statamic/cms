@@ -41,13 +41,22 @@ onBeforeUnmount(() => {
     window.removeEventListener('resize', measureTall);
 });
 
-// While the card shows, whatever it covers fades back: the sidebar, or the fields beside a narrow field (see .c-comments-faded)
+// While the card shows, whatever it covers fades back: the sidebar, or the fields beside a narrow field (see .c-comments-faded).
+// A click in something faded closes the card.
 const sidebarAside = () => document.querySelector('[data-workflow-sidebar]')?.closest('aside') ?? null;
 const card = ref(null);
 let faded = [];
 function unfade() {
-    faded.forEach(([el, cls]) => el.classList.remove(cls));
+    faded.forEach(([el, cls]) => {
+        el.classList.remove(cls);
+        el.removeEventListener('pointerdown', clickedFaded);
+    });
     faded = [];
+}
+// A click on one of their controls keeps its focus there; anywhere else, focus goes back to the field's comment control
+function clickedFaded(event) {
+    const hit = event.target.closest('a, button, input, select, textarea, [tabindex]:not([tabindex="-1"])');
+    close({ refocus: !event.currentTarget.contains(hit) });
 }
 const overlaps = (el) => {
     const r = card.value?.getBoundingClientRect();
@@ -62,7 +71,10 @@ function fade() {
     const aside = sidebarAside();
     if (aside && overlaps(aside)) faded.push([aside, 'c-comments-faded']);
     coveredFields().forEach((f) => faded.push([f, 'c-comments-faded-field']));
-    faded.forEach(([el, cls]) => el.classList.add(cls));
+    faded.forEach(([el, cls]) => {
+        el.classList.add(cls);
+        el.addEventListener('pointerdown', clickedFaded);
+    });
 }
 watch(
     () => grid.value && path.value,
@@ -78,11 +90,11 @@ onBeforeUnmount(unfade);
 const control = (p) => document.querySelector(`[data-workflow-comment-control="${CSS.escape(p)}"]`);
 
 // Closing drops a comment being written, and goes back to the field's comment control
-function close() {
+function close({ refocus = true } = {}) {
     const p = path.value;
     openCommentsField.value = null;
     if (workflow.composing?.path === p) workflow.composing = null;
-    nextTick(() => focusOn(control(p)));
+    if (refocus) nextTick(() => focusOn(control(p)));
 }
 
 function newComment(event) {
