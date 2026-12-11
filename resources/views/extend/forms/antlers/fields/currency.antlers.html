@@ -3,7 +3,7 @@
     id="{{ id }}"
     type="number"
     name="{{ name }}"
-    value="{{ value }}"
+    value="{{ value | sanitize }}"
     {{ if placeholder }}placeholder="{{ placeholder }}"{{ /if }}
     {{ if min }}min="{{ min }}"{{ /if }}
     {{ if max }}max="{{ max }}"{{ /if }}

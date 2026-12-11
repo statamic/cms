@@ -3,12 +3,14 @@
 namespace Tests\Feature\GraphQL;
 
 use Facades\Statamic\API\ResourceAuthorizer;
+use Facades\Statamic\CP\LivePreview;
 use Facades\Statamic\Fields\BlueprintRepository;
 use Facades\Tests\Factories\EntryFactory;
 use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\Attributes\Test;
 use Statamic\Facades\Blueprint;
 use Statamic\Facades\Collection;
+use Statamic\Facades\Entry;
 use Statamic\Facades\Nav;
 use Tests\PreventSavingStacheItemsToDisk;
 use Tests\TestCase;
@@ -398,6 +400,80 @@ GQL;
                             ],
                             'children' => [],
                         ],
+                    ],
+                ],
+            ]]);
+    }
+
+    #[Test]
+    public function it_only_includes_published_entries_in_the_tree_unless_live_previewing()
+    {
+        BlueprintRepository::partialMock();
+        $this->createEntries();
+
+        EntryFactory::collection('blog')->id('draft')->slug('draft')->data(['title' => 'Draft'])->published(false)->create();
+        EntryFactory::collection('blog')->id('draft-child')->slug('draft-child')->data(['title' => 'Draft Child'])->published(false)->create();
+
+        Nav::make('footer')->title('Footer')->collections(['blog'])->maxDepth(3)->expectsRoot(false)->tap(function ($nav) {
+            $nav->makeTree('en', [
+                [
+                    'id' => 'id-one',
+                    'entry' => '1',
+                    'children' => [
+                        ['id' => 'id-draft-child', 'entry' => 'draft-child'],
+                    ],
+                ],
+                ['id' => 'id-draft', 'entry' => 'draft'],
+                ['id' => 'id-not-entry', 'url' => '/not-an-entry', 'title' => 'Not an entry'],
+            ])->save();
+        })->save();
+
+        $query = <<<'GQL'
+{
+    nav(handle: "footer") {
+        tree {
+            page {
+                id
+                title
+            }
+            children {
+                page {
+                    id
+                    title
+                }
+            }
+        }
+    }
+}
+GQL;
+
+        $this
+            ->withoutExceptionHandling()
+            ->post('/graphql', ['query' => $query])
+            ->assertGqlOk()
+            ->assertExactJson(['data' => [
+                'nav' => [
+                    'tree' => [
+                        ['page' => ['id' => 'id-one', 'title' => 'Standard Blog Post'], 'children' => []],
+                        ['page' => ['id' => 'id-not-entry', 'title' => 'Not an entry'], 'children' => []],
+                    ],
+                ],
+            ]]);
+
+        LivePreview::tokenize('test-token', Entry::find('draft'));
+
+        $this
+            ->withoutExceptionHandling()
+            ->post('/graphql?token=test-token', ['query' => $query])
+            ->assertGqlOk()
+            ->assertExactJson(['data' => [
+                'nav' => [
+                    'tree' => [
+                        ['page' => ['id' => 'id-one', 'title' => 'Standard Blog Post'], 'children' => [
+                            ['page' => ['id' => 'id-draft-child', 'title' => 'Draft Child']],
+                        ]],
+                        ['page' => ['id' => 'id-draft', 'title' => 'Draft'], 'children' => []],
+                        ['page' => ['id' => 'id-not-entry', 'title' => 'Not an entry'], 'children' => []],
                     ],
                 ],
             ]]);

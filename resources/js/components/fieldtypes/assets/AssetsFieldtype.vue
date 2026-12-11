@@ -58,6 +58,7 @@
                 :percent="upload.percent"
                 :error="upload.errorMessage"
                 :error-status="upload.errorStatus"
+                :can-overwrite="upload.canOverwrite"
                 allow-selecting-existing
                 @clear="uploads.splice(index, 1)"
                 @retry="upload.retry($event)"
