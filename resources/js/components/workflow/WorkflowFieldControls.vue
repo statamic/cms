@@ -110,7 +110,9 @@ if (props.part === 'field') {
 }
 const showBelow = computed(() => !inFields.has(key.value));
 
-function stopComparing() {
+function stopComparing(event) {
+    // Not for the First change pill, which sits in the field's box
+    if (event?.target?.closest?.('.c-change-pill')) return;
     open.value = false;
 }
 
@@ -156,6 +158,49 @@ function rowsFor(change) {
     return rows;
 }
 const bardChanges = computed(() => (showingInBard.value ? rowsFor(suggestion.value) : []));
+
+// While a suggestion's open and its first change is off screen, a pill at the foot of the screen takes you to it
+const overlay = useTemplateRef('overlay');
+const changeBelow = ref(false);
+const pillLeft = ref(null);
+let changeObserver = null;
+const firstChange = () => bard.value?.parentElement?.querySelector('[data-workflow-preview] [data-changed]') ?? overlay.value ?? null;
+async function watchChange() {
+    changeObserver?.disconnect();
+    changeBelow.value = false;
+    if (props.part !== 'field' || !open.value) return;
+    await nextTick();
+    await new Promise(requestAnimationFrame);
+    const first = firstChange();
+    if (!first) return;
+    // Centred on the field's column, under the text you're reading
+    const w = fieldBox(anchor.value).getBoundingClientRect();
+    pillLeft.value = `${w.left + w.width / 2}px`;
+    changeObserver = new IntersectionObserver(([entry]) => (changeBelow.value = !entry.isIntersecting && entry.boundingClientRect.top > 0));
+    changeObserver.observe(first);
+}
+// Scrolls the change to the middle of the screen, then hands focus back to the badge without scrolling, as the pill goes
+function goToChange() {
+    firstChange()?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    fieldBox(anchor.value)?.parentElement?.querySelector(':scope > [data-ui-field-header] .c-suggestion-badge')?.focus({ preventScroll: true });
+}
+// What the suggestion does, for the pill
+const changeSummary = computed(() => {
+    const rows = bardChanges.value;
+    const count = (n, one, many) => (n ? `${n} ${n === 1 ? one : many}` : '');
+    const cut = rows.filter((r) => r.after === null).length;
+    const added = rows.filter((r) => r.changed && !r.before).length;
+    const reworded = rows.filter((r) => r.changed && r.before && r.after !== null).length;
+    return (
+        [count(cut, __('paragraph cut'), __('paragraphs cut')), count(added, __('paragraph added'), __('paragraphs added')), count(reworded, __('paragraph reworded'), __('paragraphs reworded'))]
+            .filter(Boolean)
+            .join(' · ') || __('First change')
+    );
+});
+if (props.part === 'field') {
+    watch(open, watchChange);
+    onBeforeUnmount(() => changeObserver?.disconnect());
+}
 
 // Added words in yellow and cut ones struck through in red, as the AI prototype shows its changes
 const partClass = (type) => ({
@@ -315,17 +360,28 @@ function comment(event) {
         <span ref="anchor" hidden />
         <div
             v-if="open && box && parts"
+            ref="overlay"
             aria-hidden="true"
             :style="boxStyle"
             class="pointer-events-none absolute inset-x-0 top-0 z-(--z-index-above) min-h-full overflow-hidden border-solid border-gray-300 bg-white whitespace-pre-wrap antialiased dark:border-white/10 dark:bg-gray-900"
         >
             <span v-for="(p, i) in parts" :key="i" :class="partClass(p.type)">{{ p.text }}</span>
         </div>
+        <!-- At the foot of the screen while the suggestion's first change is below it, saying what it does -->
+        <button
+            v-if="changeBelow"
+            type="button"
+            class="c-change-pill"
+            :style="{ left: pillLeft }"
+            @click="goToChange"
+        >
+            <Icon name="triangle-arrow-down" class="size-3!" />{{ changeSummary }}
+        </button>
         <!-- In Bard, in the editor's place, with its classes so it takes the field's own type and spacing: block by block, what was cut struck
              through and what was added in yellow, as the AI branch shows its changes -->
         <Teleport v-if="showingInBard" :to="bard.parentElement">
             <div data-workflow-preview aria-hidden="true" :class="proseClass">
-                <component :is="row.type === 'heading' ? `h${row.level ?? 2}` : 'p'" v-for="(row, i) in bardChanges" :key="i">
+                <component :is="row.type === 'heading' ? `h${row.level ?? 2}` : 'p'" v-for="(row, i) in bardChanges" :key="i" :data-changed="row.changed || undefined">
                     <span v-if="row.after === null" :class="partClass('removed')">{{ row.before }}</span>
                     <template v-else-if="row.changed">
                         <template v-for="(p, k) in diffWords(row.before, row.after)" :key="k">
@@ -401,6 +457,30 @@ function comment(event) {
     background: var(--color-yellow-200);
 }
 
+/* The First change pill, at the foot of the screen while the change is below it */
+.c-change-pill {
+    position: fixed;
+    bottom: 1rem;
+    left: 50%;
+    z-index: calc(var(--z-index-portal) + 1);
+    translate: -50% 0;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.25rem;
+    height: 1.75rem;
+    padding-inline: 0.75rem;
+    border: 1px solid var(--color-yellow-300);
+    border-radius: 999px;
+    background: var(--color-yellow-100);
+    color: var(--color-yellow-950);
+    font-size: 0.75rem;
+    font-weight: 500;
+    box-shadow: var(--shadow-ui-md);
+    cursor: pointer;
+}
+.c-change-pill:hover {
+    background: var(--color-yellow-200);
+}
 /* The comment badge: round, pale yellow, with the count */
 .c-comment-badge {
     height: 1.5rem;
