@@ -1,6 +1,6 @@
 <script setup>
 import { Combobox, Input, Switch } from '@ui';
-import { computed } from 'vue';
+import { computed, inject } from 'vue';
 import { hasValueOptions, valueOptions } from './valueOptions.js';
 
 const emit = defineEmits(['update:condition']);
@@ -12,6 +12,8 @@ const props = defineProps({
     excludeOperators: { type: Array, default: () => [] },
     size: String,
 });
+
+const translateOptions = inject('translateOptions', true);
 
 const operatorOptions = computed(() => [
     { label: __('Equals'), value: 'equals' },
@@ -62,7 +64,7 @@ const showNumberInput = computed(() => {
     return optionTypes.includes(selectedField.value?.config?.type) && ['equals', 'not', '===', '!=='].includes(props.condition.operator);
 });
 
-const options = computed(() => valueOptions(selectedField.value, props.condition.operator));
+const options = computed(() => valueOptions(selectedField.value, props.condition.operator, translateOptions));
 
 const onFieldBlur = (search) => search ? update('field', search) : null;
 const onValueBlur = (value) => value ? update('value', value) : null;

@@ -60,3 +60,18 @@ test('the field picker only hides its input while closed when a selected field s
         mountCondition(field, {}, { 'field-selected': '<span />' }).findAllComponents(Combobox).at(0).props('hideInputWhenClosed'),
     ).toBe(true);
 });
+
+test('option labels are not translated when translation is turned off', async () => {
+    const { setTranslations } = await import('@/translations/translator.js');
+    setTranslations({ '*.Free': 'Gratuit' });
+
+    const field = { handle: 'plan', config: { type: 'image_choice', options: [{ key: 'free', label: 'Free' }] } };
+    const mountWith = (provide) =>
+        mount(Condition, {
+            props: { condition: { field: 'plan', operator: 'equals', value: null }, suggestableFields: [field] },
+            global: { provide },
+        });
+
+    expect(valueCombobox(mountWith({})).props('options')).toEqual([{ value: 'free', label: 'Gratuit' }]);
+    expect(valueCombobox(mountWith({ translateOptions: false })).props('options')).toEqual([{ value: 'free', label: 'Free' }]);
+});
