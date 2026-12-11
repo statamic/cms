@@ -18,10 +18,9 @@ class RestoreEntryRevisionController extends CpController
         }
 
         /** @var $target Revision */
-        if (! $target = $entry->revision($request->revision)) {
-            dd('no such revision', $request->revision);
-            // todo: handle invalid revision reference
-        }
+        $target = $entry->revision($request->revision);
+
+        abort_unless($target, 404);
 
         if ($entry->published()) {
             $target->toWorkingCopy()->date(now())->save();
