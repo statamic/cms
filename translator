@@ -50,6 +50,7 @@ $additionalStrings = [
     'The given data was invalid.',
     'Protected Page',
     'User group',
+    'Honeypot',
     // Form fieldtype titles (FormFieldtype::title() falls back to the humanized
     // handle) and descriptions (translated in FieldtypeHint.vue), built at runtime.
     'Banner',
