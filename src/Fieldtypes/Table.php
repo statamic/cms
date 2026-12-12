@@ -23,6 +23,21 @@ class Table extends Fieldtype
                         'instructions' => __('statamic::messages.fields_default_instructions'),
                         'type' => 'table',
                     ],
+                    'rich_text' => [
+                        'display' => __('Rich Text'),
+                        'instructions' => __('statamic::fieldtypes.table.config.rich_text'),
+                        'type' => 'toggle',
+                        'default' => false,
+                    ],
+                    'buttons' => [
+                        'display' => __('Buttons'),
+                        'instructions' => __('statamic::fieldtypes.table.config.buttons'),
+                        'type' => 'bard_buttons_setting',
+                        'full_width_setting' => true,
+                        'options' => ['bold', 'italic', 'underline', 'strikethrough', 'small', 'superscript', 'subscript', 'code', 'anchor'],
+                        'default' => ['bold', 'italic', 'underline', 'strikethrough', 'anchor'],
+                        'if' => ['rich_text' => true],
+                    ],
                 ],
             ],
             [

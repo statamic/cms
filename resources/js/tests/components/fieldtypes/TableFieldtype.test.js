@@ -35,3 +35,32 @@ test('value cells get content direction while chrome does not', () => {
     const deleteColumnButton = wrapper.find('[aria-label="Delete Column"]');
     expect(deleteColumnButton.attributes('dir')).toBeUndefined();
 });
+
+test('rich text cells render sanitized html without starting an editor', () => {
+    const wrapper = mount(TableFieldtype, {
+        props: {
+            value: [
+                {
+                    cells: [
+                        '<strong>Bold</strong> <a href="/x">link</a>',
+                        '<img src=x onerror="alert(1)">Probe<script>alert(2)</script>',
+                        '<em>Italic</em> <sup>2</sup>',
+                    ],
+                },
+            ],
+            handle: 'table',
+            config: { rich_text: true, buttons: ['bold', 'anchor', 'superscript'] },
+        },
+        components: {
+            'ui-input': Input,
+            'ui-button': Button,
+        },
+    });
+
+    const cells = wrapper.findAll('.table-rich-text');
+    expect(cells[0].html()).toContain('<strong>Bold</strong> <a href="/x">link</a>');
+    expect(cells[1].element.innerHTML).toBe('Probe');
+    // Marks without an enabled button are dropped, as in Bard.
+    expect(cells[2].element.innerHTML).toBe('Italic <sup>2</sup>');
+    expect(wrapper.find('.ProseMirror').exists()).toBe(false);
+});

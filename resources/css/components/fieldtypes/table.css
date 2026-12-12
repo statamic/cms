@@ -122,6 +122,26 @@ Table Fieldtype
         @apply border-none bg-white dark:bg-gray-900 text-sm shadow-none;
     }
 
+    /* Rich text cells: a static copy of the HTML, or the one editor while a cell is being edited. Both look alike. */
+    .table-rich-text {
+        @apply min-h-9 w-full p-2 text-sm bg-white dark:bg-gray-900 outline-hidden cursor-text whitespace-pre-wrap break-words;
+
+        a {
+            @apply text-blue-600 underline dark:text-blue-400;
+        }
+
+        /* Matches Bard's inline code. */
+        code {
+            @apply rounded-sm bg-purple-100 dark:bg-blue-900 text-purple-700 dark:text-blue-100 font-mono text-xs px-1 py-0.5;
+        }
+    }
+
+    /* On the cell's content, not the td, whose own white content would cover an inset outline. */
+    .table-rich-text.ProseMirror-focused,
+    .table-rich-text:focus-visible {
+        @apply outline-2 outline-solid -outline-offset-2 outline-blue-400;
+    }
+
     /* Fields configured as read only get the same grey surface as other read-only controls. */
     [data-ui-field-read-only] & tbody td:not(.table-drag-handle),
     [data-ui-field-read-only] & tbody td .input-text,
