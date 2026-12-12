@@ -107,9 +107,10 @@ class Entry implements Arrayable, ArrayAccess, Augmentable, BulkAugmentable, Con
             return $this->augmentationReferenceKey;
         }
 
+        $blueprint = $this->blueprint();
         $dataPart = implode('|', $this->data->keys()->sort()->all());
 
-        return $this->augmentationReferenceKey = 'Entry::'.$this->blueprint()->namespace().'::'.$dataPart;
+        return $this->augmentationReferenceKey = 'Entry::'.$blueprint->namespace().'::'.$blueprint->handle().'::'.$dataPart;
     }
 
     public function locale($locale = null)
@@ -215,6 +216,7 @@ class Entry implements Arrayable, ArrayAccess, Augmentable, BulkAugmentable, Con
             })
             ->setter(function ($blueprint) use ($key) {
                 Blink::forget($key);
+                $this->augmentationReferenceKey = null;
 
                 return $blueprint instanceof \Statamic\Fields\Blueprint ? $blueprint->handle() : $blueprint;
             })
