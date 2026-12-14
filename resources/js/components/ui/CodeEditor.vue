@@ -159,15 +159,15 @@ function initCodeMirror() {
     codemirror.value.on('focus', () => emit('focus'));
     codemirror.value.on('blur', () => emit('blur'));
 
+    // Keys pressed in the editor, before CodeMirror handles them: preventDefault() stops it
     codemirror.value.on('keydown', (cm, e) => {
+        emit('keydown', e);
+
 	    // Handle ESC to blur/unfocus the editor
         if (e.keyCode === 27) {
             e.preventDefault();
             codemirror.value.getInputField().blur();
-            return;
         }
-
-        emit('keydown', e);
     });
 }
 
