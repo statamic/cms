@@ -102,6 +102,7 @@ watch([isVisible, targetEl, content], async ([visible, target]) => {
                 <template #popper>
                     <div
                         :ref="registerContentEl"
+                        :role="isInteractive ? null : 'tooltip'"
                         :class="{ 'tooltip-popper-interactive': isInteractive }"
                     >
                         <div v-if="displayHtml" v-html="displayContent" />
