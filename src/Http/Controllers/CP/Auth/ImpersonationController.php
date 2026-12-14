@@ -20,6 +20,8 @@ class ImpersonationController extends Controller
     public function stop()
     {
         if ($originalUserId = session()->pull('statamic_impersonated_by')) {
+            $elevatedAt = session()->pull('statamic_impersonator_elevated_session');
+
             $guard = Auth::guard();
 
             $dispatcher = $guard->getDispatcher();
@@ -33,6 +35,10 @@ class ImpersonationController extends Controller
 
             if ($originalUser) {
                 $guard->login($originalUser);
+
+                if ($elevatedAt) {
+                    session()->put('statamic_elevated_session', $elevatedAt);
+                }
             }
 
             if ($dispatcher) {
