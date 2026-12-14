@@ -32,7 +32,7 @@
 
 <script>
 import Fieldtype from './Fieldtype.vue';
-import { fullscreenActionTitle, toggleFullscreenOnShortcut } from '@/util/fullscreenShortcut.js';
+import { fullscreenActionTitle, toggleFullscreenOnShortcut, toggleKeepingFocus } from '@/util/fullscreenShortcut.js';
 import ManagesPreviewText from './replicator/ManagesPreviewText';
 import {PublishFields as Fields, PublishFieldsProvider as FieldsProvider} from '@ui';
 
@@ -50,6 +50,22 @@ export default {
             },
         };
     },
+    beforeUnmount() {
+        this.escBinding?.destroy();
+    },
+
+    watch: {
+        // Esc leaves fullscreen. The newest binding wins, so a nested field in fullscreen closes first.
+        fullScreenMode(fullScreenMode) {
+            if (fullScreenMode) {
+                this.escBinding = this.$keys.bindGlobal('esc', () => toggleKeepingFocus(() => (this.fullScreenMode = false)));
+            } else {
+                this.escBinding?.destroy();
+                this.escBinding = null;
+            }
+        },
+    },
+
     computed: {
         values() {
             return this.value;
@@ -87,7 +103,7 @@ export default {
                     visibleWhenReadOnly: true,
                 },
                 {
-                    title: fullscreenActionTitle(),
+                    title: fullscreenActionTitle(this.fullScreenMode),
                     icon: ({ vm }) => (vm.fullScreenMode ? 'fullscreen-close' : 'fullscreen-open'),
                     quick: true,
                     run: this.toggleFullscreen,

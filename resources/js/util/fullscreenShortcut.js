@@ -8,8 +8,10 @@ export function isFullscreenShortcut(e) {
     return (e.metaKey || e.ctrlKey) && e.shiftKey && !e.altKey && e.key === 'Enter';
 }
 
-export function fullscreenActionTitle() {
-    return __('Fullscreen (:shortcut)', { shortcut: shortcutLabel(fullscreenShortcut) });
+export function fullscreenActionTitle(isFullscreen = false) {
+    const shortcut = shortcutLabel(fullscreenShortcut);
+
+    return isFullscreen ? __('Exit (:shortcut or Esc)', { shortcut }) : __('Fullscreen (:shortcut)', { shortcut });
 }
 
 // For fields holding other fields. The innermost field with fullscreen takes the shortcut and stops it there,
@@ -19,11 +21,15 @@ export function toggleFullscreenOnShortcut(e, enabled, toggle) {
 
     e.preventDefault();
     e.stopPropagation();
+    toggleKeepingFocus(toggle);
+}
+
+// Moving in or out of the fullscreen portal drops focus and the cursor, so put them back
+export function toggleKeepingFocus(toggle) {
     const focused = document.activeElement;
     const restoreCursor = rememberCursor(focused);
     toggle();
 
-    // Moving in or out of the fullscreen portal drops focus and the cursor, so put them back
     nextTick(() => {
         if (!focused?.isConnected) return;
         if (document.activeElement !== focused) focused.focus({ preventScroll: true });

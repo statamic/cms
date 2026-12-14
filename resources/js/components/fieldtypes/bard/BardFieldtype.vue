@@ -389,7 +389,7 @@ export default {
                     visible: this.setConfigs.length > 0 && this.hasSets,
                 },
                 {
-                    title: fullscreenActionTitle(),
+                    title: fullscreenActionTitle(this.fullScreenMode),
                     icon: ({ vm }) => (vm.fullScreenMode ? 'fullscreen-close' : 'fullscreen-open'),
                     quick: true,
                     run: this.toggleFullscreen,

@@ -879,7 +879,7 @@ export default {
         internalFieldActions() {
             return [
                 {
-                    title: fullscreenActionTitle(),
+                    title: fullscreenActionTitle(this.fullScreenMode),
                     icon: ({ vm }) => (vm.fullScreenMode ? 'fullscreen-close' : 'fullscreen-open'),
                     quick: true,
                     visible: this.config.fullscreen,

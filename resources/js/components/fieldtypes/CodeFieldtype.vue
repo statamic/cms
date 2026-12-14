@@ -36,6 +36,7 @@ export default {
     data() {
         return {
             escBinding: null,
+            fullScreenMode: false,
         };
     },
 
@@ -53,7 +54,7 @@ export default {
         internalFieldActions() {
             return [
                 {
-                    title: fullscreenActionTitle(),
+                    title: fullscreenActionTitle(this.fullScreenMode),
                     icon: ({ vm }) => (vm.$refs.codeEditor.fullScreenMode ? 'fullscreen-close' : 'fullscreen-open'),
                     quick: true,
                     visible: this.config.fullscreen,
@@ -62,6 +63,11 @@ export default {
                 },
             ];
         },
+    },
+
+    mounted() {
+        // The editor owns fullscreen, so mirror it here for the action's title
+        this.$watch(() => this.$refs.codeEditor.fullScreenMode, (fullScreenMode) => (this.fullScreenMode = fullScreenMode));
     },
 
     methods: {

@@ -96,7 +96,7 @@
 
 <script>
 import Fieldtype from '../Fieldtype.vue';
-import { fullscreenActionTitle, toggleFullscreenOnShortcut } from '@/util/fullscreenShortcut.js';
+import { fullscreenActionTitle, toggleFullscreenOnShortcut, toggleKeepingFocus } from '@/util/fullscreenShortcut.js';
 import { nanoid as uniqid } from 'nanoid';
 import ReplicatorSet from './Set.vue';
 import AddSetButton from './AddSetButton.vue';
@@ -192,7 +192,7 @@ export default {
                     run: this.collapseAll,
                 },
                 {
-                    title: fullscreenActionTitle(),
+                    title: fullscreenActionTitle(this.fullScreenMode),
                     icon: ({ vm }) => (vm.fullScreenMode ? 'fullscreen-close' : 'fullscreen-open'),
                     quick: true,
                     visible: this.config.fullscreen,
@@ -354,7 +354,7 @@ export default {
             this.fullScreenMode = !this.fullScreenMode;
 
             if (this.fullScreenMode) {
-                this.escBinding = this.$keys.bindGlobal('esc', this.toggleFullscreen);
+                this.escBinding = this.$keys.bindGlobal('esc', () => toggleKeepingFocus(this.toggleFullscreen));
             } else {
                 if (this.escBinding) {
                     this.escBinding.destroy();

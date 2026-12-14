@@ -1,6 +1,6 @@
 import { expect, onTestFinished, test, vi } from 'vitest';
 import { nextTick } from 'vue';
-import { isFullscreenShortcut, toggleFullscreenOnShortcut } from '@/util/fullscreenShortcut.js';
+import { fullscreenActionTitle, isFullscreenShortcut, toggleFullscreenOnShortcut } from '@/util/fullscreenShortcut.js';
 
 const key = (init) => new KeyboardEvent('keydown', { key: 'Enter', shiftKey: true, ...init });
 
@@ -99,4 +99,9 @@ test('a field holding other fields still toggles from an input without a cursor'
 
     expect(toggle).toHaveBeenCalled();
     expect(document.activeElement).toBe(input);
+});
+
+test('the action title says how to leave fullscreen once in it', () => {
+    expect(fullscreenActionTitle()).toBe('Fullscreen (Ctrl+Shift+Enter)');
+    expect(fullscreenActionTitle(true)).toBe('Exit (Ctrl+Shift+Enter or Esc)');
 });

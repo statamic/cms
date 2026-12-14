@@ -133,7 +133,7 @@
 
 <script>
 import Fieldtype from './Fieldtype.vue';
-import { fullscreenActionTitle, toggleFullscreenOnShortcut } from '@/util/fullscreenShortcut.js';
+import { fullscreenActionTitle, toggleFullscreenOnShortcut, toggleKeepingFocus } from '@/util/fullscreenShortcut.js';
 import { SortableList, SortableHelpers } from '../sortable/Sortable';
 import { useContentDirection } from '@/composables/content-direction';
 import { markRaw } from 'vue';
@@ -182,9 +182,20 @@ export default {
 
     beforeUnmount() {
         this.editor?.destroy();
+        this.escBinding?.destroy();
     },
 
     watch: {
+        // Esc leaves fullscreen. The newest binding wins, so a nested field in fullscreen closes first.
+        fullScreenMode(fullScreenMode) {
+            if (fullScreenMode) {
+                this.escBinding = this.$keys.bindGlobal('esc', () => toggleKeepingFocus(() => (this.fullScreenMode = false)));
+            } else {
+                this.escBinding?.destroy();
+                this.escBinding = null;
+            }
+        },
+
         data: {
             deep: true,
             handler(data) {
@@ -297,7 +308,7 @@ export default {
         internalFieldActions() {
             return [
                 {
-                    title: fullscreenActionTitle(),
+                    title: fullscreenActionTitle(this.fullScreenMode),
                     icon: ({ vm }) => (vm.fullScreenMode ? 'fullscreen-close' : 'fullscreen-open'),
                     quick: true,
                     visible: this.config.fullscreen,
