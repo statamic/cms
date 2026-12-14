@@ -43,7 +43,21 @@ const visibleMainTabs = computed(() => {
     });
 });
 const hasMultipleVisibleMainTabs = computed(() => visibleMainTabs.value.length > 1);
-const shouldShowSidebar = computed(() => (slots.actions || sidebarTab.value) && width.value > 920);
+// Showing the sidebar can make the page tall enough to need a scrollbar, and hiding it can make it short enough to lose it.
+// A classic scrollbar takes ~15-17px from this width, and more when zoomed out, so the sidebar only hides again once the
+// width is well below where it appears. Otherwise both would keep switching each other at some window widths.
+// 880 still leaves the fields room for their 12 column grid.
+const wideEnoughForSidebar = computed((wasWide) => width.value > (wasWide ? 880 : 920));
+const shouldShowSidebar = computed(() => (slots.actions || sidebarTab.value) && wideEnoughForSidebar.value);
+
+// Applied on the next frame so swapping layouts doesn't set off a ResizeObserver loop error, including the first
+// measurement, as the sidebar it shows can add a scrollbar straight away.
+let resizeFrame;
+function resized(event) {
+    cancelAnimationFrame(resizeFrame);
+    resizeFrame = requestAnimationFrame(() => (width.value = event.width));
+}
+
 const activeTab = ref(visibleMainTabs.value[0].handle);
 
 onMounted(() => setActiveTabFromHash());
@@ -141,11 +155,12 @@ watch(() => visibleMainTabs.value.map((tab) => `${tab.handle}:${tab.display}`).j
 
 onUnmounted(() => {
     overflowTracker.disconnect();
+    cancelAnimationFrame(resizeFrame);
 });
 </script>
 
 <template>
-    <ElementContainer @resized="width = $event.width">
+    <ElementContainer @resized="resized">
         <div>
             <Tabs v-if="width" v-model:modelValue="activeTab">
                 <div v-if="hasMultipleVisibleMainTabs" class="flex items-center gap-x-2 -mt-2 mb-6">
