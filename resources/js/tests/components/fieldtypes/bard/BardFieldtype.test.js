@@ -62,6 +62,7 @@ function mountFieldWithoutWaiting(config = {}, initialValue = value, container =
             mocks: {
                 $bard: { extensionCallbacks: [], extensionReplacementCallbacks: [], buttonCallbacks: [] },
                 $events: { $on: () => {}, $off: () => {} },
+                $keys: { bindGlobal: () => ({ destroy: () => {} }) },
             },
             provide: {
                 [containerContextKey]: {
@@ -483,36 +484,39 @@ test('sets are left alone when a modal overlay hides the page around a live regi
     overlay.remove();
 });
 
-function fullscreenCloser(opener) {
-    return {
-        fullScreenOpener: opener,
-        editor: { commands: { focus: vi.fn() } },
-        $nextTick: (callback) => callback(),
-        returnFocusFromFullscreen: BardFieldtype.methods.returnFocusFromFullscreen,
-    };
-}
+test('closing fullscreen puts focus back in the editor, with the cursor where it was', async () => {
+    // ProseMirror measures text ranges to scroll the cursor into view
+    Range.prototype.getBoundingClientRect ??= () => ({ top: 0, left: 0, right: 0, bottom: 0, width: 0, height: 0 });
+    Range.prototype.getClientRects ??= () => [];
+    const wrapper = await mountField({}, value);
+    document.body.appendChild(wrapper.element);
+    wrapper.vm.fullScreenMode = true;
+    await nextTick();
+    wrapper.vm.editor.commands.setTextSelection(5);
 
-test('closing fullscreen returns focus to what opened it', () => {
-    const button = document.body.appendChild(document.createElement('button'));
-    const field = fullscreenCloser(button);
+    wrapper.vm.fullScreenMode = false;
+    await nextTick();
+    await nextTick();
+    await new Promise((resolve) => requestAnimationFrame(resolve));
 
-    field.returnFocusFromFullscreen();
-
-    expect(document.activeElement).toBe(button);
-    expect(field.editor.commands.focus).not.toHaveBeenCalled();
-    expect(field.fullScreenOpener).toBe(null);
-    button.remove();
+    expect(document.activeElement).toBe(wrapper.vm.editor.view.dom);
+    expect(wrapper.vm.editor.state.selection.from).toBe(5);
+    wrapper.unmount();
 });
 
-test.each([
-    ['nothing was focused', () => document.body],
-    ['the opener has gone', () => document.createElement('button')],
-])('closing fullscreen focuses the editor when %s', (_, opener) => {
-    const field = fullscreenCloser(opener());
+test('closing fullscreen on a read-only field returns focus to what opened it', () => {
+    const button = document.body.appendChild(document.createElement('button'));
+    const field = {
+        fullScreenOpener: button,
+        editor: { isEditable: false },
+        $nextTick: (callback) => callback(),
+    };
 
-    field.returnFocusFromFullscreen();
+    BardFieldtype.methods.returnFocusFromFullscreen.call(field);
 
-    expect(field.editor.commands.focus).toHaveBeenCalled();
+    expect(document.activeElement).toBe(button);
+    expect(field.fullScreenOpener).toBe(null);
+    button.remove();
 });
 
 test('opening fullscreen remembers what had focus', () => {

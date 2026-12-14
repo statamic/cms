@@ -512,6 +512,7 @@ export default {
 
         fullScreenMode(fullScreenMode) {
             if (fullScreenMode) this.fullScreenOpener = document.activeElement;
+            const selection = this.editor?.state.selection;
 
             this.initEditor();
 
@@ -525,7 +526,7 @@ export default {
                 });
             } else {
                 this.escBinding?.destroy();
-                this.returnFocusFromFullscreen();
+                this.returnFocusFromFullscreen(selection);
             }
         },
 
@@ -712,16 +713,16 @@ export default {
             this.fullScreenMode = false;
         },
 
-        // Back to whatever opened fullscreen, or the editor if that's gone (or a click didn't focus anything)
-        returnFocusFromFullscreen() {
+        // Back into the editor with the cursor where it was, or to whatever opened fullscreen when the editor can't take focus
+        returnFocusFromFullscreen(selection) {
             const opener = this.fullScreenOpener;
             this.fullScreenOpener = null;
 
             this.$nextTick(() => {
-                if (opener?.isConnected && opener !== document.body) {
+                if (this.editor?.isEditable) {
+                    this.editor.chain().setTextSelection(selection ? { from: selection.from, to: selection.to } : 0).focus().run();
+                } else if (opener?.isConnected && opener !== document.body) {
                     opener.focus();
-                } else {
-                    this.editor?.commands.focus();
                 }
             });
         },
