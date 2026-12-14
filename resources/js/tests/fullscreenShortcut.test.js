@@ -1,4 +1,4 @@
-import { expect, test, vi } from 'vitest';
+import { expect, onTestFinished, test, vi } from 'vitest';
 import { nextTick } from 'vue';
 import { isFullscreenShortcut, toggleFullscreenOnShortcut } from '@/util/fullscreenShortcut.js';
 
@@ -50,6 +50,7 @@ test('a field holding other fields ignores the shortcut when fullscreen is turne
 
 test('a field holding other fields puts the cursor back in an input', async () => {
     const input = document.body.appendChild(document.createElement('input'));
+    onTestFinished(() => input.remove());
     input.value = 'hello world';
     input.focus();
     input.setSelectionRange(3, 5);
@@ -63,5 +64,39 @@ test('a field holding other fields puts the cursor back in an input', async () =
 
     expect(document.activeElement).toBe(input);
     expect([input.selectionStart, input.selectionEnd]).toEqual([3, 5]);
-    input.remove();
+});
+
+test('a field holding other fields puts the cursor back in an editor', async () => {
+    const editor = document.body.appendChild(document.createElement('div'));
+    onTestFinished(() => editor.remove());
+    editor.setAttribute('contenteditable', 'true');
+    editor.tabIndex = 0; // jsdom only focuses editable elements with a tabindex
+    editor.textContent = 'hello world';
+    const text = editor.firstChild;
+    editor.focus();
+    document.getSelection().setBaseAndExtent(text, 3, text, 5);
+    const toggle = () => {
+        document.body.appendChild(editor);
+        document.getSelection().collapse(text, 0);
+    };
+
+    toggleFullscreenOnShortcut(key({ metaKey: true, cancelable: true }), true, toggle);
+    await nextTick();
+
+    const { anchorNode, anchorOffset, focusOffset } = document.getSelection();
+    expect([anchorNode, anchorOffset, focusOffset]).toEqual([text, 3, 5]);
+});
+
+test('a field holding other fields still toggles from an input without a cursor', async () => {
+    const input = document.body.appendChild(document.createElement('input'));
+    onTestFinished(() => input.remove());
+    input.type = 'number';
+    input.focus();
+    const toggle = vi.fn();
+
+    toggleFullscreenOnShortcut(key({ metaKey: true, cancelable: true }), true, toggle);
+    await nextTick();
+
+    expect(toggle).toHaveBeenCalled();
+    expect(document.activeElement).toBe(input);
 });
