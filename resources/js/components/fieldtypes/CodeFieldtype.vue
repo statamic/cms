@@ -55,7 +55,7 @@ export default {
             return [
                 {
                     title: fullscreenActionTitle(this.fullScreenMode),
-                    icon: ({ vm }) => (vm.$refs.codeEditor.fullScreenMode ? 'fullscreen-close' : 'fullscreen-open'),
+                    icon: ({ vm }) => (vm.fullScreenMode ? 'fullscreen-close' : 'fullscreen-open'),
                     quick: true,
                     visible: this.config.fullscreen,
                     visibleWhenReadOnly: true,
@@ -66,23 +66,24 @@ export default {
     },
 
     mounted() {
-        // The editor owns fullscreen, so mirror it here for the action's title
-        this.$watch(() => this.$refs.codeEditor.fullScreenMode, (fullScreenMode) => (this.fullScreenMode = fullScreenMode));
+        // The editor owns fullscreen, so mirror it here for the action and Esc
+        this.$watch(
+            () => this.$refs.codeEditor.fullScreenMode,
+            (fullScreenMode) => {
+                this.fullScreenMode = fullScreenMode;
+                this.escBinding?.destroy();
+                this.escBinding = fullScreenMode ? this.$keys.bindGlobal('esc', this.toggleFullscreen) : null;
+            },
+        );
+    },
+
+    beforeUnmount() {
+        this.escBinding?.destroy();
     },
 
     methods: {
         toggleFullscreen() {
-            const wasFullscreen = this.$refs.codeEditor.fullScreenMode;
             this.$refs.codeEditor.toggleFullscreen();
-
-            if (wasFullscreen) {
-                if (this.escBinding) {
-                    this.escBinding.destroy();
-                    this.escBinding = null;
-                }
-            } else {
-                this.escBinding = this.$keys.bindGlobal('esc', this.toggleFullscreen);
-            }
         },
 
         keydown(e) {
