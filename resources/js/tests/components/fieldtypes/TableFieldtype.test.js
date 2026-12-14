@@ -1,5 +1,5 @@
 import { enableAutoUnmount, flushPromises, mount } from '@vue/test-utils';
-import { afterEach, expect, test, vi } from 'vitest';
+import { afterEach, expect, onTestFinished, test, vi } from 'vitest';
 import { Editor } from '@tiptap/core';
 import { toast } from '@api';
 import { extensions } from '@/components/fieldtypes/table/richText.js';
@@ -119,4 +119,54 @@ test('a link with a disallowed protocol is refused and keeps the existing link',
 
     editor.destroy();
     error.mockRestore();
+});
+
+test('Esc leaves fullscreen and the action says how', async () => {
+    window.Statamic = { $fieldActions: { get: () => [] } };
+    onTestFinished(() => delete window.Statamic);
+    const bindings = [];
+    const wrapper = mount(TableFieldtype, {
+        props: {
+            value: [{ cells: ['hello'] }],
+            handle: 'table',
+            config: { fullscreen: true },
+        },
+        components: {
+            'ui-input': Input,
+            'ui-button': Button,
+        },
+        global: {
+            provide: {
+                [containerContextKey]: {
+                    direction: computed(() => 'ltr'),
+                },
+            },
+            mocks: {
+                $keys: {
+                    bindGlobal: (key, callback) => {
+                        const binding = { key, callback, destroy: vi.fn() };
+                        bindings.push(binding);
+                        return binding;
+                    },
+                },
+            },
+            stubs: { portal: { template: '<div><slot /></div>' } },
+        },
+    });
+    const title = () => wrapper.vm.internalFieldActions[0].title;
+
+    expect(title()).toMatch(/^Fullscreen/);
+
+    wrapper.vm.toggleFullscreen();
+    await nextTick();
+
+    expect(title()).toMatch(/^Exit .* or Esc\)$/);
+    expect(bindings.map((b) => b.key)).toEqual(['esc']);
+
+    bindings[0].callback();
+    await nextTick();
+
+    expect(wrapper.vm.fullScreenMode).toBe(false);
+    expect(title()).toMatch(/^Fullscreen/);
+    expect(bindings[0].destroy).toHaveBeenCalled();
 });
