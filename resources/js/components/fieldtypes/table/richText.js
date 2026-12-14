@@ -17,6 +17,33 @@ import { availableButtons } from '../bard/buttons';
 // A cell is one line of inline content, so the document is a textblock and its HTML has no <p> wrapper.
 const CellDocument = Document.extend({ content: 'inline*' });
 
+// Links in cells. Relative URLs and anchors are always allowed. Matches Table::LINK_PROTOCOLS on the server.
+const linkProtocols = ['http', 'https', 'mailto', 'tel'];
+
+// The check TipTap's Link extension uses: a listed protocol, or no protocol at all.
+function isAllowedHref(href) {
+    if (!href) return false;
+    const stripped = href.replace(/[\u0000-\u0020\u00A0\u1680\u180E\u2000-\u2029\u205F\u3000]/g, '');
+    return new RegExp(`^(?:(?:${linkProtocols.join('|')}):|[^a-z]|[a-z0-9+.\\-]+(?:[^a-z+.\\-:]|$))`, 'i').test(stripped);
+}
+
+const CellLink = Link.extend({
+    parseHTML() {
+        return [{ tag: 'a[href]', getAttrs: (el) => (isAllowedHref(el.getAttribute('href')) ? null : false) }];
+    },
+
+    addCommands() {
+        return {
+            setLink:
+                (attributes) =>
+                ({ chain }) =>
+                    isAllowedHref(attributes.href)
+                        ? chain().setMark(this.name, attributes).run()
+                        : chain().unsetMark(this.name, { extendEmptyMarkRange: true }).run(),
+        };
+    },
+});
+
 // Like Bard, the schema only has the marks whose buttons are enabled.
 const marks = {
     bold: () => Bold,
@@ -27,7 +54,7 @@ const marks = {
     superscript: () => Superscript,
     subscript: () => Subscript,
     code: () => Code,
-    anchor: (vm) => Link.configure({ vm }),
+    anchor: (vm) => CellLink.configure({ vm }),
 };
 
 export const extensions = (names, vm) => [
@@ -49,11 +76,14 @@ export const schema = (names) => getSchema(extensions(names));
 // Runs stored HTML through the editor schema, so cells that show it without an editor
 // only render the marks the editor allows and never scripts or event handlers.
 export function sanitize(html, schema) {
-    if (!html) return '';
-    return getHTMLFromFragment(createDocument(html, schema).content, schema);
+    return getHTMLFromFragment(createDocument(cellString(html), schema).content, schema);
 }
 
 export function toText(html) {
-    if (!html) return '';
-    return new DOMParser().parseFromString(html, 'text/html').body.textContent;
+    return new DOMParser().parseFromString(cellString(html), 'text/html').body.textContent;
+}
+
+// Cells from hand-written YAML can be numbers, such as 0.
+export function cellString(value) {
+    return value == null ? '' : String(value);
 }

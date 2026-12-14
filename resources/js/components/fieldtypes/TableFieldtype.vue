@@ -25,7 +25,7 @@
                             :key="button.name"
                             :is="button.component || 'BardToolbarButton'"
                             :button="button"
-                            :active="editor.isActive(button.activeName || button.name)"
+                            :active="buttonIsActive(button)"
                             :bard="linkHost"
                             :config="config"
                             :editor="editor"
@@ -70,7 +70,7 @@
                                             :tabindex="isReadOnly ? null : 0"
                                             v-html="cellHtml(cell)"
                                             @mousedown="selectInCell(row, cellIndex, $event)"
-                                            @focus="!pointerSelecting && activateCell(row, cellIndex)"
+                                            @focusin="!pointerSelecting && activateCell(row, cellIndex)"
                                             @click.prevent
                                             @dragstart.prevent
                                         />
@@ -134,14 +134,14 @@
 import Fieldtype from './Fieldtype.vue';
 import { SortableList, SortableHelpers } from '../sortable/Sortable';
 import { useContentDirection } from '@/composables/content-direction';
-import { Editor } from '@tiptap/vue-3';
+import { markRaw } from 'vue';
 import { BubbleMenu } from '@tiptap/vue-3/menus';
-import { createDocument } from '@tiptap/core';
+import { createDocument, Editor } from '@tiptap/core';
 import { EditorState, TextSelection } from '@tiptap/pm/state';
 import Emitter from 'tiny-emitter';
 import BardToolbarButton from './bard/ToolbarButton.vue';
 import LinkToolbarButton from './bard/LinkToolbarButton.vue';
-import { extensions, buttons, schema, sanitize, toText } from './table/richText';
+import { extensions, buttons, schema, sanitize, toText, cellString } from './table/richText';
 
 export default {
     mixins: [Fieldtype, SortableHelpers],
@@ -168,6 +168,7 @@ export default {
             editor: null,
             activeCell: null,
             pointerSelecting: false,
+            editorVersion: 0,
         };
     },
 
@@ -194,6 +195,16 @@ export default {
             if (JSON.stringify(value) == JSON.stringify(this.sortableToArray(this.data))) return;
             this.activeCell = null;
             this.data = this.arrayToSortable(value);
+        },
+
+        // A field can turn read-only while a cell is being edited, such as when a field lock arrives.
+        isReadOnly(readOnly) {
+            this.editor?.setEditable(!readOnly, false);
+            if (readOnly) this.activeCell = null;
+        },
+
+        schema() {
+            this.sanitizedCells.clear();
         },
     },
 
@@ -325,6 +336,11 @@ export default {
             return this.sanitizedCells.get(html);
         },
 
+        buttonIsActive(button) {
+            this.editorVersion;
+            return this.editor.isActive(button.activeName || button.name);
+        },
+
         isActiveCell(row, cellIndex) {
             return this.activeCell?.rowId === row._id && this.activeCell.cellIndex === cellIndex;
         },
@@ -378,9 +394,9 @@ export default {
             this.$nextTick(() => {
                 this.$refs.cells.querySelector('[data-table-editor-host]').appendChild(this.editor.options.element);
                 // The cell holds only inline content, so a character offset is also an editor position.
-                const size = this.editor.state.doc.content.size;
+                const state = this.editor.view.state;
+                const size = state.doc.content.size;
                 const { anchor, head } = selection ?? { anchor: size, head: size };
-                const state = this.editor.state;
                 this.editor.view.dispatch(
                     state.tr.setSelection(TextSelection.create(state.doc, Math.min(anchor, size), Math.min(head, size))),
                 );
@@ -389,8 +405,10 @@ export default {
         },
 
         createEditor() {
-            const editor = new Editor({
+            // The core editor, whose state always reads the live view. The toolbar re-renders through editorVersion.
+            const editor = markRaw(new Editor({
                 element: document.createElement('div'),
+                editable: !this.isReadOnly,
                 extensions: extensions(this.buttonNames, this.linkHost),
                 editorProps: {
                     attributes: { class: 'table-rich-text', dir: this.contentDirection },
@@ -399,7 +417,8 @@ export default {
                     handleDOMEvents: { mousedown: (view, event) => this.selectByClickCount(view, event) },
                 },
                 onUpdate: ({ editor }) => this.editorUpdated(editor.getHTML()),
-            });
+                onTransaction: () => this.editorVersion++,
+            }));
             this.linkHost.editor = editor;
             return editor;
         },
@@ -430,11 +449,11 @@ export default {
         // A fresh state per cell, so undo never brings back another cell's content.
         loadIntoEditor(html) {
             const state = EditorState.create({
-                doc: createDocument(html || '', this.editor.schema),
-                plugins: this.editor.state.plugins,
+                doc: createDocument(cellString(html), this.editor.schema),
+                plugins: this.editor.view.state.plugins,
             });
             this.editor.view.updateState(state);
-            this.editor.reactiveState.value = state;
+            this.editorVersion++;
         },
 
         editorUpdated(html) {

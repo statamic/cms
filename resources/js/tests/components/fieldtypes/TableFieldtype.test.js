@@ -1,12 +1,14 @@
-import { mount } from '@vue/test-utils';
-import { expect, test } from 'vitest';
-import { computed } from 'vue';
+import { enableAutoUnmount, flushPromises, mount } from '@vue/test-utils';
+import { afterEach, expect, test } from 'vitest';
+import { computed, nextTick } from 'vue';
 import * as Globals from '@/bootstrap/globals';
 import TableFieldtype from '@/components/fieldtypes/TableFieldtype.vue';
 import { containerContextKey } from '@/components/ui/Publish/Container.vue';
 import { Input, Button } from '@/components/ui';
 
 Object.keys(Globals).forEach((fn) => (window[fn] = Globals[fn]));
+
+enableAutoUnmount(afterEach);
 
 test('value cells get content direction while chrome does not', () => {
     document.documentElement.setAttribute('dir', 'ltr');
@@ -45,6 +47,8 @@ test('rich text cells render sanitized html without starting an editor', () => {
                         '<strong>Bold</strong> <a href="/x">link</a>',
                         '<img src=x onerror="alert(1)">Probe<script>alert(2)</script>',
                         '<em>Italic</em> <sup>2</sup>',
+                        '<a href="javascript:alert(1)">bad</a> <a href=" JavaScript:alert(1)">bad2</a>',
+                        0,
                     ],
                 },
             ],
@@ -62,5 +66,35 @@ test('rich text cells render sanitized html without starting an editor', () => {
     expect(cells[1].element.innerHTML).toBe('Probe');
     // Marks without an enabled button are dropped, as in Bard.
     expect(cells[2].element.innerHTML).toBe('Italic <sup>2</sup>');
+    expect(cells[3].element.innerHTML).toBe('bad bad2');
+    expect(cells[4].element.innerHTML).toBe('0');
     expect(wrapper.find('.ProseMirror').exists()).toBe(false);
+});
+
+test('a cell being edited stops editing when the field turns read-only', async () => {
+    const wrapper = mount(TableFieldtype, {
+        attachTo: document.body,
+        props: {
+            value: [{ cells: ['<strong>One</strong>', 'Two'] }],
+            handle: 'table',
+            config: { rich_text: true, buttons: ['bold'] },
+        },
+        components: {
+            'ui-input': Input,
+            'ui-button': Button,
+        },
+    });
+
+    await wrapper.findAll('.table-rich-text')[0].trigger('focusin');
+    await flushPromises();
+    const editor = wrapper.find('.ProseMirror');
+    expect(editor.exists()).toBe(true);
+    expect(editor.attributes('contenteditable')).toBe('true');
+
+    await wrapper.setProps({ readOnly: true });
+    await nextTick();
+
+    expect(wrapper.find('.ProseMirror').exists()).toBe(false);
+    expect(editor.attributes('contenteditable')).toBe('false');
+    expect(wrapper.findAll('.table-rich-text')[0].element.innerHTML).toBe('<strong>One</strong>');
 });
