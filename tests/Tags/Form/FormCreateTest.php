@@ -18,6 +18,7 @@ use Statamic\Facades\AssetContainer;
 use Statamic\Facades\Blueprint;
 use Statamic\Facades\Fieldset as FieldsetRepository;
 use Statamic\Facades\Form;
+use Statamic\Facades\FormSubmission;
 use Statamic\Fields\Fieldset;
 use Statamic\Forms\SendEmail;
 use Statamic\Statamic;
@@ -644,6 +645,82 @@ EOT
         $this->assertEquals(0, $requiredCount(['multiple' => true, 'options' => $options]));
         $this->assertEquals(1, $requiredCount(['multiple' => true, 'options' => [$options[0]]]));
         $this->assertEquals(2, $requiredCount(['multiple' => false, 'options' => $options]));
+    }
+
+    #[Test]
+    #[DataProvider('oldInputEscapingProvider')]
+    public function it_escapes_old_input_when_rendering_fields($language, $type)
+    {
+        config(['statamic.templates.language' => $language]);
+
+        $this->createForm(['fields' => [
+            ['handle' => 'failing_field', 'field' => ['type' => 'short_answer', 'validate' => ['required']]],
+            ['handle' => 'comment', 'field' => ['type' => $type]],
+        ]], 'escaping');
+
+        $this->post('/!/forms/escaping', ['comment' => '"><b>Hey</b>'])
+            ->assertSessionHasInput('comment', '"><b>Hey</b>');
+
+        $output = $this->tag('{{ form:escaping }}{{ form:fields }}{{ field }}{{ /form:fields }}{{ /form:escaping }}');
+
+        $this->assertStringContainsString('&quot;&gt;&lt;b&gt;Hey&lt;/b&gt;', $output);
+        $this->assertStringNotContainsString('<b>Hey</b>', $output);
+    }
+
+    #[Test]
+    #[DataProvider('templateLanguageProvider')]
+    public function it_escapes_ranking_old_input($language)
+    {
+        config(['statamic.templates.language' => $language]);
+
+        $this->createForm(['fields' => [
+            ['handle' => 'failing_field', 'field' => ['type' => 'short_answer', 'validate' => ['required']]],
+            ['handle' => 'rank', 'field' => ['type' => 'ranking', 'options' => ['a' => 'A', 'b' => 'B']]],
+        ]], 'escaping');
+
+        $this->post('/!/forms/escaping', ['rank' => ['"><b>Hey</b>', 'a']])
+            ->assertSessionHasInput('rank', ['"><b>Hey</b>', 'a']);
+
+        $output = $this->tag('{{ form:escaping }}{{ form:fields }}{{ field }}{{ /form:fields }}{{ /form:escaping }}');
+
+        $this->assertStringContainsString('&quot;&gt;&lt;b&gt;Hey&lt;/b&gt;', $output);
+        $this->assertStringNotContainsString('<b>Hey</b>', $output);
+    }
+
+    public static function oldInputEscapingProvider()
+    {
+        $types = [
+            'default' => 'markdown',
+            'short_answer' => 'short_answer',
+            'long_answer' => 'long_answer',
+            'email' => 'email',
+            'name' => 'name',
+            'phone' => 'phone',
+            'website' => 'website',
+            'hidden' => 'hidden',
+            'number' => 'number',
+            'date_picker' => 'date_picker',
+            'time_picker' => 'time_picker',
+            'currency' => 'currency',
+            'star_rating' => 'star_rating',
+        ];
+
+        return collect(['antlers', 'blade'])
+            ->flatMap(fn ($language) => collect($types)->mapWithKeys(fn ($type, $view) => ["{$language} {$view}" => [$language, $type]]))
+            ->all();
+    }
+
+    #[Test]
+    public function it_renders_fields_with_array_old_input()
+    {
+        $this->assertFieldRendersHtml([
+            '<input id="[[form-handle]]-form-comment-field" type="text" name="comment" value="">',
+        ], [
+            'handle' => 'comment',
+            'field' => ['type' => 'text'],
+        ], [
+            'comment' => ['one', 'two'],
+        ]);
     }
 
     public static function templateLanguageProvider()
@@ -2193,6 +2270,16 @@ EOT
         $this->assertStringContainsString('name=,', $output);
 
         $form->querySubmissions()->get()->each->delete();
+    }
+
+    #[Test]
+    public function it_does_not_look_up_a_submission_when_there_is_no_partial_submission()
+    {
+        FormSubmission::partialMock()->shouldNotReceive('find');
+
+        $output = $this->tag('{{ form:contact js="alpine" }}{{ /form:contact }}');
+
+        $this->assertStringContainsString('<form', $output);
     }
 
     #[Test]

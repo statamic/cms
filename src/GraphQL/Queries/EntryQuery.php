@@ -4,11 +4,10 @@ namespace Statamic\GraphQL\Queries;
 
 use Facades\Statamic\API\FilterAuthorizer;
 use Facades\Statamic\API\ResourceAuthorizer;
-use Facades\Statamic\GraphQL\Middleware\AuthorizeFilters;
 use GraphQL\Type\Definition\Type;
-use Illuminate\Validation\ValidationException;
 use Statamic\Facades;
 use Statamic\Facades\GraphQL;
+use Statamic\GraphQL\Middleware\AuthorizeFilters;
 use Statamic\GraphQL\Middleware\AuthorizeSubResources;
 use Statamic\GraphQL\Queries\Concerns\FiltersQuery;
 use Statamic\GraphQL\Types\EntryInterface;
@@ -26,6 +25,7 @@ class EntryQuery extends Query
 
     protected $middleware = [
         AuthorizeSubResources::class,
+        AuthorizeFilters::class,
     ];
 
     public function type(): Type
@@ -57,9 +57,13 @@ class EntryQuery extends Query
             $query->where('slug', $slug);
         }
 
-        if ($collection = $args['collection'] ?? null) {
-            $query->where('collection', $collection);
+        $collections = isset($args['collection']) ? [$args['collection']] : $this->allowedSubResources();
+
+        if (empty($collections)) {
+            return null;
         }
+
+        $query->whereIn('collection', $collections);
 
         if ($uri = $args['uri'] ?? null) {
             $query->where('uri', $uri);
@@ -69,41 +73,16 @@ class EntryQuery extends Query
             $query->where('site', $site);
         }
 
-        $filters = $args['filter'] ?? [];
-
-        $this->filterQuery($query, $filters);
+        $this->filterQuery($query, $args['filter'] ?? []);
 
         $entry = $query->limit(1)->get()->first();
 
-        if ($entry && $entry->status() !== 'published' && request()->isLivePreview() && ! request()->isLivePreviewOf($entry)) {
+        if ($entry && ! in_array($entry->collectionHandle(), $collections)) {
             return null;
         }
 
-        // The `AuthorizeSubResources` middleware will authorize when using `collection` arg,
-        // but this is still required when the user queries entry using other args.
-        if ($entry && ! in_array($collection = $entry->collection()->handle(), $this->allowedSubResources())) {
-            throw ValidationException::withMessages([
-                'collection' => 'Forbidden: '.$collection,
-            ]);
-        }
-
-        // We cannot use the `AuthorizeFilters` middleware on this query, because
-        // you can get an entry by `id`, `slug`, `uri`, etc. so we'll get the
-        // queried entry's collection and authorize filters manually here.
-        if ($entry && $filters) {
-            $allowedFilters = collect($this->allowedFilters([
-                'collection' => $entry->collection()->handle(),
-            ]));
-
-            $forbidden = collect($filters)
-                ->keys()
-                ->filter(fn ($filter) => ! $allowedFilters->contains($filter));
-
-            if ($forbidden->isNotEmpty()) {
-                throw ValidationException::withMessages([
-                    'filter' => 'Forbidden: '.$forbidden->join(', '),
-                ]);
-            }
+        if ($entry && $entry->status() !== 'published' && request()->isLivePreview() && ! request()->isLivePreviewOf($entry)) {
+            return null;
         }
 
         return $entry;

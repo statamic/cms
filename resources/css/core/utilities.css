@@ -56,14 +56,21 @@
 }
 
 /* =Jay. Mask the horizontal overflow of an element, e.g. in a long Bard Set header that overflows its container. Override the default mask by changing the --mask-stop variable. */
+/* --mask-start leaves a fully clear strip at the edge. The mask only comes from the animation, so content that fits isn't faded. */
 @utility st-mask-horizontal-overflow {
+    --mask-start: 0%;
     --mask-stop: 1rem;
-    --mask: linear-gradient(to left, transparent 0%, black var(--mask-stop));
-    mask-image: var(--mask);
+    --mask-direction: to left;
+    --mask: linear-gradient(var(--mask-direction), transparent var(--mask-start), black var(--mask-stop));
     mask-repeat: no-repeat;
     animation: mask-overflow-horizontal linear both;
     animation-timeline: scroll(self inline);
     animation-range: calc(100% - var(--mask-stop)) 100%;
+
+    /* Fade the left end in right-to-left languages */
+    &:dir(rtl) {
+        --mask-direction: to right;
+    }
 }
 
 @keyframes mask-overflow-horizontal {

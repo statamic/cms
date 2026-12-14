@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed } from 'vue';
+import { numberFormatter } from '@api';
 
 const props = withDefaults(
     defineProps<{
@@ -14,7 +15,11 @@ const props = withDefaults(
     },
 );
 
-const value = computed<string | number>(() => (props.metric === 'count' ? props.count : `${props.percent}%`));
+const value = computed<string>(() => {
+    return props.metric === 'count'
+        ? numberFormatter.format(props.count)
+        : __(':count%', { count: numberFormatter.format(props.percent) });
+});
 </script>
 
 <template>

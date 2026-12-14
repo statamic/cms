@@ -1,11 +1,11 @@
 <script setup lang="ts">
 import { Field, Icon, Input } from '@ui';
-import { watch } from 'vue';
 import { injectBuilderContext } from '@/pages/forms/Builder.vue';
+import { watchEdits } from '@/composables/forms/watch-edits';
 
 const { dirty, inspecting: section } = injectBuilderContext();
 
-watch(() => section.value.display, dirty);
+watchEdits(section, () => section.value.display, dirty);
 </script>
 
 <template>

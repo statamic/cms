@@ -81,4 +81,78 @@ class ParseTest extends TestCase
         $this->assertSame('', Parse::config('{{ config.app:key }}'));
         $this->assertSame('prefix  baz suffix', Parse::config('prefix {{ config:app:key }} {{ config:foo:bar }} suffix'));
     }
+
+    #[Test]
+    public function previous_app_keys_are_banned_from_config_parsing()
+    {
+        config(['app.previous_keys' => ['old-secret', 'older-secret']]);
+
+        $this->assertSame('', Parse::config('{{ config:app:previous_keys:0 }}'));
+        $this->assertSame('', Parse::config('{{ config.app.previous_keys.1 }}'));
+        $this->assertSame('', Parse::config('{{ config:APP:PREVIOUS_KEYS:0 }}'));
+        $this->assertSame('', Parse::config('{{ config:app:previous_keys }}'));
+    }
+
+    #[Test]
+    public function it_parses_env_placeholders()
+    {
+        $_SERVER['STATAMIC_PARSE_TEST'] = 'bar';
+
+        try {
+            $this->assertSame('foo bar baz', Parse::env('foo {env:STATAMIC_PARSE_TEST} baz'));
+            $this->assertSame('no placeholder', Parse::env('no placeholder'));
+        } finally {
+            unset($_SERVER['STATAMIC_PARSE_TEST']);
+        }
+    }
+
+    #[Test]
+    #[DataProvider('bannedEnvKeysDataProvider')]
+    public function app_keys_are_banned_from_env_parsing($placeholder, $name)
+    {
+        $_SERVER[$name] = 'secret';
+
+        try {
+            $this->assertSame('prefix  suffix', Parse::env("prefix {$placeholder} suffix"));
+        } finally {
+            unset($_SERVER[$name]);
+        }
+    }
+
+    public static function bannedEnvKeysDataProvider(): array
+    {
+        return [
+            'app key' => ['{env:APP_KEY}', 'APP_KEY'],
+            'app key lowercase' => ['{env:app_key}', 'app_key'],
+            'app key mixed case' => ['{env:App_Key}', 'App_Key'],
+            'app key leading whitespace' => ['{env: APP_KEY}', ' APP_KEY'],
+            'app key trailing whitespace' => ['{env:APP_KEY }', 'APP_KEY '],
+            'previous keys' => ['{env:APP_PREVIOUS_KEYS}', 'APP_PREVIOUS_KEYS'],
+            'previous keys lowercase' => ['{env:app_previous_keys}', 'app_previous_keys'],
+            'previous keys whitespace' => ['{env: App_Previous_Keys }', ' App_Previous_Keys '],
+        ];
+    }
+
+    #[Test]
+    #[DataProvider('bannedEnvKeysWithEqualsDataProvider')]
+    public function app_keys_followed_by_an_equals_sign_are_banned_from_env_parsing($placeholder, $name)
+    {
+        $original = getenv($name);
+        putenv("{$name}=secret");
+
+        try {
+            $this->assertSame('prefix  suffix', Parse::env("prefix {$placeholder} suffix"));
+        } finally {
+            putenv($original === false ? $name : "{$name}={$original}");
+        }
+    }
+
+    public static function bannedEnvKeysWithEqualsDataProvider(): array
+    {
+        return [
+            'app key' => ['{env:APP_KEY=}', 'APP_KEY'],
+            'app key with value' => ['{env:APP_KEY=x}', 'APP_KEY'],
+            'previous keys' => ['{env:APP_PREVIOUS_KEYS=}', 'APP_PREVIOUS_KEYS'],
+        ];
+    }
 }

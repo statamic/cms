@@ -59,7 +59,7 @@ const flattenedFields = computed(() => pages.value.flatMap((page, pageIndex) =>
     ),
 ));
 
-const selectedPage = computed(() => selected.value?.type === SelectionType.Page ? pages.value.find((page) => page._id === selected.value.id) ?? null : null);
+const selectedPage = computed(() => [SelectionType.Page, SelectionType.Action].includes(selected.value?.type) ? pages.value.find((page) => page._id === selected.value.id) ?? null : null);
 const selectedField = computed(() => selected.value?.type === SelectionType.Field ? findField(selected.value.id) : null);
 
 const { showFieldNumbers } = useFieldNumberingPreference();

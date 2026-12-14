@@ -1,5 +1,6 @@
 import { mount } from '@vue/test-utils';
-import { beforeEach, expect, test, vi } from 'vitest';
+import { afterEach, beforeEach, expect, test, vi } from 'vitest';
+import { numberFormatter } from '@api';
 import ChartWidget from '@/components/forms/summary/ChartWidget.vue';
 import { HorizontalBarChart, HorizontalLollipopChart, Pagination, PieChart, VerticalBarChart } from '@ui';
 import AverageInsight from '@/components/forms/summary/insights/AverageInsight.vue';
@@ -11,6 +12,8 @@ beforeEach(() => {
         }, key);
     });
 });
+
+afterEach(() => numberFormatter.setDefaultLocale(null));
 
 const field = {
     handle: 'wake_me_up',
@@ -141,6 +144,24 @@ test('charts without drilldown props dont paginate or make the other item clicka
 
     expect(wrapper.findComponent(Pagination).exists()).toBe(false);
     expect(wrapper.find('.pie-chart-legend__link').exists()).toBe(false);
+});
+
+test.each([
+    ['percent', '45 %', 'Wake me up: Before you Go Go 45 %, Bring me Back to Life 30 %'],
+    ['count', '1.112', 'Wake me up: Before you Go Go 1.112, Bring me Back to Life 74'],
+])('it formats the %s with the formatting locale', (metric, value, accessibleLabel) => {
+    numberFormatter.setDefaultLocale('de');
+    vi.stubGlobal('__', (key, { count } = {}) => (key === ':count%' ? `${count} %` : key));
+
+    const items = [
+        { key: 'go_go', label: 'Before you Go Go', count: 1112, percent: 45 },
+        { key: 'back_to_life', label: 'Bring me Back to Life', count: 74, percent: 30 },
+    ];
+
+    const wrapper = mountCard({ metric, field: { ...barField, chart: { ...barField.chart, props: { items } } } });
+
+    expect(wrapper.find('[data-ui-chart-metric]').text()).toBe(value);
+    expect(wrapper.findComponent(HorizontalBarChart).props('accessibleLabel')).toBe(accessibleLabel);
 });
 
 test('it prefixes the field number when enabled', () => {

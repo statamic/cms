@@ -1,6 +1,6 @@
 <script setup>
 import Head from '@/pages/layout/Head.vue';
-import { Header, Button, Card, CardPanel, Panel, Heading, Table, TableRow, TableCell, Badge, DocsCallout } from '@ui';
+import { Header, Button, Card, CardPanel, Panel, Heading, Table, TableRow, TableCell, Badge, DocsCallout, Description } from '@ui';
 
 const props = defineProps([
     'requestError',
@@ -48,11 +48,11 @@ const props = defineProps([
 
         <section v-else class="space-y-6">
             <CardPanel v-if="configCached" :heading="__('Configuration is cached')">
-                <p class="text-gray-700 text-sm" v-html="__('statamic::messages.licensing_config_cached_warning')" />
+                <Description :text="__('statamic::messages.licensing_config_cached_warning')" />
             </CardPanel>
 
             <CardPanel v-if="site.usesIncorrectKeyFormat" :heading="__('statamic::messages.licensing_incorrect_key_format_heading')">
-                <p class="text-gray-700 text-sm" v-html="__('statamic::messages.licensing_incorrect_key_format_body')" />
+                <Description :text="__('statamic::messages.licensing_incorrect_key_format_body')" />
             </CardPanel>
 
             <Panel :heading="__('Site')">

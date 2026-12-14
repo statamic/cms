@@ -275,7 +275,7 @@ defineExpose({ refresh: fetchSummary });
                 />
             </ToggleGroup>
             <p v-if="summary" class="ms-1 text-sm text-gray-500 dark:text-gray-500">
-                {{ __(':count responses', { count: $number.format(summary.total) }) }}
+                {{ __n(':total response|:total responses', summary.total, { total: $number.format(summary.total) }) }}
             </p>
             <div class="ms-auto flex items-center gap-2">
                 <template v-if="editing">

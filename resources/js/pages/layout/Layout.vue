@@ -6,7 +6,7 @@ import SessionExpiry from '@/components/SessionExpiry.vue';
 import LicensingAlert from '@/components/LicensingAlert.vue';
 import PortalTargets from '@/components/portals/PortalTargets.vue';
 import Tooltips from '@/components/Tooltips.vue';
-import { provide, watch, ref, onMounted, onUnmounted, nextTick } from 'vue';
+import { provide, watch, ref, onMounted, onUnmounted, nextTick, useTemplateRef } from 'vue';
 import { router } from '@inertiajs/vue3';
 import useBodyClasses from './body-classes.js';
 import useMaxWidthToggle from '@/composables/use-max-width-toggle.js';
@@ -21,10 +21,21 @@ const additionalBreadcrumbs = ref(props.additionalBreadcrumbs);
 watch(() => props.additionalBreadcrumbs, (newVal) => additionalBreadcrumbs.value = newVal);
 
 const { isMaxWidthEnabled, toggle } = useMaxWidthToggle();
+
+// Whether the page is no wider than the layout anyway, so the expand layout control would do nothing. It's checked whenever the page's
+// content is swapped, rather than with a :has() on the body in CSS, which made every text change on a page restyle all of it.
+// [class*="max-["] covers arbitrary max-width classes such as a blank dashboard page with a wizard.
+const narrowContent = '[data-max-width-wrapper] > :is(.max-w-page, .max-w-5xl, .max-w-4xl, .max-w-3xl, [class*="max-["])';
+const contentIsNarrow = ref(false);
+const maxWidthWrapper = useTemplateRef('maxWidthWrapper');
+const checkContentWidth = () => (contentIsNarrow.value = !!document.querySelector(narrowContent));
+const contentObserver = new MutationObserver(checkContentWidth);
+
 provide('layout', {
     additionalBreadcrumbs,
     isMaxWidthEnabled,
     toggleMaxWidth: toggle,
+    contentIsNarrow,
 });
 
 // Focus management: focus main element if no input has auto-focus
@@ -57,12 +68,15 @@ function focusMain() {
 onMounted(() => {
     navigationListener = router.on('success', focusMain);
     focusMain();
+    checkContentWidth();
+    contentObserver.observe(maxWidthWrapper.value, { childList: true });
 });
 
 onUnmounted(() => {
     if (navigationListener) {
         navigationListener();
     }
+    contentObserver.disconnect();
 });
 </script>
 
@@ -85,6 +99,7 @@ onUnmounted(() => {
                 <div id="content-card" tabindex="-1" class="focus:outline-none relative grid sm:py-2 min-h-full mx-auto">
                     <div class="content-card">
                         <div
+                            ref="maxWidthWrapper"
                             class="w-full min-w-0 mx-auto max-w-page max-[1220px]:mb-18"
                             data-max-width-wrapper
                         >

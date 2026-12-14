@@ -29,8 +29,17 @@ class Banner extends FormFieldtype
             ],
             'handle' => FormField::commonFieldOptions()->get('handle')->config(),
             'instructions' => ['type' => 'hidden'],
-            ...app(Info::class)->configFields()->all()->map->config()->all(),
+            ...$this->infoConfigFieldItems(),
         ];
+    }
+
+    private function infoConfigFieldItems(): array
+    {
+        $items = app(Info::class)->configFields()->all()->map->config()->all();
+
+        $items['icon']['instructions'] = __('statamic::form-fieldtypes.banner.config.icon.instructions');
+
+        return $items;
     }
 
     public function toFieldArray(): array
@@ -39,6 +48,7 @@ class Banner extends FormFieldtype
             'type' => 'info',
             'hide_display' => true,
             'listable' => false,
+            'icon_fallback' => false,
             ...Arr::except($this->config(), ['type', 'listable']),
         ];
     }

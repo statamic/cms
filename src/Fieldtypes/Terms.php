@@ -590,6 +590,11 @@ class Terms extends Relationship
 
     protected function getItemsForPreProcessIndex($values): Collection
     {
+        // Nothing selected, so there's nothing to go looking for.
+        if (empty(Arr::wrap($values))) {
+            return collect();
+        }
+
         if (! $augmented = $this->augment($values)) {
             return collect();
         }

@@ -64,7 +64,7 @@ const circleClasses = cva({
 </script>
 
 <template>
-    <div class="relative flex size-6 items-center justify-center" :class="{ 'animate-pop': isAnimating }" v-tooltip="tooltipText">
+    <div class="relative isolate flex size-6 items-center justify-center" :class="{ 'animate-pop': isAnimating }" v-tooltip="tooltipText">
         <svg :class="circleClasses({ color: 'gray' })" viewBox="0 0 100 100">
             <circle cx="50" cy="50" r="40" fill="none" stroke="currentColor" stroke-width="8" />
         </svg>
@@ -95,7 +95,7 @@ const circleClasses = cva({
             />
             <line v-if="isOverLimit" x1="20" y1="20" x2="80" y2="80" stroke="currentColor" stroke-width="8" />
         </svg>
-        <span v-if="isNearLimit" class="text-2xs absolute z-10 text-red-600">
+        <span v-if="isNearLimit" class="text-2xs absolute z-(--z-index-above) text-red-600">
             {{ charsRemaining }}
         </span>
     </div>

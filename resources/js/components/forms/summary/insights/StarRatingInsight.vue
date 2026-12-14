@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { Icon } from '@ui';
+import { numberFormatter } from '@api';
 import type { ChartMetric } from '../types';
 
 defineProps<{
@@ -19,7 +20,7 @@ defineProps<{
             aria-hidden="true"
         />
         <span class="text-[0.75rem] text-gray-500 dark:text-gray-300">
-            {{ __(':average/:total Average', { average, total }) }}
+            {{ __(':average/:total Average', { average: numberFormatter.format(average), total: numberFormatter.format(total) }) }}
         </span>
     </div>
 </template>

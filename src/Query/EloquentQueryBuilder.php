@@ -173,7 +173,7 @@ abstract class EloquentQueryBuilder implements Builder
             return $this->whereNested($column, $boolean);
         }
 
-        if ($operator !== null && strtolower($operator) == 'like') {
+        if (func_num_args() !== 2 && $operator !== null && strtolower($operator) == 'like') {
             $grammar = $this->builder->getConnection()->getQueryGrammar();
             $this->builder->whereRaw('LOWER('.$grammar->wrap($this->column($column)).') LIKE ?', mb_strtolower($value), $boolean);
 
@@ -191,6 +191,10 @@ abstract class EloquentQueryBuilder implements Builder
 
     public function orWhere($column, $operator = null, $value = null)
     {
+        if (func_num_args() === 2) {
+            [$value, $operator] = [$operator, '='];
+        }
+
         return $this->where($column, $operator, $value, 'or');
     }
 
@@ -266,6 +270,10 @@ abstract class EloquentQueryBuilder implements Builder
 
     public function orWhereJsonLength($column, $operator, $value = null)
     {
+        [$value, $operator] = $this->prepareValueAndOperator(
+            $value, $operator, func_num_args() === 2
+        );
+
         return $this->whereJsonLength($column, $operator, $value, 'or');
     }
 
@@ -354,6 +362,10 @@ abstract class EloquentQueryBuilder implements Builder
 
     public function orWhereDate($column, $operator, $value = null)
     {
+        [$value, $operator] = $this->prepareValueAndOperator(
+            $value, $operator, func_num_args() === 2
+        );
+
         return $this->whereDate($column, $operator, $value, 'or');
     }
 
@@ -370,6 +382,10 @@ abstract class EloquentQueryBuilder implements Builder
 
     public function orWhereMonth($column, $operator, $value = null)
     {
+        [$value, $operator] = $this->prepareValueAndOperator(
+            $value, $operator, func_num_args() === 2
+        );
+
         return $this->whereMonth($column, $operator, $value, 'or');
     }
 
@@ -386,6 +402,10 @@ abstract class EloquentQueryBuilder implements Builder
 
     public function orWhereDay($column, $operator, $value = null)
     {
+        [$value, $operator] = $this->prepareValueAndOperator(
+            $value, $operator, func_num_args() === 2
+        );
+
         return $this->whereDay($column, $operator, $value, 'or');
     }
 
@@ -402,6 +422,10 @@ abstract class EloquentQueryBuilder implements Builder
 
     public function orWhereYear($column, $operator, $value = null)
     {
+        [$value, $operator] = $this->prepareValueAndOperator(
+            $value, $operator, func_num_args() === 2
+        );
+
         return $this->whereYear($column, $operator, $value, 'or');
     }
 
@@ -418,6 +442,10 @@ abstract class EloquentQueryBuilder implements Builder
 
     public function orWhereTime($column, $operator, $value = null)
     {
+        [$value, $operator] = $this->prepareValueAndOperator(
+            $value, $operator, func_num_args() === 2
+        );
+
         return $this->whereTime($column, $operator, $value, 'or');
     }
 

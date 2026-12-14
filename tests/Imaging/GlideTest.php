@@ -33,6 +33,7 @@ use Statamic\Imaging\HybridUrlBuilder;
 use Statamic\Imaging\ImageGenerator;
 use Statamic\Imaging\RemoteUrlValidator;
 use Statamic\Imaging\StaticUrlBuilder;
+use Statamic\Imaging\ThumbnailExtractor;
 use Statamic\Providers\GlideServiceProvider;
 use Statamic\Support\Str;
 use Tests\PreventSavingStacheItemsToDisk;
@@ -544,6 +545,31 @@ class GlideTest extends TestCase
         $cacheKeys->each(function ($cacheKey) {
             $this->assertFalse(Glide::cacheStore()->has($cacheKey));
         });
+    }
+
+    #[Test]
+    public function it_deletes_the_video_thumbnail_cache_for_an_asset()
+    {
+        $this->fakeFfmpeg();
+
+        $video = $this->createAsset('foo/clip.mp4');
+        $otherVideo = $this->createAsset('foo/other.mp4');
+
+        $generator = new ImageGenerator($this->app->make(Server::class));
+        $generator->generateByAsset($video, ['w' => 100]);
+        $generator->generateByAsset($otherVideo, ['w' => 100]);
+
+        $this->assertFileExists($framePath = ThumbnailExtractor::getCachePath($video));
+        $this->assertFileExists($glidePath = $this->glideCachePath('paths/'.ThumbnailExtractor::getFileName($video)));
+        $this->assertFileExists($otherFramePath = ThumbnailExtractor::getCachePath($otherVideo));
+        $this->assertFileExists($otherGlidePath = $this->glideCachePath('paths/'.ThumbnailExtractor::getFileName($otherVideo)));
+
+        Glide::clearAsset($video);
+
+        $this->assertFileDoesNotExist($framePath);
+        $this->assertFileDoesNotExist($glidePath);
+        $this->assertFileExists($otherFramePath);
+        $this->assertFileExists($otherGlidePath);
     }
 
     private function assertLocalAdapter($adapter)

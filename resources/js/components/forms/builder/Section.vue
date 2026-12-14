@@ -208,11 +208,11 @@ const isFieldInLastRow = (index): boolean => index >= rowBoundaries.value.lastRo
                     >
                         <div
                             data-empty-section
-                            class="flex items-center justify-center rounded-lg border border-dashed border-zinc-300 dark:border-zinc-700"
-                            :class="{ 'h-[670px]': isOnlySection, 'h-[200px]': !isOnlySection }"
+                            class="flex items-center justify-center rounded-lg border border-dashed border-zinc-300 px-6 dark:border-zinc-700"
+                            :class="isOnlySection ? 'h-[min(670px,calc(100dvh-22rem))] min-h-[200px]' : 'h-[200px]'"
                         >
-                            <div>
-                                <span class="text-zinc-500 mr-2">{{ __('Drag fields here to build your form or') }}</span>
+                            <div class="flex flex-wrap items-center justify-center gap-2 text-center">
+                                <span class="text-zinc-500">{{ __('Drag fields here to build your form or') }}</span>
                                 <Button size="xs" pill icon="link" :text="__('Link Existing')" @click="addLinkFieldsPlaceholder" />
                             </div>
                         </div>
