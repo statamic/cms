@@ -9,6 +9,7 @@ export default {
         folders: Array,
         path: String,
         restrictFolderNavigation: Boolean,
+        canUpload: Boolean,
         creatingFolder: Boolean,
         creatingFolderError: Boolean,
         selectedAssets: { type: Array, default: () => [] },
@@ -142,12 +143,18 @@ export default {
             }
         },
 
-        canDropOn(folder) {
+        isFileDrag(event) {
+            return Array.from(event.dataTransfer?.types ?? []).includes('Files');
+        },
+
+        canDropOn(folder, event) {
+            if (this.isFileDrag(event)) return this.canUpload;
+
             return this.draggingMovable && folder.path !== this.draggingFolder;
         },
 
         folderDragOver(event, folder) {
-            if (!this.canDropOn(folder)) return;
+            if (!this.canDropOn(folder, event)) return;
 
             event.preventDefault();
             this.dragOverFolder = folder.path;
@@ -157,6 +164,14 @@ export default {
             if (event.currentTarget.contains(event.relatedTarget)) return;
 
             this.dragOverFolder = null;
+        },
+
+        folderDrop(event, folder) {
+            if (!this.isFileDrag(event)) return this.handleFolderDrop(folder);
+
+            this.dragOverFolder = null;
+
+            if (this.canUpload) this.$emit('upload-to-folder', event, folder.path);
         },
 
         handleFolderDrop(destinationFolder) {

@@ -6,7 +6,7 @@ function mountUploader(methods = {}) {
     return mount(
         { ...Uploader, methods: { ...Uploader.methods, ...methods } },
         {
-            props: { url: '/cp/assets' },
+            props: { url: '/cp/assets', path: 'current' },
             slots: { default: '<div class="content" />' },
         },
     );
@@ -63,14 +63,24 @@ test('a non-file drag reaches listeners further up', () => {
     expect(received).toBe(true);
 });
 
-test('a file drop adds uploads', () => {
+test('a file drop adds uploads to the current folder', () => {
     const addFile = vi.fn();
     const wrapper = mountUploader({ addFile });
     const file = new File(['x'], 'test.txt');
 
     wrapper.element.dispatchEvent(dragEvent('drop', ['Files'], [file]));
 
-    expect(addFile).toHaveBeenCalledWith(file);
+    expect(addFile).toHaveBeenCalledWith(file, { folder: 'current' });
+});
+
+test('a file drop can add uploads to another folder', () => {
+    const addFile = vi.fn();
+    const wrapper = mountUploader({ addFile });
+    const file = new File(['x'], 'test.txt');
+
+    wrapper.vm.drop(dragEvent('drop', ['Files'], [file]), 'photos');
+
+    expect(addFile).toHaveBeenCalledWith(file, { folder: 'photos' });
 });
 
 test('a non-file drop does not add uploads', () => {
@@ -96,4 +106,27 @@ test('types given as a DOMStringList are supported', () => {
 
     expect(event.defaultPrevented).toBe(true);
     expect(wrapper.vm.dragging).toBe(true);
+});
+
+test('uploads are sent to the folder they were added with', () => {
+    vi.stubGlobal('Statamic', { $config: { get: () => 'token' } });
+    const wrapper = mountUploader();
+
+    const form = wrapper.vm.makeFormData(new File(['x'], 'test.txt'), { folder: 'photos' });
+
+    expect(form.getAll('folder')).toEqual(['photos']);
+});
+
+test('retrying an upload keeps its folder', () => {
+    const queueFile = vi.fn();
+    const wrapper = mountUploader({ queueFile });
+    const file = new File(['x'], 'test.txt');
+    const form = new FormData();
+    form.append('file', file);
+    form.append('folder', 'photos');
+    wrapper.vm.uploads.push({ id: 'abc', instance: { form } });
+
+    wrapper.vm.retry('abc', { option: 'overwrite' });
+
+    expect(queueFile).toHaveBeenCalledWith(file, { folder: 'photos', option: 'overwrite' });
 });
