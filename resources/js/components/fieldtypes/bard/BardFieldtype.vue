@@ -519,9 +519,10 @@ export default {
 
             if (fullScreenMode) {
                 this.escBinding = this.$keys.bindGlobal('esc', this.closeFullscreen);
-                // Focus the editor content when entering fullscreen mode
+                // Focus the editor content when entering fullscreen mode, with the cursor where it was
                 this.$nextTick(() => {
                     if (this.editor) {
+                        this.restoreSelection(selection);
                         this.editor.commands.focus();
                     }
                 });

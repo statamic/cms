@@ -492,14 +492,10 @@ test('sets are left alone when a modal overlay hides the page around a live regi
 test('closing fullscreen puts focus back in the editor, with the cursor where it was', async () => {
     const wrapper = await mountField({}, value);
     document.body.appendChild(wrapper.element);
-    wrapper.vm.fullScreenMode = true;
-    await nextTick();
+    await toggleFullscreen(wrapper, true);
     wrapper.vm.editor.commands.setTextSelection(5);
 
-    wrapper.vm.fullScreenMode = false;
-    await nextTick();
-    await nextTick();
-    await new Promise((resolve) => requestAnimationFrame(resolve));
+    await toggleFullscreen(wrapper, false);
 
     expect(document.activeElement).toBe(wrapper.vm.editor.view.dom);
     expect(wrapper.vm.editor.state.selection.from).toBe(5);
@@ -526,6 +522,18 @@ test('closing fullscreen straight after typing keeps the text and the cursor', a
     expect(wrapper.vm.editor.state.selection.from).toBe(29);
     await waitForDebounce();
     expect(wrapper.vm.editor.state.selection.from).toBe(29);
+    wrapper.unmount();
+});
+
+test('opening fullscreen keeps the cursor where it was', async () => {
+    const wrapper = await mountField({}, value);
+    document.body.appendChild(wrapper.element);
+    wrapper.vm.editor.commands.setTextSelection(10);
+
+    await toggleFullscreen(wrapper, true);
+
+    expect(document.activeElement).toBe(wrapper.vm.editor.view.dom);
+    expect(wrapper.vm.editor.state.selection.from).toBe(10);
     wrapper.unmount();
 });
 
