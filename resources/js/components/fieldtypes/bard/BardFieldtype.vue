@@ -34,7 +34,7 @@
                         </div>
                     </publish-field-fullscreen-header>
 
-                    <div class="bard-fixed-toolbar" v-if="editor && !readOnly && showFixedToolbar && !fullScreenMode">
+                    <div class="bard-fixed-toolbar" :ref="observeToolbarHeight" v-if="editor && !readOnly && showFixedToolbar && !fullScreenMode">
                         <div class="no-select flex flex-1 flex-wrap items-center gap-1" v-if="toolbarIsFixed && toolbarIsNearViewport">
                             <component
                                 v-for="button in visibleButtons(buttons)"
@@ -184,6 +184,7 @@ import readTimeEstimate from 'read-time-estimate';
 import { common, createLowlight } from 'lowlight';
 import 'highlight.js/styles/github.css';
 import importTiptap from '@/util/tiptap.js';
+import heightAsCssVariable from '@/util/height-as-css-variable.js';
 import { computed } from 'vue';
 import { data_get } from "@/bootstrap/globals.js";
 import { useContentDirection } from '@/composables/content-direction';
@@ -233,6 +234,7 @@ export default {
             buttons: [],
             collapsed: this.meta.collapsed,
             mounted: false,
+            isUnmounting: false,
             toolbarIsNearViewport: false,
             toolbarObserver: null,
             initError: null,
@@ -413,6 +415,9 @@ export default {
     async mounted() {
         tiptap = await importTiptap();
 
+        // The field may have been removed while tiptap was loading.
+        if (this.isUnmounting) return;
+
         this.initToolbarButtons();
         this.initEditor();
 
@@ -450,6 +455,7 @@ export default {
     },
 
     beforeUnmount() {
+        this.isUnmounting = true;
         this.toolbarObserver?.disconnect();
         this.editor?.destroy();
         this.escBinding?.destroy();
@@ -858,6 +864,14 @@ export default {
             }
 
             this.buttons = buttons;
+        },
+
+        // Nested content sticks under this toolbar, which grows when buttons wrap
+        observeToolbarHeight(el) {
+            if (el === this.toolbarEl) return;
+            this.stopObservingToolbar?.();
+            this.toolbarEl = el;
+            this.stopObservingToolbar = el && heightAsCssVariable(el, () => this.$refs.container, '--bard-toolbar-height');
         },
 
         // Rendering every toolbar button adds up on entries with lots of Bard fields, so they're

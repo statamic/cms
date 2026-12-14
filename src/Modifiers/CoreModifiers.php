@@ -1135,6 +1135,11 @@ class CoreModifiers extends Modifier
         // Remove the hash (#) if present
         $hex = ltrim($value, '#');
 
+        // Expand shorthand values like "fff" or "fff8" to their full form
+        if (in_array(strlen($hex), [3, 4])) {
+            $hex = implode('', array_map(fn ($char) => $char.$char, str_split($hex)));
+        }
+
         // Parse the hex value into RGB components
         $rgb = sscanf($hex, '%02x%02x%02x');
 
@@ -1936,7 +1941,15 @@ class CoreModifiers extends Modifier
      */
     public function partial($value, $params, $context)
     {
-        $name = $this->getFromContext($context, $params);
+        $name = (string) $this->getFromContext($context, $params);
+
+        if (
+            str_contains($name, '\\')
+            || ($name !== '' && Path::isAbsolute($name))
+            || in_array('..', explode('/', $name), true)
+        ) {
+            return '';
+        }
 
         $partial = 'partials/'.$name.'.html';
 
@@ -2304,6 +2317,10 @@ class CoreModifiers extends Modifier
      */
     public function sanitize($value, $params)
     {
+        if (is_array($value)) {
+            return array_map(fn ($item) => $this->sanitize($item, $params), $value);
+        }
+
         $double_encode = (bool) Arr::get($params, 0, false);
 
         return htmlspecialchars($value, ENT_QUOTES, Config::get('statamic.system.charset', 'UTF-8'), $double_encode);

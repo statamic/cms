@@ -43,3 +43,16 @@ test('fields from linked fieldsets are suggested for page rules with their prefi
 
     expect(wrapper.vm.suggestableConditionFields.map((f) => f.handle)).toEqual(['name', 'work_company']);
 });
+
+test('opens on the default tab, falling back to Settings on the last page', () => {
+    const first = { _id: 'first', rules: [], sections: [] };
+    const last = { _id: 'last', rules: [], sections: [] };
+    const mountFor = (page) => {
+        Object.assign(context, { dirty: vi.fn(), fieldtypes: [], inspecting: ref(page), pages: ref([first, last]) });
+
+        return mount(ActionInspector, { shallow: true, props: { defaultTab: 'logic' } });
+    };
+
+    expect(mountFor(first).vm.activeTab).toBe('logic');
+    expect(mountFor(last).vm.activeTab).toBe('settings');
+});

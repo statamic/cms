@@ -1,7 +1,7 @@
 <script setup>
 import { Combobox, Input, Switch } from '@ui';
 import { computed } from 'vue';
-import HasInputOptions from '../fieldtypes/HasInputOptions.js';
+import { hasValueOptions, valueOptions } from './valueOptions.js';
 
 const emit = defineEmits(['update:condition']);
 
@@ -55,29 +55,14 @@ const valueToggleLabel = computed(() => {
     return field ? __('Value for :field', { field }) : __('Value');
 });
 
-const showValueDropdown = computed(() => {
-    const optionTypes = ['button_group', 'checkboxes', 'radio', 'select', 'dropdown', 'multi_choice', 'ranking', 'image_choice', 'yes_no'];
-    return optionTypes.includes(selectedField.value?.config?.type) && ['equals', 'not', '===', '!=='].includes(props.condition.operator);
-});
+const showValueDropdown = computed(() => hasValueOptions(selectedField.value, props.condition.operator));
 
 const showNumberInput = computed(() => {
     const optionTypes = ['number', 'integer', 'opinion_scale', 'star_rating'];
     return optionTypes.includes(selectedField.value?.config?.type) && ['equals', 'not', '===', '!=='].includes(props.condition.operator);
 });
 
-const valueOptions = computed(() => {
-    if (!showValueDropdown.value) return null;
-
-    if (selectedField.value.config.type === 'yes_no') {
-        return [
-            { value: 'yes', label: __('Yes') },
-            { value: 'no', label: __('No') },
-        ];
-    }
-
-    if (!selectedField.value.config.options) return null;
-    return HasInputOptions.methods.normalizeInputOptions(selectedField.value.config.options);
-});
+const options = computed(() => valueOptions(selectedField.value, props.condition.operator));
 
 const onFieldBlur = (search) => search ? update('field', search) : null;
 const onValueBlur = (value) => value ? update('value', value) : null;
@@ -149,7 +134,7 @@ const update = (key, value) => {
         <Combobox
             v-else-if="showValueDropdown"
             :model-value="condition.value"
-            :options="valueOptions"
+            :options
             option-label="label"
             option-value="value"
             :placeholder="__('Value')"

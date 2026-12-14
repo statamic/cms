@@ -35,7 +35,7 @@ class OpinionScale extends FormFieldtype
                 'display' => __('Max Value'),
                 'type' => 'integer',
                 'min' => 1,
-                'max' => 11,
+                'max' => 10,
                 'width' => 50,
                 'placeholder' => 10,
             ],
@@ -97,6 +97,8 @@ class OpinionScale extends FormFieldtype
 
     public function example(): ?array
     {
+        [$min, $max] = $this->field ? $this->normalizedRange() : [0, 5];
+
         return [
             'config' => [
                 'display' => __('statamic::form-fieldtypes.opinion_scale.example.display'),
@@ -105,7 +107,7 @@ class OpinionScale extends FormFieldtype
                 'low_label' => __('statamic::form-fieldtypes.opinion_scale.example.low_label'),
                 'high_label' => __('statamic::form-fieldtypes.opinion_scale.example.high_label'),
             ],
-            'value' => 8,
+            'value' => (int) round($min + ($max - $min) * 0.8),
         ];
     }
 

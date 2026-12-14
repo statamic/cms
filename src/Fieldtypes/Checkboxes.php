@@ -32,6 +32,7 @@ class Checkboxes extends Fieldtype
                         'type' => 'array',
                         'expand' => true,
                         'value_header' => __('Label').' ('.__('Optional').')',
+                        'add_button' => __('Add Option'),
                         'field' => [
                             'type' => 'text',
                         ],

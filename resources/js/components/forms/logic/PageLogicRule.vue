@@ -12,6 +12,7 @@ import {
 import PageRule from '@/components/forms/builder/pages/PageRule.vue';
 import FieldNumber from '@/components/forms/FieldNumber.vue';
 import { categories, categoryColorClasses } from '@/components/forms/builder/categories';
+import { valueLabel } from '@/components/field-conditions/valueOptions';
 import { operatorLabel } from './operatorLabels';
 
 const emit = defineEmits(['collapsed', 'expanded', 'removed', 'update:rule']);
@@ -28,23 +29,25 @@ const props = defineProps({
 });
 
 const getFieldConfig = (handle) => props.suggestableFields.find(field => field.handle === handle);
-const getFieldDisplay = (handle) => __(getFieldConfig(handle)?.config?.display) || handle;
 
 const getIconClass = (category) => {
     const color = categories[category]?.color || 'gray';
     return categoryColorClasses[color]?.icon || 'text-gray-600 dark:text-gray-400';
 };
 
-const firstFieldConfig = computed(() => {
-    const firstCondition = props.rule.conditions?.[0];
-    if (!firstCondition?.field) return null;
-    const field = getFieldConfig(firstCondition.field);
+const fieldBadge = (handle) => {
+    const field = getFieldConfig(handle);
     return {
-        handle: firstCondition.field,
-        display: __(field?.config?.display) || firstCondition.field,
+        handle,
+        display: __(field?.config?.display) || handle,
         icon: field?.icon || 'generic-field',
         iconClass: getIconClass(field?.category),
     };
+};
+
+const firstFieldConfig = computed(() => {
+    const handle = props.rule.conditions?.[0]?.field;
+    return handle ? fieldBadge(handle) : null;
 });
 
 const previewParts = computed(() => {
@@ -59,21 +62,16 @@ const previewParts = computed(() => {
             parts.push({ type: 'operator', text: operatorLabel(condition.operator) });
 
             if (condition.value !== null && condition.value !== undefined && condition.value !== '') {
-                const displayValue = Array.isArray(condition.value)
-                    ? condition.value.join(', ')
-                    : String(condition.value);
-                parts.push({ type: 'value', text: displayValue });
+                parts.push({ type: 'value', text: valueLabel(getFieldConfig(condition.field), condition.operator, condition.value) });
             }
         } else {
             parts.push({ type: 'join', text: condition.join === 'or' ? __('or') : __('and') });
-            parts.push({ type: 'field-plain', text: getFieldDisplay(condition.field) });
+            const field = fieldBadge(condition.field);
+            parts.push({ type: 'field', text: field.display, field });
             parts.push({ type: 'operator', text: operatorLabel(condition.operator) });
 
             if (condition.value !== null && condition.value !== undefined && condition.value !== '') {
-                const displayValue = Array.isArray(condition.value)
-                    ? condition.value.join(', ')
-                    : String(condition.value);
-                parts.push({ type: 'value', text: displayValue });
+                parts.push({ type: 'value', text: valueLabel(getFieldConfig(condition.field), condition.operator, condition.value) });
             }
         }
     });
@@ -125,28 +123,37 @@ const toggleCollapsedState = () => props.collapsed ? emit('expanded') : emit('co
                             :class="firstFieldConfig.iconClass"
                             aria-hidden="true"
                         />
-                        {{ firstFieldConfig.display }}
+                        <span class="st-text-trim-optical-cap">{{ firstFieldConfig.display }}</span>
                     </Badge>
-                    <Subheading v-show="collapsed" class="overflow-hidden text-ellipsis whitespace-nowrap text-xs flex items-center gap-1">
+                    <Subheading v-show="collapsed" class="overflow-hidden text-ellipsis whitespace-nowrap text-xs flex items-center gap-1 py-px">
                         <template v-if="collapsedSummary">
-                            <span class="lowercase">{{ collapsedSummary }}</span>
+                            <span>{{ collapsedSummary }}</span>
                         </template>
                         <template v-else-if="previewParts">
                             <template v-for="(part, index) in previewParts" :key="index">
                                 <Badge
                                     v-if="part.type === 'operator'"
-                                    class="inline-block min-h-0 px-1 py-1.5 font-medium st-text-trim-ex-alphabetic lowercase bg-gray-100 text-gray-800 dark:bg-gray-800 dark:text-gray-300"
+                                    class="inline-block min-h-0 px-1 py-1.5 translate-y-px font-medium st-text-trim-ex-alphabetic bg-gray-100 text-gray-800 dark:bg-gray-800 dark:text-gray-300"
                                 >
                                     {{ part.text }}
                                 </Badge>
                                 <span v-else-if="part.type === 'value'" class="font-mono text-gray-900 dark:text-gray-100">{{ part.text }}</span>
                                 <Badge
                                     v-else-if="part.type === 'join'"
-                                    class="inline-block min-h-0 px-1 py-1.5 font-medium st-text-trim-ex-alphabetic lowercase bg-gray-100 text-gray-800 dark:bg-gray-800 dark:text-gray-300"
+                                    class="inline-block min-h-0 px-1 py-1.5 translate-y-px font-medium st-text-trim-ex-alphabetic bg-gray-100 text-gray-800 dark:bg-gray-800 dark:text-gray-300"
                                 >
                                     {{ part.text }}
                                 </Badge>
-                                <span v-else-if="part.type === 'field-plain'" class="text-gray-700 dark:text-gray-300">{{ part.text }}</span>
+                                <Badge v-else-if="part.type === 'field'" pill color="white" class="ps-1.5 py-1 text-gray-950 gap-1">
+                                    <FieldNumber :field-key="part.field.handle" class="me-0.5" />
+                                    <Icon
+                                        :name="part.field.icon"
+                                        class="size-3.5 me-1 rounded-sm opacity-100!"
+                                        :class="part.field.iconClass"
+                                        aria-hidden="true"
+                                    />
+                                    <span class="st-text-trim-cap">{{ part.text }}</span>
+                                </Badge>
                                 <Badge
                                     v-else-if="part.type === 'destination'"
                                     pill
@@ -167,7 +174,7 @@ const toggleCollapsedState = () => props.collapsed ? emit('expanded') : emit('co
                             :class="firstFieldConfig.iconClass"
                             aria-hidden="true"
                         />
-                        {{ firstFieldConfig.display }}
+                        <span class="st-text-trim-optical-cap">{{ firstFieldConfig.display }}</span>
                     </Badge>
                 </button>
                 <Dropdown align="end">

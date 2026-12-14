@@ -8,6 +8,8 @@ use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Bus;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\MessageBag;
+use Illuminate\Support\ViewErrorBag;
 use Illuminate\Validation\ValidationException;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
@@ -16,6 +18,7 @@ use Statamic\Facades\AssetContainer;
 use Statamic\Facades\Blueprint;
 use Statamic\Facades\Fieldset as FieldsetRepository;
 use Statamic\Facades\Form;
+use Statamic\Facades\FormSubmission;
 use Statamic\Fields\Fieldset;
 use Statamic\Forms\SendEmail;
 use Statamic\Statamic;
@@ -644,6 +647,82 @@ EOT
         $this->assertEquals(2, $requiredCount(['multiple' => false, 'options' => $options]));
     }
 
+    #[Test]
+    #[DataProvider('oldInputEscapingProvider')]
+    public function it_escapes_old_input_when_rendering_fields($language, $type)
+    {
+        config(['statamic.templates.language' => $language]);
+
+        $this->createForm(['fields' => [
+            ['handle' => 'failing_field', 'field' => ['type' => 'short_answer', 'validate' => ['required']]],
+            ['handle' => 'comment', 'field' => ['type' => $type]],
+        ]], 'escaping');
+
+        $this->post('/!/forms/escaping', ['comment' => '"><b>Hey</b>'])
+            ->assertSessionHasInput('comment', '"><b>Hey</b>');
+
+        $output = $this->tag('{{ form:escaping }}{{ form:fields }}{{ field }}{{ /form:fields }}{{ /form:escaping }}');
+
+        $this->assertStringContainsString('&quot;&gt;&lt;b&gt;Hey&lt;/b&gt;', $output);
+        $this->assertStringNotContainsString('<b>Hey</b>', $output);
+    }
+
+    #[Test]
+    #[DataProvider('templateLanguageProvider')]
+    public function it_escapes_ranking_old_input($language)
+    {
+        config(['statamic.templates.language' => $language]);
+
+        $this->createForm(['fields' => [
+            ['handle' => 'failing_field', 'field' => ['type' => 'short_answer', 'validate' => ['required']]],
+            ['handle' => 'rank', 'field' => ['type' => 'ranking', 'options' => ['a' => 'A', 'b' => 'B']]],
+        ]], 'escaping');
+
+        $this->post('/!/forms/escaping', ['rank' => ['"><b>Hey</b>', 'a']])
+            ->assertSessionHasInput('rank', ['"><b>Hey</b>', 'a']);
+
+        $output = $this->tag('{{ form:escaping }}{{ form:fields }}{{ field }}{{ /form:fields }}{{ /form:escaping }}');
+
+        $this->assertStringContainsString('&quot;&gt;&lt;b&gt;Hey&lt;/b&gt;', $output);
+        $this->assertStringNotContainsString('<b>Hey</b>', $output);
+    }
+
+    public static function oldInputEscapingProvider()
+    {
+        $types = [
+            'default' => 'markdown',
+            'short_answer' => 'short_answer',
+            'long_answer' => 'long_answer',
+            'email' => 'email',
+            'name' => 'name',
+            'phone' => 'phone',
+            'website' => 'website',
+            'hidden' => 'hidden',
+            'number' => 'number',
+            'date_picker' => 'date_picker',
+            'time_picker' => 'time_picker',
+            'currency' => 'currency',
+            'star_rating' => 'star_rating',
+        ];
+
+        return collect(['antlers', 'blade'])
+            ->flatMap(fn ($language) => collect($types)->mapWithKeys(fn ($type, $view) => ["{$language} {$view}" => [$language, $type]]))
+            ->all();
+    }
+
+    #[Test]
+    public function it_renders_fields_with_array_old_input()
+    {
+        $this->assertFieldRendersHtml([
+            '<input id="[[form-handle]]-form-comment-field" type="text" name="comment" value="">',
+        ], [
+            'handle' => 'comment',
+            'field' => ['type' => 'text'],
+        ], [
+            'comment' => ['one', 'two'],
+        ]);
+    }
+
     public static function templateLanguageProvider()
     {
         return [
@@ -931,9 +1010,9 @@ EOT
 EOT
         ));
 
-        // button_label should default to "Next", then "Submit" on the last page.
+        // button_label should default to "Next Page", then "Submit" on the last page.
         // The back button is output when a previous_page_label is set or show_previous_button is true.
-        $this->assertStringContainsString('<div class="page">page_one - Page One (Page One Instructions) - button:Next - [Section A:name,]</div>', $output);
+        $this->assertStringContainsString('<div class="page">page_one - Page One (Page One Instructions) - button:Next Page - [Section A:name,]</div>', $output);
         $this->assertStringContainsString('<div class="page">page_two - Page Two - back:Back - button:Submit - [Section B:email,]</div>', $output);
     }
 
@@ -969,7 +1048,7 @@ EOT
 EOT
         ));
 
-        $this->assertStringContainsString('<div class="page">page_one - button:Next</div>', $output);
+        $this->assertStringContainsString('<div class="page">page_one - button:Next Page</div>', $output);
         $this->assertStringContainsString('<div class="page">page_two - back:Previous Page - button:Submit</div>', $output);
     }
 
@@ -1031,9 +1110,9 @@ EOT
 {{ /form:survey }}
 EOT;
 
-        // Defaults to the first page; its button label is "Next" and there's no back button.
+        // Defaults to the first page; its button label is "Next Page" and there's no back button.
         $output = $this->normalizeHtml($this->tag($template));
-        $this->assertStringContainsString('<div class="page">page_one - Page One (Page One Instructions) - button:Next</div>', $output);
+        $this->assertStringContainsString('<div class="page">page_one - Page One (Page One Instructions) - button:Next Page</div>', $output);
 
         // Reflects the page query param; the last page's button label becomes "Submit".
         request()->merge(['page' => 'page_two']);
@@ -1386,6 +1465,51 @@ EOT
 
         $output = $this->tag('{{ form:newsletter }}{{ fields }}[{{ handle }}={{ value }}]{{ /fields }}{{ /form:newsletter }}');
         $this->assertStringContainsString('[email=]', $output);
+
+        $output = $this->tag('{{ form:contact }}{{ fields }}[{{ handle }}={{ old ?? "null" }}]{{ /fields }}{{ /form:contact }}');
+        $this->assertStringContainsString('[email=not-an-email]', $output);
+
+        $output = $this->tag('{{ form:newsletter }}{{ fields }}[{{ handle }}={{ old ?? "null" }}]{{ /fields }}{{ /form:newsletter }}');
+        $this->assertStringContainsString('[email=null]', $output);
+    }
+
+    #[Test]
+    public function it_renders_old_input_flashed_without_form_errors()
+    {
+        // Simulates old input flashed by something other than a form submission,
+        // for example a failed login or a custom controller redirecting with input.
+        $this->withSession(['_old_input' => ['name' => 'Frodo Braggins']]);
+        request()->setLaravelSession(app('session.store'));
+
+        $output = $this->tag('{{ form:contact }}{{ fields }}[{{ handle }}={{ old ?? "null" }}]{{ /fields }}{{ /form:contact }}');
+
+        $this->assertStringContainsString('[name=Frodo Braggins]', $output);
+        $this->assertStringContainsString('[email=null]', $output);
+        $this->assertStringContainsString('[message=null]', $output);
+
+        $output = $this->tag('{{ form:contact }}{{ fields }}[{{ handle }}={{ value }}]{{ /fields }}{{ /form:contact }}');
+
+        $this->assertStringContainsString('[name=Frodo Braggins]', $output);
+        $this->assertStringContainsString('[email=]', $output);
+    }
+
+    #[Test]
+    public function it_renders_old_input_flashed_with_a_non_form_error_bag()
+    {
+        // Simulates old input flashed by something other than a form submission,
+        // while a non-form error bag (e.g. from a failed login) is also in the session.
+        $this->withSession([
+            '_old_input' => ['name' => 'Frodo Braggins', 'email' => 'flashed@example.com'],
+            'errors' => (new ViewErrorBag)->put('default', new MessageBag(['email' => 'Invalid.'])),
+        ]);
+        request()->setLaravelSession(app('session.store'));
+
+        $output = $this->tag('{{ form:contact }}{{ fields }}[{{ handle }}={{ old ?? "null" }}]{{ /fields }}{{ /form:contact }}');
+
+        // The old input can't be attributed to another form submission, so it's rendered.
+        $this->assertStringContainsString('[name=Frodo Braggins]', $output);
+        $this->assertStringContainsString('[email=flashed@example.com]', $output);
+        $this->assertStringContainsString('[message=null]', $output);
     }
 
     #[Test]
@@ -2146,6 +2270,16 @@ EOT
         $this->assertStringContainsString('name=,', $output);
 
         $form->querySubmissions()->get()->each->delete();
+    }
+
+    #[Test]
+    public function it_does_not_look_up_a_submission_when_there_is_no_partial_submission()
+    {
+        FormSubmission::partialMock()->shouldNotReceive('find');
+
+        $output = $this->tag('{{ form:contact js="alpine" }}{{ /form:contact }}');
+
+        $this->assertStringContainsString('<form', $output);
     }
 
     #[Test]

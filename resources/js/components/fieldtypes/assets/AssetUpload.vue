@@ -42,11 +42,12 @@
             <DropdownMenu>
                 <template v-if="errorStatus === 409">
                     <DropdownItem
+                        v-if="canOverwrite"
                         :text="__('messages.uploader_overwrite_existing')"
                         @select="retryAndOverwrite"
                     />
                     <DropdownItem
-                        :text="`${__('messages.uploader_choose_new_filename')}...`"
+                        :text="__('messages.uploader_choose_new_filename')"
                         @select="openNewFilenameModal"
                     />
                     <DropdownItem

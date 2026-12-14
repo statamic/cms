@@ -7,6 +7,7 @@
         :percent="upload.percent"
         :error="upload.errorMessage"
         :error-status="upload.errorStatus"
+        :can-overwrite="upload.canOverwrite"
         :allow-selecting-existing="allowSelectingExisting"
         @clear="clearUpload(i)"
         @retry="retry(i, $event)"

@@ -41,13 +41,7 @@ export function useFieldtypeDraggable({ pages, onDragStart, onDrop }) {
         });
 
         draggable.on('mirror:created', (event) => {
-            const width = `${event.source.offsetWidth}px`;
-            event.mirror.style.width = width;
-            const button = event.mirror.querySelector('button');
-            if (button) {
-                button.style.width = width;
-                button.style.justifyContent = 'flex-start';
-            }
+            event.mirror.style.width = `${event.source.offsetWidth}px`;
         });
 
         draggable.on('drag:move', (event) => {

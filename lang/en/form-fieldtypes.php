@@ -1,6 +1,7 @@
 <?php
 
 return [
+    'banner.config.icon.instructions' => 'Choose an icon to show beside the content, or leave empty for none.',
     'banner.description' => 'A banner to highlight important information in your form.',
     'banner.example.content' => 'Please review the following information before continuing.',
     'banner.example.display' => 'Important',

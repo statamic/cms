@@ -2,7 +2,7 @@
 import { Link, router } from '@inertiajs/vue3';
 import { Badge, Icon } from '@ui';
 import useNavigation from './navigation.js';
-import { onMounted, onUnmounted, ref, watch } from 'vue';
+import { onBeforeUnmount, onMounted, onUnmounted, ref, watch } from 'vue';
 import DynamicHtmlRenderer from '@/components/DynamicHtmlRenderer.vue';
 import { setCpNavToggleHandler, clearCpNavToggleHandler } from './nav-toggle-channel.js';
 
@@ -27,9 +27,28 @@ const collapsedByViewport = ref(false);
 let clickListenerActive = false;
 let navigateEventListener = null;
 let clickOutsideEnableTimer = null;
+let navTransitionTimer = null;
 
-function toggle({ persist = true } = {}) {
-    isOpen.value = !isOpen.value;
+function setOpen(open, { animate = false } = {}) {
+    const main = navRef.value?.closest('#main');
+
+    clearTimeout(navTransitionTimer);
+    navTransitionTimer = null;
+    main?.classList.toggle('nav-transitioning', animate);
+
+    if (animate && main) {
+        // Allow the 300ms CSS transition to finish before disabling it again.
+        navTransitionTimer = setTimeout(() => {
+            main.classList.remove('nav-transitioning');
+            navTransitionTimer = null;
+        }, 350);
+    }
+
+    isOpen.value = open;
+}
+
+function toggle({ persist = true, animate = true } = {}) {
+    setOpen(!isOpen.value, { animate });
     // Reset viewport flag since user is explicitly toggling, so we should respect their preference
     // even when viewport size changes (don't auto-expand if user manually closed it)
     collapsedByViewport.value = false;
@@ -40,8 +59,10 @@ function toggle({ persist = true } = {}) {
 
 setCpNavToggleHandler(toggle);
 
-onUnmounted(() => {
+onBeforeUnmount(() => {
     clearCpNavToggleHandler(toggle);
+    clearTimeout(navTransitionTimer);
+    navRef.value?.closest('#main')?.classList.remove('nav-transitioning');
 });
 
 function applyOpenState(open) {
@@ -87,13 +108,13 @@ onMounted(() => {
         isMobile.value = e.matches;
         // Collapse nav when viewport shrinks to mobile size
         if (e.matches && isOpen.value) {
-            isOpen.value = false;
+            setOpen(false);
             collapsedByViewport.value = true;
             localStorage.setItem(localStorageKey, 'closed');
         }
         // Expand nav when viewport grows back to desktop size (only if it was collapsed by viewport. If the user explicitly set the nav to collapse, we don't want to expand it.)
         if (!e.matches && !isOpen.value && collapsedByViewport.value) {
-            isOpen.value = true;
+            setOpen(true);
             collapsedByViewport.value = false;
             localStorage.setItem(localStorageKey, 'open');
         }
@@ -111,7 +132,7 @@ onMounted(() => {
     // Close nav on mobile when navigating to a different page
     navigateEventListener = router.on('navigate', () => {
         if (isMobile.value && isOpen.value) {
-            isOpen.value = false;
+            setOpen(false);
             localStorage.setItem(localStorageKey, 'closed');
         }
     });
@@ -138,7 +159,7 @@ function handleClickOutside(event) {
     const target = event.target;
     if (target instanceof Element && target.closest('[data-cp-global-nav-toggle]')) return;
     if (navRef.value && !navRef.value.contains(event.target)) {
-        isOpen.value = false;
+        setOpen(false);
         localStorage.setItem(localStorageKey, 'closed');
     }
 }
@@ -153,7 +174,7 @@ function handleParentClick(event, item) {
 
     // Close nav on mobile when clicking a nav item
     if (isMobile.value) {
-        isOpen.value = false;
+        setOpen(false);
         localStorage.setItem(localStorageKey, 'closed');
     }
 }
@@ -168,7 +189,7 @@ function handleChildClick(event, item, child) {
 
     // Close nav on mobile when clicking a child nav item
     if (isMobile.value) {
-        isOpen.value = false;
+        setOpen(false);
         localStorage.setItem(localStorageKey, 'closed');
     }
 }
@@ -186,12 +207,12 @@ function shouldRenderAsInertiaLink(item) {
 
 Statamic.$events.$on('nav.open', (options) => {
     if (isOpen.value) return;
-    toggle(options);
+    toggle({ ...options, animate: false });
 });
 
 Statamic.$events.$on('nav.close', (options) => {
     if (!isOpen.value) return;
-    toggle(options);
+    toggle({ ...options, animate: false });
 });
 </script>
 

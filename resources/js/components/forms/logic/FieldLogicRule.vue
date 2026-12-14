@@ -12,6 +12,7 @@ import {
 import FieldNumber from '@/components/forms/FieldNumber.vue';
 import FieldConditions from './FieldConditions.vue';
 import Converter from '@/components/field-conditions/Converter.js';
+import { valueLabel } from '@/components/field-conditions/valueOptions';
 import { operatorLabel } from './operatorLabels';
 
 const converter = new Converter();
@@ -30,7 +31,8 @@ const props = defineProps({
     fieldtypes: Array,
 });
 
-const getFieldDisplay = (handle) => __(props.suggestableFields.find(field => field.handle === handle)?.config?.display) || handle;
+const getFieldConfig = (handle) => props.suggestableFields.find(field => field.handle === handle);
+const getFieldDisplay = (handle) => __(getFieldConfig(handle)?.config?.display) || handle;
 
 const hasConditions = computed(() => props.conditions.if || props.conditions.unless || props.conditions.if_any || props.conditions.unless_any);
 const isHideCondition = computed(() => props.conditions.unless || props.conditions.unless_any);
@@ -52,7 +54,7 @@ const previewParts = computed(() => {
     parts.push({ type: 'operator', text: operatorLabel(operator) });
 
     if (value && value !== 'empty') {
-        parts.push({ type: 'value', text: String(value) });
+        parts.push({ type: 'value', text: valueLabel(getFieldConfig(fieldHandle), operator, value) });
     }
 
     if (entries.length > 1) {
@@ -105,7 +107,7 @@ const onConditionsUpdated = (conditions) => emit('update:conditions', conditions
                             :class="config.iconClass"
                             aria-hidden="true"
                         />
-                        {{ __(config?.display) || config?.handle }}
+                        <span class="st-text-trim-optical-cap">{{ __(config?.display) || config?.handle }}</span>
                     </Badge>
                     <Badge
                         v-if="collapsed"
@@ -116,16 +118,16 @@ const onConditionsUpdated = (conditions) => emit('update:conditions', conditions
                         <Icon :name="prefixIcon" class="size-3.5!" aria-hidden="true" />
                         <span class="st-text-trim-cap">{{ prefixLabel }}</span>
                     </Badge>
-                    <Subheading v-show="collapsed" class="overflow-hidden text-ellipsis whitespace-nowrap text-xs flex items-center gap-1">
+                    <Subheading v-show="collapsed" class="overflow-hidden text-ellipsis whitespace-nowrap text-xs flex items-center gap-1 py-px">
                         <template v-if="collapsedSummary">
-                            <span class="lowercase">{{ collapsedSummary }}</span>
+                            <span>{{ collapsedSummary }}</span>
                         </template>
                         <template v-else-if="previewParts">
                             <template v-for="(part, index) in previewParts" :key="index">
                                 <span v-if="part.type === 'field'" class="text-gray-700 dark:text-gray-300">{{ part.text }}</span>
                                 <Badge
                                     v-else-if="part.type === 'operator'"
-                                    class="inline-block min-h-0 px-1 py-1.5 font-medium st-text-trim-ex-alphabetic lowercase bg-gray-100 text-gray-800 dark:bg-gray-800 dark:text-gray-300"
+                                    class="inline-block min-h-0 px-1 py-1.5 translate-y-px font-medium st-text-trim-ex-alphabetic bg-gray-100 text-gray-800 dark:bg-gray-800 dark:text-gray-300"
                                 >
                                     {{ part.text }}
                                 </Badge>
