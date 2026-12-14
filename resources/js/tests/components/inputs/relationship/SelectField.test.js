@@ -1,8 +1,15 @@
-import { mount } from '@vue/test-utils';
+import { flushPromises, mount } from '@vue/test-utils';
 import { describe, expect, test, vi } from 'vitest';
 
+const navigationListeners = vi.hoisted(() => []);
+
 vi.mock('@inertiajs/vue3', () => ({
-    router: { on: () => () => {} },
+    router: {
+        on: (event, callback) => {
+            if (event === 'before') navigationListeners.push(callback);
+            return () => navigationListeners.splice(navigationListeners.indexOf(callback), 1);
+        },
+    },
 }));
 
 globalThis.__ = (key) => key;
@@ -47,6 +54,72 @@ describe('SelectField comboboxOptions', () => {
         await wrapper.setData({ options: [{ id: '1', title: 'One' }] });
 
         expect(wrapper.vm.comboboxOptions).toEqual([{ id: '1', title: 'One' }]);
+
+        wrapper.unmount();
+    });
+});
+
+describe('SelectField options', () => {
+    const options = [{ id: '1', title: 'One' }];
+
+    function mountWithAxios(url, get) {
+        return mount(SelectField, {
+            props: { items: [], url, config: {} },
+            global: { mocks: { $axios: { get } }, stubs },
+        });
+    }
+
+    function respondAfterAbortCheck() {
+        return vi.fn((url, { signal }) => {
+            return new Promise((resolve, reject) => {
+                setTimeout(() => {
+                    if (signal.aborted) return reject(Object.assign(new Error('canceled'), { __CANCEL__: true }));
+                    resolve({ data: { data: options } });
+                });
+            });
+        });
+    }
+
+    test('reuses options fetched by an earlier field with the same config', async () => {
+        const get = vi.fn(() => Promise.resolve({ data: { data: options } }));
+
+        const first = mountWithAxios('/test/reuse', get);
+        await flushPromises();
+        const second = mountWithAxios('/test/reuse', get);
+        await flushPromises();
+
+        expect(get).toHaveBeenCalledTimes(1);
+        expect(second.vm.options).toEqual(options);
+
+        first.unmount();
+        second.unmount();
+    });
+
+    test('still loads options when the field that started the request unmounts', async () => {
+        const get = respondAfterAbortCheck();
+
+        const first = mountWithAxios('/test/unmount', get);
+        const second = mountWithAxios('/test/unmount', get);
+        first.unmount();
+        await new Promise((resolve) => setTimeout(resolve));
+        await flushPromises();
+
+        expect(get).toHaveBeenCalledTimes(1);
+        expect(second.vm.options).toEqual(options);
+
+        second.unmount();
+    });
+
+    test('fetches options again after navigating', async () => {
+        const get = vi.fn(() => Promise.resolve({ data: { data: options } }));
+
+        mountWithAxios('/test/navigation', get).unmount();
+        await flushPromises();
+        navigationListeners.forEach((listener) => listener());
+        const wrapper = mountWithAxios('/test/navigation', get);
+        await flushPromises();
+
+        expect(get).toHaveBeenCalledTimes(2);
 
         wrapper.unmount();
     });

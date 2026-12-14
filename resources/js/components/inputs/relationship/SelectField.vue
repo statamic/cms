@@ -40,12 +40,25 @@
 
 <script>
 import { Combobox, StatusIndicator } from '@/components/ui';
-import { ref, watch } from 'vue';
 import { router } from '@inertiajs/vue3';
 import axios from 'axios';
 
-const optionsCache = ref({});
-const loaders = ref({});
+const optionsCache = new Map();
+const inFlightRequests = new Map();
+
+router.on('before', () => optionsCache.clear());
+
+function detachFromInFlightRequest(component) {
+    const entry = component._activeRequest;
+    if (!entry) return;
+    component._activeRequest = null;
+    entry.subscribers--;
+    if (entry.subscribers > 0) return;
+    entry.controller.abort();
+    if (inFlightRequests.get(entry.cacheKey) === entry) {
+        inFlightRequests.delete(entry.cacheKey);
+    }
+}
 
 export default {
     components: {
@@ -115,59 +128,71 @@ export default {
     },
 
     created() {
-        if (!this.typeahead) this.request();
-
-        watch(
-            () => loaders.value[this.cacheKey],
-            (loading) => {
-                if (loading || !optionsCache[this.cacheKey]) return;
-
-                this.options = optionsCache[this.cacheKey];
-                this.requested = true;
-            },
-        );
+        if (!this.typeahead) this.loadOptions();
 
         this.removeNavigationListener = router.on('before', () => {
+            detachFromInFlightRequest(this);
             if (this.abortController) this.abortController.abort();
         });
     },
 
     beforeUnmount() {
+        detachFromInFlightRequest(this);
         if (this.abortController) this.abortController.abort();
         if (this.removeNavigationListener) this.removeNavigationListener();
     },
 
     watch: {
         parameters(params) {
-            if (!this.typeahead) this.request();
+            if (!this.typeahead) this.loadOptions();
         },
     },
 
     methods: {
-        request(params = {}) {
-			if (!Object.keys(params).length && loaders.value[this.cacheKey]) return Promise.resolve();
+        loadOptions() {
+            detachFromInFlightRequest(this);
 
-            params = { ...this.parameters, ...params };
+            const cacheKey = this.cacheKey;
 
-			loaders.value = {...loaders.value, [this.cacheKey]: true};
+            if (optionsCache.has(cacheKey)) {
+                this.options = optionsCache.get(cacheKey);
+                this.requested = true;
+                return;
+            }
 
-            if (this.abortController) this.abortController.abort();
-            this.abortController = new AbortController();
+            let entry = inFlightRequests.get(cacheKey);
 
-            return this.$axios.get(this.url, { params, signal: this.abortController.signal })
-	            .then((response) => {
-	                this.options = response.data.data;
-	                this.requested = true;
-		            optionsCache[this.cacheKey] = this.options;
-	                return Promise.resolve(response);
-	            })
-	            .catch((e) => {
-	                if (axios.isCancel(e)) return;
-	                throw e;
-	            })
-	            .finally(() => {
-					loaders.value = {...loaders.value, [this.cacheKey]: false};
-	            });
+            if (!entry) {
+                const controller = new AbortController();
+                entry = { cacheKey, controller, subscribers: 0 };
+                entry.promise = this.$axios
+                    .get(this.url, { params: this.parameters, signal: controller.signal })
+                    .then((response) => {
+                        optionsCache.set(cacheKey, response.data.data);
+                        return response;
+                    })
+                    .finally(() => {
+                        if (inFlightRequests.get(cacheKey) === entry) {
+                            inFlightRequests.delete(cacheKey);
+                        }
+                    });
+                inFlightRequests.set(cacheKey, entry);
+            }
+
+            entry.subscribers++;
+            this._activeRequest = entry;
+
+            entry.promise
+                .then((response) => {
+                    if (this._activeRequest !== entry) return;
+                    this.options = response.data.data;
+                    this.requested = true;
+                })
+                .catch((e) => {
+                    if (axios.isCancel(e)) return;
+                    if (this._activeRequest !== entry) return;
+                    throw e;
+                });
         },
 
         search(search, loading) {
@@ -175,7 +200,20 @@ export default {
 
             loading(true);
 
-            this.request({ search }).then((response) => loading(false));
+            if (this.abortController) this.abortController.abort();
+            this.abortController = new AbortController();
+
+            this.$axios
+                .get(this.url, { params: { ...this.parameters, search }, signal: this.abortController.signal })
+                .then((response) => {
+                    this.options = response.data.data;
+                    this.requested = true;
+                })
+                .catch((e) => {
+                    if (axios.isCancel(e)) return;
+                    throw e;
+                })
+                .finally(() => loading(false));
         },
 
         itemsSelected(items) {
