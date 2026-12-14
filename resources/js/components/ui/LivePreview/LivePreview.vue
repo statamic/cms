@@ -58,7 +58,8 @@ const extras = ref({});
 const token = ref(null);
 const target = ref(0);
 const iframeContentContainer = useTemplateRef('contents');
-let source;
+let source = null;
+let updateQueued = false;
 
 const { updateIframeContents } = useIframeManager(iframeContentContainer);
 
@@ -90,17 +91,24 @@ let stopPayloadWatch = null;
 
 const livePreviewDebounceMs = Statamic.$config.get('livePreview.debounce_ms', 150);
 
-const update = debounce(() => {
-    const body = payload.value;
-    lastPostedPayloadKey = JSON.stringify([body, target.value]);
+const update = debounce(postPayload, livePreviewDebounceMs);
 
-    if (source) source.abort();
-    source = new AbortController();
+// Only one request is in flight at a time. Changes made while waiting on it are
+// posted together once it finishes, rather than aborting it and starting over.
+function postPayload() {
+    if (source) {
+        updateQueued = true;
+        return;
+    }
+
+    const body = payload.value;
+    const controller = (source = new AbortController());
+    lastPostedPayloadKey = JSON.stringify([body, target.value]);
 
     loading.value = true;
 
     axios
-        .post(tokenizedUrl.value, body, { signal: source.signal })
+        .post(tokenizedUrl.value, body, { signal: controller.signal })
         .then((response) => {
             token.value = response.data.token;
             const url = response.data.url;
@@ -114,8 +122,18 @@ const update = debounce(() => {
         .catch((e) => {
             if (e.code === 'ERR_CANCELED') return;
             throw e;
+        })
+        .finally(() => {
+            if (source !== controller) return;
+
+            source = null;
+
+            if (!updateQueued) return;
+
+            updateQueued = false;
+            postPayload();
         });
-}, livePreviewDebounceMs);
+}
 
 function componentUpdated(handle, value) {
     extras.value[handle] = value;
@@ -173,7 +191,9 @@ function teardownPayloadWatch() {
     stopPayloadWatch?.();
     stopPayloadWatch = null;
     update.cancel();
+    updateQueued = false;
     source?.abort();
+    source = null;
 }
 
 watch(

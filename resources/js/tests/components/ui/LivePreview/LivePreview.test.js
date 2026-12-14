@@ -125,6 +125,31 @@ test('it posts when the values change while enabled', async () => {
     expect(axios.post.mock.calls[1][1].preview).toEqual({ title: 'Two' });
 });
 
+test('it waits for the in-flight request before posting the latest values', async () => {
+    const requests = [];
+    axios.post.mockImplementation((url, body, config) => {
+        return new Promise((resolve) => {
+            requests.push({ signal: config.signal, resolve });
+        });
+    });
+
+    await enable(livePreview());
+
+    values.value.title = 'Two';
+    await settle();
+    values.value.title = 'Three';
+    await settle();
+
+    expect(axios.post).toHaveBeenCalledTimes(1);
+    expect(requests[0].signal.aborted).toBe(false);
+
+    requests[0].resolve({ data: { token: 'token', url: '/preview/rendered' } });
+    await settle();
+
+    expect(axios.post).toHaveBeenCalledTimes(2);
+    expect(axios.post.mock.calls[1][1].preview).toEqual({ title: 'Three' });
+});
+
 test('it does not post again when the values change into an identical payload', async () => {
     await enable(livePreview());
 
