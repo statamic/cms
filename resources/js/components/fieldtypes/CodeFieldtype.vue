@@ -87,8 +87,8 @@ export default {
                 e.stopPropagation();
                 this.toggleFullscreen();
             } else {
-                // CodeMirror skips it, so a field around this one can go fullscreen instead
-                e.codemirrorIgnore = true;
+                // No line inserted here, and left to bubble so a field around this one can go fullscreen
+                e.preventDefault();
             }
         },
 
