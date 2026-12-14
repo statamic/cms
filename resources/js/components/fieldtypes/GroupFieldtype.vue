@@ -45,11 +45,13 @@ export default {
             isCollapsed: (this.config.collapsible ? this.config.collapsed : false),
             isFocused: false,
             fullScreenMode: false,
+            escBinding: null,
             provide: {
                 group: this.makeGroupProvide(),
             },
         };
     },
+
     beforeUnmount() {
         this.escBinding?.destroy();
     },

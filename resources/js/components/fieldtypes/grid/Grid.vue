@@ -87,6 +87,7 @@ export default {
             minTableWidth: null,
             focused: false,
             fullScreenMode: false,
+            escBinding: null,
             deletingRow: null,
             provide: {
                 grid: this.makeGridProvide(),

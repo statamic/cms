@@ -171,6 +171,7 @@ export default {
             activeCell: null,
             pointerSelecting: false,
             editorVersion: 0,
+            escBinding: null,
         };
     },
 
