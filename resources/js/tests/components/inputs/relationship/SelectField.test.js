@@ -62,9 +62,9 @@ describe('SelectField comboboxOptions', () => {
 describe('SelectField options', () => {
     const options = [{ id: '1', title: 'One' }];
 
-    function mountWithAxios(url, get) {
+    function mountWithAxios(url, get, props = {}) {
         return mount(SelectField, {
-            props: { items: [], url, config: {} },
+            props: { items: [], url, config: {}, ...props },
             global: { mocks: { $axios: { get } }, stubs },
         });
     }
@@ -110,16 +110,56 @@ describe('SelectField options', () => {
         second.unmount();
     });
 
+    async function mountAndSettle(url, get, props = {}) {
+        const wrapper = mountWithAxios(url, get, props);
+        await flushPromises();
+        return wrapper;
+    }
+
     test('fetches options again after navigating', async () => {
         const get = vi.fn(() => Promise.resolve({ data: { data: options } }));
 
-        mountWithAxios('/test/navigation', get).unmount();
-        await flushPromises();
+        (await mountAndSettle('/test/navigation', get)).unmount();
+        (await mountAndSettle('/test/navigation', get)).unmount();
+        expect(get).toHaveBeenCalledTimes(1);
+
         navigationListeners.forEach((listener) => listener());
-        const wrapper = mountWithAxios('/test/navigation', get);
-        await flushPromises();
+        (await mountAndSettle('/test/navigation', get)).unmount();
+        expect(get).toHaveBeenCalledTimes(2);
+    });
+
+    test('fetches options again after going back or forward', async () => {
+        const get = vi.fn(() => Promise.resolve({ data: { data: options } }));
+
+        (await mountAndSettle('/test/history', get)).unmount();
+        window.dispatchEvent(new PopStateEvent('popstate'));
+        (await mountAndSettle('/test/history', get)).unmount();
 
         expect(get).toHaveBeenCalledTimes(2);
+    });
+
+    test('fetches options again once a selected item is missing from them', async () => {
+        const get = vi.fn(() => Promise.resolve({ data: { data: options } }));
+
+        const first = await mountAndSettle('/test/new-item', get);
+        await first.setProps({ items: [{ id: 'tags::foo', title: 'foo' }] });
+        (await mountAndSettle('/test/new-item', get)).unmount();
+
+        expect(get).toHaveBeenCalledTimes(2);
+
+        first.unmount();
+    });
+
+    test('fetches options again after switching sites and back', async () => {
+        const get = vi.fn(() => Promise.resolve({ data: { data: options } }));
+
+        const wrapper = await mountAndSettle('/test/sites', get, { site: 'en' });
+        await wrapper.setProps({ site: 'fr' });
+        await flushPromises();
+        await wrapper.setProps({ site: 'en' });
+        await flushPromises();
+
+        expect(get).toHaveBeenCalledTimes(3);
 
         wrapper.unmount();
     });

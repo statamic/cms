@@ -47,6 +47,7 @@ const optionsCache = new Map();
 const inFlightRequests = new Map();
 
 router.on('before', () => optionsCache.clear());
+window.addEventListener('popstate', () => optionsCache.clear());
 
 function detachFromInFlightRequest(component) {
     const entry = component._activeRequest;
@@ -143,8 +144,18 @@ export default {
     },
 
     watch: {
-        parameters(params) {
+        cacheKey(cacheKey, previousCacheKey) {
+            optionsCache.delete(previousCacheKey);
+
             if (!this.typeahead) this.loadOptions();
+        },
+
+        items(items) {
+            if (this.typeahead || !this.requested) return;
+
+            if (items.some((item) => !this.options.some((option) => option.id === item.id))) {
+                optionsCache.delete(this.cacheKey);
+            }
         },
     },
 
