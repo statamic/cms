@@ -118,6 +118,7 @@ test('closing fullscreen on a read-only field returns focus to what opened it', 
     await wrapper.vm.$nextTick();
 
     await openFullscreen(wrapper, button);
+    button.blur();
     await closeFullscreen(wrapper);
 
     expect(document.activeElement).toBe(button);
