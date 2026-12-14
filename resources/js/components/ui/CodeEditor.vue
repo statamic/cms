@@ -278,16 +278,16 @@ watch(
     },
 );
 
-// Back to whatever opened fullscreen, or the editor if that's gone (or a click didn't focus anything)
+// Back into the editor, where CodeMirror keeps the cursor, or to whatever opened fullscreen when the editor can't take focus
 function returnFocusFromFullscreen() {
     const opener = fullScreenOpener;
     fullScreenOpener = null;
 
     nextTick(() => {
-        if (opener?.isConnected && opener !== document.body) {
-            opener.focus();
-        } else {
+        if (!props.readOnly && !props.disabled) {
             codemirror.value?.focus();
+        } else if (opener?.isConnected && opener !== document.body) {
+            opener.focus();
         }
     });
 }
