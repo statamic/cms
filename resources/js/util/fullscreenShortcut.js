@@ -24,6 +24,14 @@ export function toggleFullscreenOnShortcut(e, enabled, toggle) {
     toggleKeepingFocus(toggle);
 }
 
+// Esc that closes a menu or dropdown inside the field leaves fullscreen alone
+export function leaveFullscreenOnEsc(leave) {
+    return () => {
+        if (document.querySelector('[data-dismissable-layer]')) return;
+        toggleKeepingFocus(leave);
+    };
+}
+
 // Moving in or out of the fullscreen portal drops focus and the cursor, so put them back
 export function toggleKeepingFocus(toggle) {
     const focused = document.activeElement;

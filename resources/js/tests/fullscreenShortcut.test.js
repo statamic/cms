@@ -1,6 +1,6 @@
 import { expect, onTestFinished, test, vi } from 'vitest';
 import { nextTick } from 'vue';
-import { fullscreenActionTitle, isFullscreenShortcut, toggleFullscreenOnShortcut } from '@/util/fullscreenShortcut.js';
+import { fullscreenActionTitle, isFullscreenShortcut, leaveFullscreenOnEsc, toggleFullscreenOnShortcut } from '@/util/fullscreenShortcut.js';
 
 const key = (init) => new KeyboardEvent('keydown', { key: 'Enter', shiftKey: true, ...init });
 
@@ -104,4 +104,18 @@ test('a field holding other fields still toggles from an input without a cursor'
 test('the action title says how to leave fullscreen once in it', () => {
     expect(fullscreenActionTitle()).toBe('Fullscreen (Ctrl+Shift+Enter)');
     expect(fullscreenActionTitle(true)).toBe('Exit Fullscreen (Ctrl+Shift+Enter or Esc)');
+});
+
+test('Esc leaves fullscreen unless it is closing a menu or dropdown', () => {
+    const leave = vi.fn();
+    const menu = document.body.appendChild(document.createElement('div'));
+    onTestFinished(() => menu.remove());
+    menu.setAttribute('data-dismissable-layer', '');
+
+    leaveFullscreenOnEsc(leave)();
+    expect(leave).not.toHaveBeenCalled();
+
+    menu.remove();
+    leaveFullscreenOnEsc(leave)();
+    expect(leave).toHaveBeenCalled();
 });
