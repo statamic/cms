@@ -1,5 +1,8 @@
 import { enableAutoUnmount, flushPromises, mount } from '@vue/test-utils';
-import { afterEach, expect, test } from 'vitest';
+import { afterEach, expect, test, vi } from 'vitest';
+import { Editor } from '@tiptap/core';
+import { toast } from '@api';
+import { extensions } from '@/components/fieldtypes/table/richText.js';
 import { computed, nextTick } from 'vue';
 import * as Globals from '@/bootstrap/globals';
 import TableFieldtype from '@/components/fieldtypes/TableFieldtype.vue';
@@ -97,4 +100,23 @@ test('a cell being edited stops editing when the field turns read-only', async (
     expect(wrapper.find('.ProseMirror').exists()).toBe(false);
     expect(editor.attributes('contenteditable')).toBe('false');
     expect(wrapper.findAll('.table-rich-text')[0].element.innerHTML).toBe('<strong>One</strong>');
+});
+
+test('a link with a disallowed protocol is refused and keeps the existing link', () => {
+    const error = vi.spyOn(toast, 'error').mockImplementation(() => {});
+    const editor = new Editor({
+        extensions: extensions(['anchor'], { events: { on() {} } }),
+        content: '<a href="https://statamic.com">docs</a>',
+    });
+    editor.commands.selectAll();
+
+    expect(editor.commands.setLink({ href: 'ftp://example.com' })).toBe(false);
+    expect(editor.getHTML()).toBe('<a href="https://statamic.com">docs</a>');
+    expect(error).toHaveBeenCalledOnce();
+
+    expect(editor.commands.setLink({ href: null })).toBe(true);
+    expect(editor.getHTML()).toBe('docs');
+
+    editor.destroy();
+    error.mockRestore();
 });

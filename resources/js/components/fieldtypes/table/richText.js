@@ -13,6 +13,7 @@ import History from '@tiptap/extension-history';
 import { Link } from '../bard/Link';
 import { Small } from '../bard/Small';
 import { availableButtons } from '../bard/buttons';
+import { toast } from '@api';
 
 // A cell is one line of inline content, so the document is a textblock and its HTML has no <p> wrapper.
 const CellDocument = Document.extend({ content: 'inline*' });
@@ -36,10 +37,15 @@ const CellLink = Link.extend({
         return {
             setLink:
                 (attributes) =>
-                ({ chain }) =>
-                    isAllowedHref(attributes.href)
-                        ? chain().setMark(this.name, attributes).run()
-                        : chain().unsetMark(this.name, { extendEmptyMarkRange: true }).run(),
+                ({ chain, dispatch }) => {
+                    // Remove Link sends no href.
+                    if (!attributes.href) return chain().unsetMark(this.name, { extendEmptyMarkRange: true }).run();
+                    if (isAllowedHref(attributes.href)) return chain().setMark(this.name, attributes).run();
+
+                    // Leave any existing link alone and say why nothing changed.
+                    if (dispatch) toast.error(__('statamic::messages.table_link_not_allowed'));
+                    return false;
+                },
         };
     },
 });

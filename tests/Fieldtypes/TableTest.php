@@ -28,6 +28,9 @@ class TableTest extends TestCase
                 '<em>Italic</em> line<br>two',
                 '0',
                 null,
+                ' ',
+                '<script>alert(3)</script>',
+                '<!-- note -->',
             ]],
         ]);
 
@@ -38,7 +41,24 @@ class TableTest extends TestCase
             'Italic line<br>two',
             '0',
             null,
+            ' ',
+            '',
+            '',
         ], $processed[0]['cells']);
+    }
+
+    #[Test]
+    public function it_saves_cells_written_by_the_editor_unchanged()
+    {
+        $cells = [
+            'Don\'t say "hi" a&nbsp; b &lt;c&gt; &amp; d',
+            '<a href="https://statamic.com/?a=1&amp;b=2" rel="noopener" target="_blank" title="Café &quot;docs&quot; it\'s">docs</a>',
+            '<strong>a<em>b</em></strong> ü',
+        ];
+
+        $processed = $this->field(['rich_text' => true, 'buttons' => ['bold', 'italic', 'anchor']])->process([['cells' => $cells]]);
+
+        $this->assertSame($cells, $processed[0]['cells']);
     }
 
     #[Test]

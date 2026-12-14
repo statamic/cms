@@ -10,6 +10,7 @@ use Tiptap\Core\DOMParser;
 use Tiptap\Editor;
 use Tiptap\Marks;
 use Tiptap\Nodes;
+use TypeError;
 
 use function Statamic\trans as __;
 
@@ -100,14 +101,35 @@ class Table extends Fieldtype
     // Cells are printed raw, so keep only the marks of the enabled buttons and links with safe protocols, as the editor does.
     private function sanitizeCell(Editor $editor, $cell)
     {
-        if (! is_string($cell) || $cell === '') {
+        if (! is_string($cell) || trim($cell) === '') {
             return $cell;
         }
 
-        // Parse as HTML directly. Editor::setContent() would read a cell such as "0" or "[1]" as JSON.
-        $document = (new DOMParser($editor->schema))->process($cell);
+        try {
+            // Parse as HTML directly. Editor::setContent() would read a cell such as "0" or "[1]" as JSON.
+            $document = (new DOMParser($editor->schema))->process($cell);
+        } catch (TypeError) {
+            // libxml builds no body for a cell that holds only head content, such as a script or a comment.
+            return '';
+        }
 
-        return $editor->setContent($document)->getHTML();
+        return $this->editorHtml($editor->setContent($document)->getHTML());
+    }
+
+    // Escapes like the editor's getHTML(), so saving doesn't rewrite cells the editor wrote. tiptap-php
+    // also escapes quotes in text and writes attribute values as entities. Attribute values never hold a raw ">".
+    private function editorHtml(string $html): string
+    {
+        return preg_replace_callback('/<[^>]*>|[^<]+/', function ($match) {
+            if ($match[0][0] !== '<') {
+                return str_replace(['&quot;', '&#039;', "\u{A0}"], ['"', "'", '&nbsp;'], $match[0]);
+            }
+
+            return preg_replace_callback('/="([^"]*)"/', fn ($attribute) => '="'.strtr(
+                html_entity_decode($attribute[1], ENT_QUOTES | ENT_HTML5, 'UTF-8'),
+                ['&' => '&amp;', '"' => '&quot;', "\u{A0}" => '&nbsp;', '<' => '&lt;', '>' => '&gt;'],
+            ).'"', $match[0]);
+        }, $html);
     }
 
     private function richTextEditor(): Editor
@@ -125,7 +147,8 @@ class Table extends Fieldtype
             {
                 public function addAttributes()
                 {
-                    return ['href' => [], 'target' => [], 'rel' => [], 'title' => []];
+                    // In the editor's order, so the HTML matches what it wrote.
+                    return ['href' => [], 'rel' => [], 'target' => [], 'title' => []];
                 }
             },
         ];

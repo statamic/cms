@@ -305,6 +305,7 @@ return [
     'site_configure_url_instructions' => 'Learn about [Site URLs](https://statamic.dev/multi-site#url).',
     'sync_entry_field_confirmation_text' => 'Are you sure? This field\'s value will be replaced by the value in the originating entry.',
     'sync_term_field_confirmation_text' => 'Are you sure? This field\'s value will be replaced by the value in the originating term.',
+    'table_link_not_allowed' => 'Table links can only use http, https, mailto, or tel, or be relative.',
     'taxonomies_blueprints_instructions' => 'Terms in this taxonomy may use any of these blueprints.',
     'taxonomies_collections_instructions' => 'The collections that use this taxonomy.',
     'taxonomies_preview_target_refresh_instructions' => 'Automatically refresh the preview while editing. Disabling this will use postMessage.',
