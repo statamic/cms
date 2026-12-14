@@ -27,7 +27,12 @@ export function toggleFullscreenOnShortcut(e, enabled, toggle) {
     nextTick(() => {
         if (!focused?.isConnected) return;
         if (document.activeElement !== focused) focused.focus({ preventScroll: true });
-        restoreCursor();
+
+        try {
+            restoreCursor();
+        } catch {
+            // The editor rewrote its text in the meantime, so the saved position no longer exists
+        }
     });
 }
 
@@ -39,7 +44,7 @@ function rememberCursor(el) {
     }
 
     const { anchorNode, anchorOffset, focusNode, focusOffset } = document.getSelection();
-    if (!el?.isContentEditable || !el.contains(anchorNode)) return () => {};
+    if (!el?.closest('[contenteditable]:not([contenteditable="false"])') || !el.contains(anchorNode)) return () => {};
 
     return () => document.getSelection().setBaseAndExtent(anchorNode, anchorOffset, focusNode, focusOffset);
 }
