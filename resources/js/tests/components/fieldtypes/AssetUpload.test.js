@@ -1,6 +1,7 @@
 import { mount } from '@vue/test-utils';
 import { expect, test } from 'vitest';
 import AssetUpload from '@/components/fieldtypes/assets/AssetUpload.vue';
+import { DropdownItem } from '@/components/ui';
 
 test('upload progress follows the button perimeter without displaying the filename inline', async () => {
     const upload = mount(AssetUpload, {
@@ -33,4 +34,23 @@ test('a failed upload keeps the existing conflict recovery actions', () => {
     upload.vm.retryAndOverwrite();
 
     expect(upload.emitted('retry')).toEqual([[{ option: 'overwrite' }]]);
+});
+
+test.each([
+    [true, true],
+    [false, false],
+])('the overwrite action is only offered when canOverwrite is %s', (canOverwrite, offered) => {
+    const upload = mount(AssetUpload, {
+        shallow: true,
+        props: { basename: 'new.jpg', error: 'File already exists.', errorStatus: 409, canOverwrite },
+        global: {
+            stubs: { 'confirmation-modal': true },
+            renderStubDefaultSlot: true,
+        },
+    });
+
+    const texts = upload.findAllComponents(DropdownItem).map((item) => item.props('text'));
+
+    expect(texts.includes('messages.uploader_overwrite_existing')).toBe(offered);
+    expect(texts).toContain('messages.uploader_choose_new_filename');
 });

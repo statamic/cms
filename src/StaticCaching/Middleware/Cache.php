@@ -231,6 +231,7 @@ class Cache
             || $response->headers->has('X-Statamic-Private')
             || $response->headers->has('X-Statamic-Protected')
             || $response->headers->has('X-Statamic-Uncacheable')
+            || $request->attributes->get('statamic.static_caching.uncacheable')
         ) {
             return false;
         }
@@ -246,6 +247,15 @@ class Cache
         }
 
         if ($this->cacher instanceof AbstractCacher && $this->cacher->isExcluded($this->cacher->getUrl($request))) {
+            return false;
+        }
+
+        // Pages rendered with flashed data (e.g. validation errors, old input, or success
+        // messages and submissions) may contain data specific to the current visitor.
+        if ($request->hasSession() && (
+            $request->session()->hasAny(['errors', '_old_input'])
+            || ! empty($request->session()->get('_flash.old'))
+        )) {
             return false;
         }
 

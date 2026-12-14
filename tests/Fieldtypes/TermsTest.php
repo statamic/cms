@@ -3,7 +3,10 @@
 namespace Tests\Fieldtypes;
 
 use Facades\Tests\Factories\EntryFactory;
+use Illuminate\Database\Events\QueryExecuted;
 use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\Event;
+use Mockery;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
 use Statamic\Contracts\Entries\Collection as CollectionContract;
@@ -91,6 +94,19 @@ class TermsTest extends TestCase
 
         $this->assertInstanceOf(LocalizedTerm::class, $augmented);
         $this->assertEquals('tags::one', $augmented->id());
+    }
+
+    #[Test]
+    public function it_augments_to_the_term_of_the_configured_term_when_the_slug_exists_in_multiple_taxonomies()
+    {
+        Term::make('shared')->taxonomy('tags')->dataForLocale('en', ['title' => 'Shared Tag'])->save();
+        Term::make('shared')->taxonomy('categories')->dataForLocale('en', ['title' => 'Shared Category'])->save();
+
+        $tag = $this->fieldtype(['taxonomies' => 'tags', 'max_items' => 1])->augment('shared');
+        $category = $this->fieldtype(['taxonomies' => 'categories', 'max_items' => 1])->augment('shared');
+
+        $this->assertEquals('tags::shared', $tag->id());
+        $this->assertEquals('categories::shared', $category->id());
     }
 
     #[Test]
@@ -396,7 +412,7 @@ class TermsTest extends TestCase
     {
         $parent = EntryFactory::id('parent')->collection('blog')->slug('theparent')->locale('fr')->create();
 
-        $builder = \Mockery::mock(Builder::class);
+        $builder = Mockery::mock(Builder::class);
         $builder->shouldReceive('whereIn')->with('id', ['tags::one'])->once()->andReturnSelf();
         $builder->shouldReceive('where')->with('site', 'fr')->once()->andReturnSelf();
         $builder->shouldReceive('where')->with('collection', 'blog')->once()->andReturnSelf();
@@ -479,6 +495,27 @@ class TermsTest extends TestCase
         $this->expectExceptionMessage('A terms fieldtype configures its available taxonomies using the `taxonomies` option, but only found `taxonomy`.');
 
         $this->fieldtype(['taxonomy' => 'categories'])->taxonomies();
+    }
+
+    #[Test]
+    public function it_returns_an_empty_collection_when_preprocessing_index_and_nothing_is_selected()
+    {
+        config(['statamic.system.fake_sql_queries' => true]);
+        $fieldtype = $this->fieldtype(['taxonomies' => 'tags']);
+
+        $queries = 0;
+        Event::listen(QueryExecuted::class, function () use (&$queries) {
+            $queries++;
+        });
+
+        foreach ([null, []] as $value) {
+            $preProcessed = $fieldtype->preProcessIndex($value);
+
+            $this->assertInstanceOf(Collection::class, $preProcessed);
+            $this->assertCount(0, $preProcessed);
+        }
+
+        $this->assertSame(0, $queries);
     }
 
     public function fieldtype($config = [], $parent = null, $handle = 'test', $parentField = null)

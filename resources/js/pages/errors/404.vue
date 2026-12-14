@@ -10,7 +10,7 @@ useBodyClasses('bg-gray-50 dark:bg-gray-900');
 <template>
     <div class="flex min-h-screen flex-col items-center justify-center">
         <Card class="text-center flex flex-col items-center space-y-2">
-            <Heading size="2xl" :text="__('404')" />
+            <Heading size="2xl" text="404" />
             <Description :text="__('The page you are looking for could not be found.')" />
             <Button as="a" :href="cp_url('/')" size="xs" variant="filled" class="mt-4" :text="__('Return to Control Panel')" />
         </Card>

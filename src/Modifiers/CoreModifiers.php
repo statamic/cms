@@ -1135,6 +1135,11 @@ class CoreModifiers extends Modifier
         // Remove the hash (#) if present
         $hex = ltrim($value, '#');
 
+        // Expand shorthand values like "fff" or "fff8" to their full form
+        if (in_array(strlen($hex), [3, 4])) {
+            $hex = implode('', array_map(fn ($char) => $char.$char, str_split($hex)));
+        }
+
         // Parse the hex value into RGB components
         $rgb = sscanf($hex, '%02x%02x%02x');
 
@@ -1653,16 +1658,33 @@ class CoreModifiers extends Modifier
      */
     public function mark($value, $params, $context)
     {
+        [$flags, $params] = collect($params)->partition(
+            fn (mixed $param): bool => is_string($param) && in_array(strtolower($param), ['substring:true', 'substring:false'], true)
+        );
+
+        $substring = ! $flags->contains(fn (string $flag): bool => strtolower($flag) === 'substring:false');
+
+        $params = $params->values()->all();
+
         if (! $words = $params[0] ?? $context['get']['q'] ?? null) {
             return $value;
         }
 
-        $params[0] = collect(preg_split('/\s+/', $words))
-            ->map(fn ($word) => preg_quote($word, '/'))
-            ->filter()
+        $pattern = collect(preg_split('/\s+/', $words))
+            ->map(fn (string $word): string => preg_quote($word, '/'))
+            ->filter(fn (string $word): bool => $word !== '')
             ->join('|');
 
-        return $this->regexMark($value, $params);
+        if ($substring || $pattern === '') {
+            $params[0] = $pattern;
+
+            return $this->regexMark($value, $params);
+        }
+
+        // The unicode flag lets the boundaries treat accented and non-Latin letters as word characters.
+        $params[0] = '(?<![\p{L}\p{N}_])(?:'.$pattern.')(?![\p{L}\p{N}_])';
+
+        return $this->markWithFlags($value, $params, 'isu');
     }
 
     /**
@@ -1919,7 +1941,15 @@ class CoreModifiers extends Modifier
      */
     public function partial($value, $params, $context)
     {
-        $name = $this->getFromContext($context, $params);
+        $name = (string) $this->getFromContext($context, $params);
+
+        if (
+            str_contains($name, '\\')
+            || ($name !== '' && Path::isAbsolute($name))
+            || in_array('..', explode('/', $name), true)
+        ) {
+            return '';
+        }
 
         $partial = 'partials/'.$name.'.html';
 
@@ -2090,24 +2120,7 @@ class CoreModifiers extends Modifier
      */
     public function regexMark($value, $params)
     {
-        if (! $pattern = array_shift($params)) {
-            return $value;
-        }
-
-        $attributes = $this->buildAttributesFromParameters($params);
-
-        return Html::mapText($value, function ($text) use ($pattern, $attributes) {
-            $text = Html::decode($text);
-
-            return Str::mapRegex($text, "/({$pattern})/is", function ($part, $match) use ($attributes) {
-                $part = Html::entities($part);
-                if ($match) {
-                    $part = '<mark'.Html::attributes($attributes).'>'.$part.'</mark>';
-                }
-
-                return $part;
-            });
-        });
+        return $this->markWithFlags($value, $params, 'is');
     }
 
     /**
@@ -2304,6 +2317,10 @@ class CoreModifiers extends Modifier
      */
     public function sanitize($value, $params)
     {
+        if (is_array($value)) {
+            return array_map(fn ($item) => $this->sanitize($item, $params), $value);
+        }
+
         $double_encode = (bool) Arr::get($params, 0, false);
 
         return htmlspecialchars($value, ENT_QUOTES, Config::get('statamic.system.charset', 'UTF-8'), $double_encode);
@@ -3270,6 +3287,28 @@ class CoreModifiers extends Modifier
         }
 
         return $attributes;
+    }
+
+    private function markWithFlags($value, $params, string $flags)
+    {
+        if (! $pattern = array_shift($params)) {
+            return $value;
+        }
+
+        $attributes = $this->buildAttributesFromParameters($params);
+
+        return Html::mapText($value, function ($text) use ($pattern, $attributes, $flags) {
+            $text = Html::decode($text);
+
+            return Str::mapRegex($text, "/({$pattern})/{$flags}", function ($part, $match) use ($attributes) {
+                $part = Html::entities($part);
+                if ($match) {
+                    $part = '<mark'.Html::attributes($attributes).'>'.$part.'</mark>';
+                }
+
+                return $part;
+            });
+        });
     }
 
     private function getMathModifierNumber($params, $context)

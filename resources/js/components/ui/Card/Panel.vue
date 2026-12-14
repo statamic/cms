@@ -17,7 +17,7 @@ const props = defineProps({
     <Panel>
         <PanelHeader v-if="heading">
             <Heading :level="level" v-html="heading" />
-            <Subheading v-if="subheading" v-html="subheading" />
+            <Subheading v-if="subheading" :text="subheading" />
         </PanelHeader>
         <Card>
             <slot />

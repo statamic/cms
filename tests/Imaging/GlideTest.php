@@ -33,6 +33,7 @@ use Statamic\Imaging\HybridUrlBuilder;
 use Statamic\Imaging\ImageGenerator;
 use Statamic\Imaging\RemoteUrlValidator;
 use Statamic\Imaging\StaticUrlBuilder;
+use Statamic\Imaging\ThumbnailExtractor;
 use Statamic\Providers\GlideServiceProvider;
 use Statamic\Support\Str;
 use Tests\PreventSavingStacheItemsToDisk;
@@ -87,6 +88,62 @@ class GlideTest extends TestCase
         $this->assertEquals(public_path('imgcache').DIRECTORY_SEPARATOR, $this->getRootFromLocalAdapter($adapter));
         $this->assertInstanceOf(StaticUrlBuilder::class, $this->app[UrlBuilder::class]);
         $this->assertEquals('/imgs', Glide::url());
+    }
+
+    /**
+     * @see https://github.com/statamic/cms/issues/8199
+     */
+    #[Test]
+    public function local_cache_uses_configured_permissions()
+    {
+        $this->markTestSkippedInWindows('Windows does not support Unix file permissions.');
+
+        config([
+            'statamic.assets.image_manipulation.cache' => true,
+            'statamic.assets.image_manipulation.cache_path' => public_path('img'),
+            'statamic.assets.image_manipulation.permissions' => [
+                'directory' => 0775,
+                'file' => 0664,
+            ],
+        ]);
+
+        $umask = umask(0002);
+
+        try {
+            Glide::cacheDisk()->put('foo/bar.jpg', 'image');
+        } finally {
+            umask($umask);
+        }
+
+        $this->assertEquals('0775', substr(sprintf('%o', fileperms(public_path('img/foo'))), -4));
+        $this->assertEquals('0664', substr(sprintf('%o', fileperms(public_path('img/foo/bar.jpg'))), -4));
+    }
+
+    /**
+     * @see https://github.com/statamic/cms/issues/15986
+     */
+    #[Test]
+    public function local_cache_falls_back_to_default_permissions_when_not_configured()
+    {
+        $this->markTestSkippedInWindows('Windows does not support Unix file permissions.');
+
+        // Simulate a config file published before the permissions option existed.
+        config([
+            'statamic.assets.image_manipulation.cache' => true,
+            'statamic.assets.image_manipulation.cache_path' => public_path('img'),
+            'statamic.assets.image_manipulation.permissions' => null,
+        ]);
+
+        $umask = umask(0022);
+
+        try {
+            Glide::cacheDisk()->put('foo/bar.jpg', 'image');
+        } finally {
+            umask($umask);
+        }
+
+        $this->assertEquals('0755', substr(sprintf('%o', fileperms(public_path('img/foo'))), -4));
+        $this->assertEquals('0644', substr(sprintf('%o', fileperms(public_path('img/foo/bar.jpg'))), -4));
     }
 
     #[Test]
@@ -488,6 +545,31 @@ class GlideTest extends TestCase
         $cacheKeys->each(function ($cacheKey) {
             $this->assertFalse(Glide::cacheStore()->has($cacheKey));
         });
+    }
+
+    #[Test]
+    public function it_deletes_the_video_thumbnail_cache_for_an_asset()
+    {
+        $this->fakeFfmpeg();
+
+        $video = $this->createAsset('foo/clip.mp4');
+        $otherVideo = $this->createAsset('foo/other.mp4');
+
+        $generator = new ImageGenerator($this->app->make(Server::class));
+        $generator->generateByAsset($video, ['w' => 100]);
+        $generator->generateByAsset($otherVideo, ['w' => 100]);
+
+        $this->assertFileExists($framePath = ThumbnailExtractor::getCachePath($video));
+        $this->assertFileExists($glidePath = $this->glideCachePath('paths/'.ThumbnailExtractor::getFileName($video)));
+        $this->assertFileExists($otherFramePath = ThumbnailExtractor::getCachePath($otherVideo));
+        $this->assertFileExists($otherGlidePath = $this->glideCachePath('paths/'.ThumbnailExtractor::getFileName($otherVideo)));
+
+        Glide::clearAsset($video);
+
+        $this->assertFileDoesNotExist($framePath);
+        $this->assertFileDoesNotExist($glidePath);
+        $this->assertFileExists($otherFramePath);
+        $this->assertFileExists($otherGlidePath);
     }
 
     private function assertLocalAdapter($adapter)

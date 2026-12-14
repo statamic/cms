@@ -336,6 +336,15 @@ trait FilesystemAdapterTests
     }
 
     #[Test]
+    public function checks_for_directories_with_a_dot_in_their_name()
+    {
+        mkdir($this->tempDir.'/1765432100.1234');
+        file_put_contents($this->tempDir.'/LICENSE', '');
+        $this->assertTrue($this->adapter->isDirectory('1765432100.1234'));
+        $this->assertFalse($this->adapter->isDirectory('LICENSE'));
+    }
+
+    #[Test]
     public function copies_directories()
     {
         mkdir($this->tempDir.'/src');
@@ -382,6 +391,16 @@ trait FilesystemAdapterTests
         $this->assertDirectoryDoesNotExist($this->tempDir.'/three/four');
         $this->assertDirectoryDoesNotExist($this->tempDir.'/three/five');
         $this->assertDirectoryDoesNotExist($this->tempDir.'/three/five/six');
+    }
+
+    #[Test]
+    public function deletes_empty_subdirectories_with_a_dot_in_their_name()
+    {
+        mkdir($this->tempDir.'/1765432100.1234/image', 0755, true);
+
+        $this->adapter->deleteEmptySubfolders('/');
+
+        $this->assertDirectoryDoesNotExist($this->tempDir.'/1765432100.1234');
     }
 
     #[Test]

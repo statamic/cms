@@ -16,9 +16,9 @@ class ElevatedSessionConfirmationRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'password' => ['required_without_all:verification_code,id'],
-            'verification_code' => ['required_without_all:password,id'],
-            'id' => ['required_without_all:password,verification_code'],
+            'password' => ['required_without_all:verification_code,id', 'nullable', 'string'],
+            'verification_code' => ['required_without_all:password,id', 'nullable', 'string'],
+            'id' => ['required_without_all:password,verification_code', 'nullable', 'string'],
         ];
     }
 

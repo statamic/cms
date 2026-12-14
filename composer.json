@@ -49,7 +49,7 @@
         "google/cloud-translate": "^1.6",
         "larastan/larastan": "^3.12.3",
         "laravel/pao": "^1.1",
-        "laravel/pint": "1.16.0",
+        "laravel/pint": "1.32.3",
         "laravel/socialite": "^5.28",
         "mockery/mockery": "^1.6.13",
         "orchestra/testbench": "^10.8 || ^11.3",
@@ -59,7 +59,8 @@
         "spatie/laravel-ray": "^1.43.6"
     },
     "conflict": {
-        "algolia/algoliasearch-client-php": "<4.32"
+        "algolia/algoliasearch-client-php": "<4.32",
+        "statamic/eloquent-driver": "<5.14.0"
     },
     "suggest": {
         "algolia/algoliasearch-client-php": "Required to use Algolia search driver (^4.32)"

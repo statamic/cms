@@ -1,7 +1,6 @@
 {
     "1 update|:count updates": "Bir güncelleme|:count güncelleme",
     "2FA": "2FA",
-    "404": "404",
     ":count asset selected|:count assets selected": ":count medya seçildi|:count medya seçildi",
     ":count item selected|:count items selected": ":count öğe seçili|:count öğe seçili",
     ":count of :max selections": ":max seçimden :count tanesi",
@@ -1238,6 +1237,7 @@
     "Updates": "Güncellemeler",
     "updating Statamic": "Statamic'i güncelleme",
     "Upload": "Yükle",
+    "upload": "yükle",
     "Upload failed. The file is larger than is allowed by your server.": "Yükleme başarısız. Dosya sunucunuz tarafından izin verilenden daha büyüktür.",
     "Upload failed. The file might be larger than is allowed by your server.": "Yükleme başarısız. Dosya sunucunuz tarafından izin verilenden daha büyük olabilir.",
     "URL": "Url",

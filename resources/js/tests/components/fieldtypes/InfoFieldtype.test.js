@@ -55,3 +55,15 @@ test('uses a configured icon', () => {
 
     expect(wrapper.findComponent(Icon).props('name')).toBe('lightbulb-idea');
 });
+
+test('falls back to the state icon when no icon is configured', () => {
+    const wrapper = mountField({ state: 'tip', content: 'Hello' });
+
+    expect(wrapper.findComponent(Icon).props('name')).toBe('lightbulb-idea');
+});
+
+test('shows no icon when the fallback is turned off and no icon is configured', () => {
+    const wrapper = mountField({ state: 'tip', content: 'Hello', icon_fallback: false });
+
+    expect(wrapper.findComponent(Icon).exists()).toBe(false);
+});

@@ -3,6 +3,7 @@
 namespace Statamic\Forms;
 
 use Illuminate\Contracts\Support\Htmlable;
+use Statamic\Forms\Fieldtypes\Fallback;
 
 class RenderableField implements Htmlable
 {
@@ -29,8 +30,12 @@ class RenderableField implements Htmlable
             'slot' => $this->slot,
         ]);
 
+        $view = $this->field->formField()
+            ? $this->field->formField()->fieldtype()->view()
+            : (new Fallback)->wrapping($this->field->fieldtype())->view();
+
         return static::minify(
-            view($this->field->fieldtype()->view(), $data)->render(),
+            view($view, $data)->render(),
         );
     }
 
@@ -50,10 +55,13 @@ class RenderableField implements Htmlable
     public static function minify(string $html): string
     {
         // Leave whitespace around textually inline html elements.
-        $ignoredHtmlElements = collect(['a', 'span'])->implode('|');
+        $ignoredHtmlElements = collect([
+            'a', 'abbr', 'b', 'cite', 'code', 'del', 'em', 'i', 'ins', 'kbd',
+            'mark', 'q', 's', 'small', 'span', 'strong', 'sub', 'sup', 'u',
+        ])->implode('|');
 
         // Trim whitespace between all other html elements.
-        $html = preg_replace('/\s*(<(?!\/*('.$ignoredHtmlElements.'))[^>]+>)\s*/', '$1', $html);
+        $html = preg_replace('/\s*(<(?!\/*('.$ignoredHtmlElements.')[\s\/>])[^>]+>)\s*/', '$1', $html);
 
         return $html;
     }
