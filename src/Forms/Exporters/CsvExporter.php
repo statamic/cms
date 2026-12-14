@@ -4,7 +4,6 @@ namespace Statamic\Forms\Exporters;
 
 use League\Csv\EscapeFormula;
 use League\Csv\Writer;
-use SplTempFileObject;
 use Statamic\Support\Arr;
 
 use function Statamic\trans as __;
@@ -16,7 +15,7 @@ class CsvExporter extends Exporter
 
     public function export(): string
     {
-        $this->writer = Writer::createFromFileObject(new SplTempFileObject);
+        $this->writer = Writer::createFromString('');
         $this->writer->setDelimiter(Arr::get($this->config, 'delimiter', config('statamic.forms.csv_delimiter', ',')));
         $this->writer->addFormatter(new EscapeFormula("'"));
 
