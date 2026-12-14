@@ -175,6 +175,20 @@ test('closing fullscreen on a read-only field returns focus to what opened it', 
     button.remove();
 });
 
+test('closing fullscreen returns focus', () => {
+    const field = {
+        escBinding: { destroy: vi.fn() },
+        trackHeightUpdates: () => {},
+        returnFocusFromFullScreen: vi.fn(),
+        closeFullScreen: MarkdownFieldtype.methods.closeFullScreen,
+    };
+
+    field.closeFullScreen();
+
+    expect(field.fullScreenMode).toBe(false);
+    expect(field.returnFocusFromFullScreen).toHaveBeenCalled();
+});
+
 test('opening fullscreen remembers what had focus', () => {
     const button = document.body.appendChild(document.createElement('button'));
     button.focus();
