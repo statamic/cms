@@ -175,6 +175,18 @@ test('closing fullscreen on a read-only field returns focus to what opened it', 
     button.remove();
 });
 
+test('closing fullscreen on a read-only field leaves focus alone when the opener has gone', () => {
+    const outside = document.body.appendChild(document.createElement('button'));
+    outside.focus();
+    const field = fullScreenCloser(document.createElement('button'), true);
+
+    field.returnFocusFromFullScreen();
+
+    expect(document.activeElement).toBe(outside);
+    expect(field.codemirror.focus).not.toHaveBeenCalled();
+    outside.remove();
+});
+
 test('closing fullscreen returns focus', () => {
     const field = {
         escBinding: { destroy: vi.fn() },
