@@ -1,5 +1,5 @@
 import { mount } from '@vue/test-utils';
-import { expect, test, vi } from 'vitest';
+import { expect, onTestFinished, test, vi } from 'vitest';
 import CodeFieldtype from '@/components/fieldtypes/CodeFieldtype.vue';
 import { CodeEditor, publishContextKey } from '@/components/ui';
 
@@ -156,16 +156,16 @@ test('the fullscreen shortcut opens and closes fullscreen, keeping focus and the
 
 test('with fullscreen turned off, the shortcut is left to a field around the editor', async () => {
     const wrapper = mountField('one', { fullscreen: false }, 'javascript', { attachTo: document.body });
+    onTestFinished(() => wrapper.unmount());
     await wrapper.vm.$nextTick();
     const codemirror = wrapper.get('.CodeMirror').element.CodeMirror;
     const outer = vi.fn();
     document.body.addEventListener('keydown', outer);
+    onTestFinished(() => document.body.removeEventListener('keydown', outer));
 
     pressFullscreenShortcut(codemirror.getInputField());
 
     expect(wrapper.getComponent(CodeEditor).vm.fullScreenMode).toBe(false);
     expect(codemirror.getValue()).toBe('one');
     expect(outer).toHaveBeenCalled();
-    document.body.removeEventListener('keydown', outer);
-    wrapper.unmount();
 });
