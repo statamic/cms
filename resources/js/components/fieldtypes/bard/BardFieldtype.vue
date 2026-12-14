@@ -145,7 +145,7 @@ import Emitter from 'tiny-emitter';
 import { Editor, EditorContent, NodeViewWrapper, NodeViewContent } from '@tiptap/vue-3';
 import { BubbleMenu } from '@tiptap/vue-3/menus';
 import { Extension } from '@tiptap/core';
-import { Selection, TextSelection } from '@tiptap/pm/state';
+import { Plugin, Selection, TextSelection } from '@tiptap/pm/state';
 import { FloatingMenu } from './FloatingMenu';
 import Blockquote from '@tiptap/extension-blockquote';
 import Bold from '@tiptap/extension-bold';
@@ -189,6 +189,7 @@ import { computed } from 'vue';
 import { data_get } from "@/bootstrap/globals.js";
 import { useContentDirection } from '@/composables/content-direction';
 import { preloadIcons } from '@/components/ui/Icon/registry.js';
+import { fullscreenActionTitle, isFullscreenShortcut } from '@/util/fullscreenShortcut.js';
 
 preloadIcons(
     'default',
@@ -388,7 +389,7 @@ export default {
                     visible: this.setConfigs.length > 0 && this.hasSets,
                 },
                 {
-                    title: __('Toggle Fullscreen Mode'),
+                    title: fullscreenActionTitle(),
                     icon: ({ vm }) => (vm.fullScreenMode ? 'fullscreen-close' : 'fullscreen-open'),
                     quick: true,
                     run: this.toggleFullscreen,
@@ -1194,10 +1195,28 @@ export default {
                 },
             });
 
+            // Stopped here, so a Replicator or Grid around the field doesn't go fullscreen too
+            const FullscreenShortcut = Extension.create({
+                name: 'fullscreenShortcut',
+                addProseMirrorPlugins: () => [
+                    new Plugin({
+                        props: {
+                            handleKeyDown: (view, event) => {
+                                if (!this.config.fullscreen || !isFullscreenShortcut(event)) return false;
+                                event.stopPropagation();
+                                this.toggleFullscreen();
+                                return true;
+                            },
+                        },
+                    }),
+                ],
+            });
+
             let exts = [
                 CharacterCount.configure(),
                 ...modeExts,
                 DisableCtrlEnter,
+                FullscreenShortcut,
                 SlashSetPicker.configure({
                     shown: computed(() => this.showAddSetButton),
                     allowed: this.suitableToShowSetButton,

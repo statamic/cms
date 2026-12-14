@@ -607,3 +607,56 @@ test('closing fullscreen returns focus', () => {
     expect(field.escBinding.destroy).toHaveBeenCalled();
     expect(field.returnFocusFromFullscreen).toHaveBeenCalled();
 });
+
+async function settle() {
+    await nextTick();
+    await nextTick();
+    await new Promise((resolve) => requestAnimationFrame(resolve));
+}
+
+function pressFullscreenShortcut(target) {
+    target.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', ctrlKey: true, shiftKey: true, bubbles: true }));
+}
+
+test('the fullscreen shortcut opens and closes fullscreen, keeping the cursor', async () => {
+    const wrapper = await mountField({ fullscreen: true }, value);
+    document.body.appendChild(wrapper.element);
+    wrapper.vm.editor.commands.setTextSelection(10);
+
+    pressFullscreenShortcut(wrapper.vm.editor.view.dom);
+    await settle();
+    expect(wrapper.vm.fullScreenMode).toBe(true);
+    expect(document.activeElement).toBe(wrapper.vm.editor.view.dom);
+    expect(wrapper.vm.editor.state.selection.from).toBe(10);
+
+    pressFullscreenShortcut(wrapper.vm.editor.view.dom);
+    await settle();
+    expect(wrapper.vm.fullScreenMode).toBe(false);
+    expect(document.activeElement).toBe(wrapper.vm.editor.view.dom);
+    expect(wrapper.vm.editor.state.selection.from).toBe(10);
+    wrapper.unmount();
+});
+
+test('the fullscreen shortcut does nothing when fullscreen is turned off', async () => {
+    const wrapper = await mountField({ fullscreen: false }, value);
+
+    pressFullscreenShortcut(wrapper.vm.editor.view.dom);
+    await nextTick();
+
+    expect(wrapper.vm.fullScreenMode).toBe(false);
+    wrapper.unmount();
+});
+
+test('the fullscreen shortcut stops at the editor, so a field around it does not toggle too', async () => {
+    const wrapper = await mountField({ fullscreen: true }, value);
+    document.body.appendChild(wrapper.element);
+    const outer = vi.fn();
+    document.body.addEventListener('keydown', outer);
+
+    pressFullscreenShortcut(wrapper.vm.editor.view.dom);
+
+    expect(wrapper.vm.fullScreenMode).toBe(true);
+    expect(outer).not.toHaveBeenCalled();
+    document.body.removeEventListener('keydown', outer);
+    wrapper.unmount();
+});

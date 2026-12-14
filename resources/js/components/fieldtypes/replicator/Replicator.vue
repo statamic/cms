@@ -7,6 +7,7 @@
             <div :class="{ wrapperClasses: fullScreenMode }">
                 <div
                     class="replicator-fieldtype-container"
+                    @keydown="fullscreenShortcut"
                     :class="{ 'replicator-fullscreen fixed inset-0 min-h-screen overflow-scroll rounded-none bg-gray-100 dark:bg-gray-800': fullScreenMode }"
                 >
                     <publish-field-fullscreen-header
@@ -95,6 +96,7 @@
 
 <script>
 import Fieldtype from '../Fieldtype.vue';
+import { fullscreenActionTitle, toggleFullscreenOnShortcut } from '@/util/fullscreenShortcut.js';
 import { nanoid as uniqid } from 'nanoid';
 import ReplicatorSet from './Set.vue';
 import AddSetButton from './AddSetButton.vue';
@@ -190,7 +192,7 @@ export default {
                     run: this.collapseAll,
                 },
                 {
-                    title: __('Toggle Fullscreen Mode'),
+                    title: fullscreenActionTitle(),
                     icon: ({ vm }) => (vm.fullScreenMode ? 'fullscreen-close' : 'fullscreen-open'),
                     quick: true,
                     visible: this.config.fullscreen,
@@ -342,6 +344,10 @@ export default {
 
         expandAll() {
             this.collapsed = [];
+        },
+
+        fullscreenShortcut(e) {
+            toggleFullscreenOnShortcut(e, this.config.fullscreen, this.toggleFullscreen);
         },
 
         toggleFullscreen() {

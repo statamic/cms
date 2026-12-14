@@ -26,6 +26,7 @@ function mountField(code, config = {}, mode = 'javascript', options = {}) {
         },
         global: {
             provide: { [publishContextKey]: {} },
+            mocks: { $keys: { bindGlobal: () => ({ destroy: () => {} }) } },
             stubs: {
                 portal: { template: '<div><slot /></div>' },
                 'publish-field-fullscreen-header': true,
@@ -124,4 +125,40 @@ test('closing fullscreen on a read-only field returns focus to what opened it', 
     expect(document.activeElement).toBe(button);
     wrapper.unmount();
     button.remove();
+});
+
+function pressFullscreenShortcut(target) {
+    target.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', ctrlKey: true, shiftKey: true, bubbles: true }));
+}
+
+test('the fullscreen shortcut opens and closes fullscreen, keeping focus and the cursor', async () => {
+    const wrapper = mountField('one\ntwo', { fullscreen: true }, 'javascript', { attachTo: document.body });
+    await wrapper.vm.$nextTick();
+    const editor = wrapper.getComponent(CodeEditor);
+    const codemirror = wrapper.get('.CodeMirror').element.CodeMirror;
+    codemirror.focus();
+    codemirror.setCursor({ line: 1, ch: 2 });
+
+    pressFullscreenShortcut(codemirror.getInputField());
+    await wrapper.vm.$nextTick();
+    await wrapper.vm.$nextTick();
+    expect(editor.vm.fullScreenMode).toBe(true);
+    expect(wrapper.get('.CodeMirror').element.contains(document.activeElement)).toBe(true);
+    expect(codemirror.getCursor()).toMatchObject({ line: 1, ch: 2 });
+    expect(codemirror.getValue()).toBe('one\ntwo');
+
+    pressFullscreenShortcut(codemirror.getInputField());
+    await wrapper.vm.$nextTick();
+    expect(editor.vm.fullScreenMode).toBe(false);
+    wrapper.unmount();
+});
+
+test('the fullscreen shortcut does nothing when fullscreen is turned off', async () => {
+    const wrapper = mountField('', { fullscreen: false });
+    await wrapper.vm.$nextTick();
+
+    pressFullscreenShortcut(wrapper.get('.CodeMirror').element.CodeMirror.getInputField());
+
+    expect(wrapper.getComponent(CodeEditor).vm.fullScreenMode).toBe(false);
+    wrapper.unmount();
 });

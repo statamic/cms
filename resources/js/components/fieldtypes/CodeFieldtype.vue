@@ -17,6 +17,7 @@
         :placeholder="config.placeholder"
         :title="config.display"
         :field-actions="fieldActions"
+        @keydown="keydown"
         @update:mode="modeUpdated"
         @update:model-value="codeUpdated"
     />
@@ -25,6 +26,7 @@
 <script>
 import Fieldtype from './Fieldtype.vue';
 import { CodeEditor } from '@/components/ui';
+import { fullscreenActionTitle, isFullscreenShortcut } from '@/util/fullscreenShortcut.js';
 
 export default {
     mixins: [Fieldtype],
@@ -51,7 +53,7 @@ export default {
         internalFieldActions() {
             return [
                 {
-                    title: __('Toggle Fullscreen Mode'),
+                    title: fullscreenActionTitle(),
                     icon: ({ vm }) => (vm.$refs.codeEditor.fullScreenMode ? 'fullscreen-close' : 'fullscreen-open'),
                     quick: true,
                     visible: this.config.fullscreen,
@@ -74,6 +76,14 @@ export default {
                 }
             } else {
                 this.escBinding = this.$keys.bindGlobal('esc', this.toggleFullscreen);
+            }
+        },
+
+        keydown(e) {
+            if (this.config.fullscreen && isFullscreenShortcut(e)) {
+                e.preventDefault();
+                e.stopPropagation();
+                this.toggleFullscreen();
             }
         },
 

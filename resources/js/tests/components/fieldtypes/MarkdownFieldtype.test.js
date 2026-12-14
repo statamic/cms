@@ -217,3 +217,49 @@ test('opening fullscreen remembers what had focus', () => {
     expect(field.fullScreenOpener).toBe(button);
     button.remove();
 });
+
+function pressFullscreenShortcut(target) {
+    target.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', ctrlKey: true, shiftKey: true, bubbles: true }));
+}
+
+function mountFullscreenField(fullscreen) {
+    // Opening fullscreen focuses CodeMirror, which focuses the window; jsdom doesn't have that
+    window.focus = () => {};
+
+
+    return mount(MarkdownFieldtype, {
+        props: { value: 'hello world', handle: 'markdown', config: { buttons: [], fullscreen } },
+        global: {
+            stubs: { portal: { template: '<div><slot /></div>' }, 'publish-field-fullscreen-header': true, 'ui-icon': true },
+            mocks: {
+                $events: { $on: () => {}, $off: () => {} },
+                $keys: { bindGlobal: () => ({ destroy: () => {} }) },
+            },
+            provide: { [containerContextKey]: { direction: ref('ltr') } },
+        },
+    });
+}
+
+test('the fullscreen shortcut opens and closes fullscreen from the editor', async () => {
+    const wrapper = mountFullscreenField(true);
+    await wrapper.vm.$nextTick();
+    const input = wrapper.vm.codemirror.getInputField();
+
+    pressFullscreenShortcut(input);
+    expect(wrapper.vm.fullScreenMode).toBe(true);
+    expect(wrapper.vm.codemirror.getValue()).toBe('hello world');
+
+    pressFullscreenShortcut(input);
+    expect(wrapper.vm.fullScreenMode).toBe(false);
+    wrapper.unmount();
+});
+
+test('the fullscreen shortcut does nothing when fullscreen is turned off', async () => {
+    const wrapper = mountFullscreenField(false);
+    await wrapper.vm.$nextTick();
+
+    pressFullscreenShortcut(wrapper.vm.codemirror.getInputField());
+
+    expect(wrapper.vm.fullScreenMode).toBe(false);
+    wrapper.unmount();
+});

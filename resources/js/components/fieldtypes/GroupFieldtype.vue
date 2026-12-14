@@ -1,7 +1,7 @@
 <template>
     <portal name="group-fullscreen" :disabled="!fullScreenMode" :provide="provide">
         <element-container @resized="containerWidth = $event.width">
-            <div :class="{ '@apply fixed inset-0 min-h-screen overflow-scroll rounded-none bg-gray-100 dark:bg-gray-900 z-998': fullScreenMode }">
+            <div :class="{ '@apply fixed inset-0 min-h-screen overflow-scroll rounded-none bg-gray-100 dark:bg-gray-900 z-998': fullScreenMode }" @keydown="fullscreenShortcut">
                 <publish-field-fullscreen-header
                     v-if="fullScreenMode"
                     :title="config.display"
@@ -32,6 +32,7 @@
 
 <script>
 import Fieldtype from './Fieldtype.vue';
+import { fullscreenActionTitle, toggleFullscreenOnShortcut } from '@/util/fullscreenShortcut.js';
 import ManagesPreviewText from './replicator/ManagesPreviewText';
 import {PublishFields as Fields, PublishFieldsProvider as FieldsProvider} from '@ui';
 
@@ -86,7 +87,7 @@ export default {
                     visibleWhenReadOnly: true,
                 },
                 {
-                    title: __('Toggle Fullscreen Mode'),
+                    title: fullscreenActionTitle(),
                     icon: ({ vm }) => (vm.fullScreenMode ? 'fullscreen-close' : 'fullscreen-open'),
                     quick: true,
                     run: this.toggleFullscreen,
@@ -151,6 +152,10 @@ export default {
 
         fieldPath(handle) {
             return (this.fieldPathPrefix || this.handle) + '.' + handle;
+        },
+
+        fullscreenShortcut(e) {
+            toggleFullscreenOnShortcut(e, this.config.fullscreen, this.toggleFullscreen);
         },
 
         toggleFullscreen() {

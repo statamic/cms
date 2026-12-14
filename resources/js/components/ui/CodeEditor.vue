@@ -37,7 +37,7 @@ import 'codemirror/mode/xml/xml';
 import 'codemirror/mode/yaml/yaml';
 import 'codemirror/mode/yaml-frontmatter/yaml-frontmatter';
 
-const emit = defineEmits(['update:mode', 'update:model-value', 'focus', 'blur']);
+const emit = defineEmits(['update:mode', 'update:model-value', 'focus', 'blur', 'keydown']);
 
 const props = defineProps({
     /** When `true`, displays a mode selector dropdown */
@@ -164,7 +164,10 @@ function initCodeMirror() {
         if (e.keyCode === 27) {
             e.preventDefault();
             codemirror.value.getInputField().blur();
+            return;
         }
+
+        emit('keydown', e);
     });
 }
 
@@ -270,6 +273,11 @@ watch(
         if (fullScreenMode) fullScreenOpener = document.activeElement;
 
         codemirror.value.setOption('fullScreen', fullScreenMode);
+
+        // Moving into the fullscreen portal drops focus, so put it back where CodeMirror keeps the cursor
+        if (fullScreenMode && !props.readOnly && !props.disabled) {
+            nextTick(() => codemirror.value?.focus());
+        }
 
         if (!fullScreenMode) {
             codemirrorElement.value.removeAttribute('style');
