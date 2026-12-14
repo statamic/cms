@@ -157,8 +157,17 @@ class GlideManager
             $customCallable = $server->getCachePathCallable();
             $server->setCachePathCallable(null);
             $server->deleteCache($pathPrefix.'/'.$asset->path());
+
+            if ($asset->isVideo()) {
+                $server->deleteCache('paths/'.ThumbnailExtractor::getFileName($asset));
+            }
+
             $server->setCachePathCallable($customCallable);
         });
+
+        if ($asset->isVideo()) {
+            ThumbnailExtractor::clearThumbnail($asset);
+        }
 
         $remainingKeys = collect($this->cacheStore()->get($manifestKey, []))
             ->filter(function ($key) use ($preserveHybridMappings) {
