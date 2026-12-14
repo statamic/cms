@@ -219,7 +219,8 @@ test('opening fullscreen remembers what had focus', () => {
 });
 
 function pressFullscreenShortcut(target) {
-    target.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', ctrlKey: true, shiftKey: true, bubbles: true }));
+    // CodeMirror reads the key code, as browsers send it
+    target.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', keyCode: 13, ctrlKey: true, shiftKey: true, bubbles: true, cancelable: true }));
 }
 
 function mountFullscreenField(fullscreen) {
@@ -254,12 +255,16 @@ test('the fullscreen shortcut opens and closes fullscreen from the editor', asyn
     wrapper.unmount();
 });
 
-test('the fullscreen shortcut does nothing when fullscreen is turned off', async () => {
+test('with fullscreen turned off, the shortcut is left to a field around the editor', async () => {
     const wrapper = mountFullscreenField(false);
     await wrapper.vm.$nextTick();
+    const outer = vi.fn();
+    wrapper.element.addEventListener('keydown', outer);
 
     pressFullscreenShortcut(wrapper.vm.codemirror.getInputField());
 
     expect(wrapper.vm.fullScreenMode).toBe(false);
+    expect(wrapper.vm.codemirror.getValue()).toBe('hello world');
+    expect(outer).toHaveBeenCalled();
     wrapper.unmount();
 });

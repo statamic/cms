@@ -128,7 +128,8 @@ test('closing fullscreen on a read-only field returns focus to what opened it', 
 });
 
 function pressFullscreenShortcut(target) {
-    target.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', ctrlKey: true, shiftKey: true, bubbles: true }));
+    // CodeMirror reads the key code, as browsers send it
+    target.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', keyCode: 13, ctrlKey: true, shiftKey: true, bubbles: true, cancelable: true }));
 }
 
 test('the fullscreen shortcut opens and closes fullscreen, keeping focus and the cursor', async () => {
@@ -153,12 +154,18 @@ test('the fullscreen shortcut opens and closes fullscreen, keeping focus and the
     wrapper.unmount();
 });
 
-test('the fullscreen shortcut does nothing when fullscreen is turned off', async () => {
-    const wrapper = mountField('', { fullscreen: false });
+test('with fullscreen turned off, the shortcut is left to a field around the editor', async () => {
+    const wrapper = mountField('one', { fullscreen: false }, 'javascript', { attachTo: document.body });
     await wrapper.vm.$nextTick();
+    const codemirror = wrapper.get('.CodeMirror').element.CodeMirror;
+    const outer = vi.fn();
+    document.body.addEventListener('keydown', outer);
 
-    pressFullscreenShortcut(wrapper.get('.CodeMirror').element.CodeMirror.getInputField());
+    pressFullscreenShortcut(codemirror.getInputField());
 
     expect(wrapper.getComponent(CodeEditor).vm.fullScreenMode).toBe(false);
+    expect(codemirror.getValue()).toBe('one');
+    expect(outer).toHaveBeenCalled();
+    document.body.removeEventListener('keydown', outer);
     wrapper.unmount();
 });

@@ -739,10 +739,15 @@ export default {
 
             // Ahead of the keymap, which uses the same keys to insert a line
             self.codemirror.on('keydown', (cm, e) => {
-                if (self.config.fullscreen && isFullscreenShortcut(e)) {
+                if (!isFullscreenShortcut(e)) return;
+
+                if (self.config.fullscreen) {
                     e.preventDefault();
                     e.stopPropagation();
                     self.toggleFullscreen();
+                } else {
+                    // CodeMirror skips it, so a field around this one can go fullscreen instead
+                    e.codemirrorIgnore = true;
                 }
             });
 

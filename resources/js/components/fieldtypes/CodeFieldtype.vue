@@ -80,10 +80,15 @@ export default {
         },
 
         keydown(e) {
-            if (this.config.fullscreen && isFullscreenShortcut(e)) {
+            if (!isFullscreenShortcut(e)) return;
+
+            if (this.config.fullscreen) {
                 e.preventDefault();
                 e.stopPropagation();
                 this.toggleFullscreen();
+            } else {
+                // CodeMirror skips it, so a field around this one can go fullscreen instead
+                e.codemirrorIgnore = true;
             }
         },
 
