@@ -9,14 +9,14 @@ class UnauthorizedController
 {
     public function __invoke(Request $request)
     {
-        $redirect = config('statamic.cp.auth.enabled', true)
+        $loginUrl = config('statamic.cp.auth.enabled', true)
             ? cp_route('login')
-            : config('statamic.cp.auth.redirect_to', '/');
+            : config('statamic.cp.auth.redirect_to');
 
         return Inertia::render('auth/Unauthorized', [
             'isLoggedIn' => (bool) $request->user(),
-            'loginUrl' => cp_route('login'),
-            'logoutUrl' => cp_route('logout').'?redirect='.$redirect,
+            'loginUrl' => $loginUrl,
+            'logoutUrl' => cp_route('logout').'?redirect='.($loginUrl ?: '/'),
         ]);
     }
 }
