@@ -32,7 +32,7 @@ class UpdateSearchController extends CpController
         $jobs->each(fn ($job) => dispatch($job));
 
         $connection = $jobs->first()->connection ?: config('queue.default');
-        $queued = ! in_array(config("queue.connections.{$connection}.driver", $connection), ['sync', 'null'], true);
+        $queued = config("queue.connections.{$connection}.driver", $connection) !== 'sync';
 
         return back()->withSuccess($queued
             ? __('Search index update queued.')

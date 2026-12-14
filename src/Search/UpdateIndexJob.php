@@ -7,10 +7,14 @@ use Illuminate\Foundation\Queue\Queueable;
 use Statamic\Events\SearchIndexUpdated;
 use Statamic\Facades\Search;
 
+/**
+ * @internal
+ */
 class UpdateIndexJob implements ShouldQueue
 {
     use Queueable;
 
+    // Public because Laravel's queue reads $timeout, and tests inspect $name and $locale on pushed jobs.
     public ?int $timeout = null;
 
     public function __construct(
@@ -27,7 +31,9 @@ class UpdateIndexJob implements ShouldQueue
 
     public function handle(): void
     {
-        $index = Search::index($this->name, $this->locale)->update();
+        // Not chained: update() has no return type, so third-party drivers may not return the index.
+        $index = Search::index($this->name, $this->locale);
+        $index->update();
 
         SearchIndexUpdated::dispatch($index);
     }
