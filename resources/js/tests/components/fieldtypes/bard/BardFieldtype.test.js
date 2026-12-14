@@ -3,6 +3,7 @@ import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 import { nextTick, ref } from 'vue';
 import { Editor } from '@tiptap/vue-3';
 import { closeHistory } from '@tiptap/pm/history';
+import { NodeSelection } from '@tiptap/pm/state';
 import { hideOthers } from 'aria-hidden';
 import * as Globals from '@/bootstrap/globals';
 import BardFieldtype from '@/components/fieldtypes/bard/BardFieldtype.vue';
@@ -18,6 +19,10 @@ window.cp_url = (url) => url;
 window.__ = (key, replacements = {}) =>
     Object.entries(replacements).reduce((string, [key, value]) => string.replace(`:${key}`, value), key);
 window.__n = (key, count) => key.split('|')[count === 1 ? 0 : 1].replace(/:count/g, count);
+
+// ProseMirror measures text ranges to scroll the cursor into view, which jsdom can't
+Range.prototype.getBoundingClientRect ??= () => ({ top: 0, left: 0, right: 0, bottom: 0, width: 0, height: 0 });
+Range.prototype.getClientRects ??= () => [];
 
 // Five words, twenty four characters.
 const value = [{ type: 'paragraph', content: [{ type: 'text', text: 'One two three four five.' }] }];
@@ -63,6 +68,7 @@ function mountFieldWithoutWaiting(config = {}, initialValue = value, container =
             mocks: {
                 $bard: { extensionCallbacks: [], extensionReplacementCallbacks: [], buttonCallbacks: [] },
                 $events: { $on: () => {}, $off: () => {} },
+                $keys: { bindGlobal: () => ({ destroy: () => {} }) },
             },
             provide: {
                 [containerContextKey]: {
@@ -494,4 +500,110 @@ test('sets are left alone when a modal overlay hides the page around a live regi
 
     root.remove();
     overlay.remove();
+});
+
+test('closing fullscreen puts focus back in the editor, with the cursor where it was', async () => {
+    const wrapper = await mountField({}, value);
+    document.body.appendChild(wrapper.element);
+    await toggleFullscreen(wrapper, true);
+    wrapper.vm.editor.commands.setTextSelection(5);
+
+    await toggleFullscreen(wrapper, false);
+
+    expect(document.activeElement).toBe(wrapper.vm.editor.view.dom);
+    expect(wrapper.vm.editor.state.selection.from).toBe(5);
+    wrapper.unmount();
+});
+
+async function toggleFullscreen(wrapper, on) {
+    wrapper.vm.fullScreenMode = on;
+    await nextTick();
+    await nextTick();
+    await new Promise((resolve) => requestAnimationFrame(resolve));
+}
+
+test('closing fullscreen straight after typing keeps the text and the cursor', async () => {
+    const { wrapper } = await mountFieldInContainer({}, value);
+    document.body.appendChild(wrapper.element);
+    await toggleFullscreen(wrapper, true);
+    wrapper.vm.editor.commands.setTextSelection(25);
+    await type(wrapper, ' Six');
+
+    await toggleFullscreen(wrapper, false);
+
+    expect(wrapper.vm.editor.getText()).toBe('One two three four five. Six');
+    expect(wrapper.vm.editor.state.selection.from).toBe(29);
+    await waitForDebounce();
+    expect(wrapper.vm.editor.state.selection.from).toBe(29);
+    wrapper.unmount();
+});
+
+test('opening fullscreen keeps the cursor where it was', async () => {
+    const wrapper = await mountField({}, value);
+    document.body.appendChild(wrapper.element);
+    wrapper.vm.editor.commands.setTextSelection(10);
+
+    await toggleFullscreen(wrapper, true);
+
+    expect(document.activeElement).toBe(wrapper.vm.editor.view.dom);
+    expect(wrapper.vm.editor.state.selection.from).toBe(10);
+    wrapper.unmount();
+});
+
+test('closing fullscreen keeps a selected set selected', async () => {
+    const wrapper = await mountField({ sets }, [{ type: 'paragraph' }, set('set-a', 'A')]);
+    document.body.appendChild(wrapper.element);
+    await toggleFullscreen(wrapper, true);
+    const { state, view } = wrapper.vm.editor;
+    view.dispatch(state.tr.setSelection(NodeSelection.create(state.doc, 2)));
+
+    await toggleFullscreen(wrapper, false);
+
+    expect(wrapper.vm.editor.state.selection).toBeInstanceOf(NodeSelection);
+    expect(wrapper.vm.editor.state.selection.node.type.name).toBe('set');
+    wrapper.unmount();
+});
+
+test('closing fullscreen on a read-only field returns focus to what opened it', () => {
+    const button = document.body.appendChild(document.createElement('button'));
+    const field = {
+        fullScreenOpener: button,
+        editor: { isEditable: false },
+        $nextTick: (callback) => callback(),
+    };
+
+    BardFieldtype.methods.returnFocusFromFullscreen.call(field);
+
+    expect(document.activeElement).toBe(button);
+    expect(field.fullScreenOpener).toBe(null);
+    button.remove();
+});
+
+test('opening fullscreen remembers what had focus', () => {
+    const button = document.body.appendChild(document.createElement('button'));
+    button.focus();
+    const field = {
+        editor: null,
+        initEditor: vi.fn(),
+        $keys: { bindGlobal: vi.fn() },
+        $nextTick: () => {},
+    };
+
+    BardFieldtype.watch.fullScreenMode.call(field, true);
+
+    expect(field.fullScreenOpener).toBe(button);
+    button.remove();
+});
+
+test('closing fullscreen returns focus', () => {
+    const field = {
+        initEditor: vi.fn(),
+        escBinding: { destroy: vi.fn() },
+        returnFocusFromFullscreen: vi.fn(),
+    };
+
+    BardFieldtype.watch.fullScreenMode.call(field, false);
+
+    expect(field.escBinding.destroy).toHaveBeenCalled();
+    expect(field.returnFocusFromFullscreen).toHaveBeenCalled();
 });

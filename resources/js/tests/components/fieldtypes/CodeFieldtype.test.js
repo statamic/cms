@@ -5,13 +5,20 @@ import { CodeEditor, publishContextKey } from '@/components/ui';
 
 window.Statamic = { $fieldActions: { get: () => [] } };
 window.__ = (key) => key;
+// CodeMirror's fullscreen addon scrolls the window, and focus() focuses it; jsdom has neither
+window.scrollTo = () => {};
+window.focus = () => {};
+// CodeMirror measures text ranges to place the cursor
+Range.prototype.getBoundingClientRect = () => ({ top: 0, left: 0, right: 0, bottom: 0, width: 0, height: 0 });
+Range.prototype.getClientRects = () => [];
 window.IntersectionObserver = class {
     observe() {}
     disconnect() {}
 };
 
-function mountField(code, config = {}, mode = 'javascript') {
+function mountField(code, config = {}, mode = 'javascript', options = {}) {
     return mount(CodeFieldtype, {
+        ...options,
         props: {
             value: { code, mode },
             handle: 'code',
@@ -73,4 +80,48 @@ test('uses the configured color mode for the editor theme', async () => {
 
     expect(wrapper.get('.theme-dark').exists()).toBe(true);
     expect(wrapper.get('.CodeMirror').classes()).toContain('cm-s-material');
+});
+
+async function openFullscreen(wrapper, opener) {
+    opener.focus();
+    wrapper.getComponent(CodeEditor).vm.toggleFullscreen();
+    await wrapper.vm.$nextTick();
+}
+
+async function closeFullscreen(wrapper) {
+    wrapper.getComponent(CodeEditor).vm.toggleFullscreen();
+    await wrapper.vm.$nextTick();
+    await wrapper.vm.$nextTick();
+}
+
+test('closing fullscreen puts focus back in the editor, with the cursor where it was', async () => {
+    const button = document.body.appendChild(document.createElement('button'));
+    const wrapper = mountField('one\ntwo', {}, 'javascript', { attachTo: document.body });
+    await wrapper.vm.$nextTick();
+    const codemirror = wrapper.get('.CodeMirror').element.CodeMirror;
+
+    await openFullscreen(wrapper, button);
+    codemirror.focus();
+    codemirror.setCursor({ line: 1, ch: 2 });
+    button.focus();
+    await closeFullscreen(wrapper);
+
+    expect(wrapper.get('.CodeMirror').element.contains(document.activeElement)).toBe(true);
+    expect(codemirror.getCursor()).toMatchObject({ line: 1, ch: 2 });
+    wrapper.unmount();
+    button.remove();
+});
+
+test('closing fullscreen on a read-only field returns focus to what opened it', async () => {
+    const button = document.body.appendChild(document.createElement('button'));
+    const wrapper = mountField('', { visibility: 'read_only' }, 'javascript', { attachTo: document.body });
+    await wrapper.vm.$nextTick();
+
+    await openFullscreen(wrapper, button);
+    button.blur();
+    await closeFullscreen(wrapper);
+
+    expect(document.activeElement).toBe(button);
+    wrapper.unmount();
+    button.remove();
 });
