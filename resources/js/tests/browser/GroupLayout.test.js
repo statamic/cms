@@ -61,7 +61,7 @@ async function render(fields, width, values = {}, meta = {}) {
                 'publish-field-fullscreen-header': { template: '<div />' },
             },
             directives: { tooltip: () => {} },
-            mocks: { __: window.__ },
+            mocks: { __: window.__, $keys: { bindGlobal: () => ({ destroy: () => {} }) } },
         },
         slots: { default: () => h(FieldsProvider, { fields }, () => h(Fields)) },
     });
