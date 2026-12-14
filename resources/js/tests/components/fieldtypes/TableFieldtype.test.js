@@ -160,7 +160,7 @@ test('Esc leaves fullscreen and the action says how', async () => {
     wrapper.vm.toggleFullscreen();
     await nextTick();
 
-    expect(title()).toMatch(/^Exit .* or Esc\)$/);
+    expect(title()).toMatch(/^Exit Fullscreen .* or Esc\)$/);
     expect(bindings.map((b) => b.key)).toEqual(['esc']);
 
     bindings[0].callback();

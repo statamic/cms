@@ -103,5 +103,5 @@ test('a field holding other fields still toggles from an input without a cursor'
 
 test('the action title says how to leave fullscreen once in it', () => {
     expect(fullscreenActionTitle()).toBe('Fullscreen (Ctrl+Shift+Enter)');
-    expect(fullscreenActionTitle(true)).toBe('Exit (Ctrl+Shift+Enter or Esc)');
+    expect(fullscreenActionTitle(true)).toBe('Exit Fullscreen (Ctrl+Shift+Enter or Esc)');
 });

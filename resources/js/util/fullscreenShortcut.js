@@ -11,7 +11,7 @@ export function isFullscreenShortcut(e) {
 export function fullscreenActionTitle(isFullscreen = false) {
     const shortcut = shortcutLabel(fullscreenShortcut);
 
-    return isFullscreen ? __('Exit (:shortcut or Esc)', { shortcut }) : __('Fullscreen (:shortcut)', { shortcut });
+    return isFullscreen ? __('Exit Fullscreen (:shortcut or Esc)', { shortcut }) : __('Fullscreen (:shortcut)', { shortcut });
 }
 
 // For fields holding other fields. The innermost field with fullscreen takes the shortcut and stops it there,
