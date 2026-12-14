@@ -20,10 +20,26 @@ export function toggleFullscreenOnShortcut(e, enabled, toggle) {
     e.preventDefault();
     e.stopPropagation();
     const focused = document.activeElement;
+    const restoreCursor = rememberCursor(focused);
     toggle();
 
-    // Moving in or out of the fullscreen portal drops focus, so put it back where it was
+    // Moving in or out of the fullscreen portal drops focus and the cursor, so put them back
     nextTick(() => {
-        if (focused?.isConnected && document.activeElement !== focused) focused.focus({ preventScroll: true });
+        if (!focused?.isConnected) return;
+        if (document.activeElement !== focused) focused.focus({ preventScroll: true });
+        restoreCursor();
     });
+}
+
+// The cursor in an input, or in an editable element such as a nested Markdown or Bard editor
+function rememberCursor(el) {
+    if (el && 'selectionStart' in el && el.selectionStart !== null) {
+        const { selectionStart, selectionEnd, selectionDirection } = el;
+        return () => el.setSelectionRange(selectionStart, selectionEnd, selectionDirection);
+    }
+
+    const { anchorNode, anchorOffset, focusNode, focusOffset } = document.getSelection();
+    if (!el?.isContentEditable || !el.contains(anchorNode)) return () => {};
+
+    return () => document.getSelection().setBaseAndExtent(anchorNode, anchorOffset, focusNode, focusOffset);
 }

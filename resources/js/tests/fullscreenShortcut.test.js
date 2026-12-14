@@ -47,3 +47,21 @@ test('a field holding other fields ignores the shortcut when fullscreen is turne
 
     expect(toggle).not.toHaveBeenCalled();
 });
+
+test('a field holding other fields puts the cursor back in an input', async () => {
+    const input = document.body.appendChild(document.createElement('input'));
+    input.value = 'hello world';
+    input.focus();
+    input.setSelectionRange(3, 5);
+    const toggle = () => {
+        document.body.appendChild(input); // moved, as the fullscreen portal does
+        input.setSelectionRange(0, 0);
+    };
+
+    toggleFullscreenOnShortcut(key({ metaKey: true, cancelable: true }), true, toggle);
+    await nextTick();
+
+    expect(document.activeElement).toBe(input);
+    expect([input.selectionStart, input.selectionEnd]).toEqual([3, 5]);
+    input.remove();
+});
