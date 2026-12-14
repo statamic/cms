@@ -1,6 +1,6 @@
 import { expect, onTestFinished, test, vi } from 'vitest';
 import { nextTick } from 'vue';
-import { fullscreenActionTitle, isFullscreenShortcut, leaveFullscreenOnEsc, toggleFullscreenOnShortcut } from '@/util/fullscreenShortcut.js';
+import { fullscreenActionTitle, isFullscreenShortcut, leaveFullscreenOnEsc, toggleFullscreenOnShortcut, unlessClosingMenu } from '@/util/fullscreenShortcut.js';
 
 const key = (init) => new KeyboardEvent('keydown', { key: 'Enter', shiftKey: true, ...init });
 
@@ -118,4 +118,18 @@ test('Esc leaves fullscreen unless it is closing a menu or dropdown', () => {
     menu.remove();
     leaveFullscreenOnEsc(leave)();
     expect(leave).toHaveBeenCalled();
+});
+
+test('Esc handlers wait while a menu or dropdown is open', () => {
+    const callback = vi.fn();
+    const menu = document.body.appendChild(document.createElement('div'));
+    onTestFinished(() => menu.remove());
+    menu.setAttribute('data-dismissable-layer', '');
+
+    unlessClosingMenu(callback)();
+    expect(callback).not.toHaveBeenCalled();
+
+    menu.remove();
+    unlessClosingMenu(callback)();
+    expect(callback).toHaveBeenCalled();
 });

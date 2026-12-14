@@ -26,7 +26,7 @@
 <script>
 import Fieldtype from './Fieldtype.vue';
 import { CodeEditor } from '@/components/ui';
-import { fullscreenActionTitle, isFullscreenShortcut } from '@/util/fullscreenShortcut.js';
+import { fullscreenActionTitle, isFullscreenShortcut, unlessClosingMenu } from '@/util/fullscreenShortcut.js';
 
 export default {
     mixins: [Fieldtype],
@@ -72,7 +72,7 @@ export default {
             (fullScreenMode) => {
                 this.fullScreenMode = fullScreenMode;
                 this.escBinding?.destroy();
-                this.escBinding = fullScreenMode ? this.$keys.bindGlobal('esc', this.toggleFullscreen) : null;
+                this.escBinding = fullScreenMode ? this.$keys.bindGlobal('esc', unlessClosingMenu(this.toggleFullscreen)) : null;
             },
         );
     },

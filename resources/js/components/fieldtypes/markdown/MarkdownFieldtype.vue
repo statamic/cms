@@ -163,7 +163,7 @@ import { markRaw } from 'vue';
 import DOMPurify from 'dompurify';
 import { TextRenderer as PlainTextRenderer } from '@davidenke/marked-text-renderer';
 import throttle from '@/util/throttle.js';
-import { fullscreenActionTitle, isFullscreenShortcut } from '@/util/fullscreenShortcut.js';
+import { fullscreenActionTitle, isFullscreenShortcut, unlessClosingMenu } from '@/util/fullscreenShortcut.js';
 import { Button, Stack } from '@/components/ui';
 
 import CodeMirror from 'codemirror/lib/codemirror';
@@ -344,7 +344,7 @@ export default {
         openFullScreen() {
             this.fullScreenOpener = document.activeElement;
             this.fullScreenMode = true;
-            this.escBinding = this.$keys.bindGlobal('esc', this.closeFullScreen);
+            this.escBinding = this.$keys.bindGlobal('esc', unlessClosingMenu(this.closeFullScreen));
             this.trackHeightUpdates();
             // Focus the CodeMirror editor when entering fullscreen mode
             this.$nextTick(() => {
