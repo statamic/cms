@@ -143,36 +143,36 @@ test('inline buttons wrap a whitespace-only selection as is', () => {
     expect(codemirror.getValue()).toBe('before\n**\n**\nafter');
 });
 
-function fullScreenCloser(opener) {
+function fullScreenCloser(opener, isReadOnly = false) {
     return {
         fullScreenOpener: opener,
+        isReadOnly,
         codemirror: { focus: vi.fn() },
         $nextTick: (callback) => callback(),
         returnFocusFromFullScreen: MarkdownFieldtype.methods.returnFocusFromFullScreen,
     };
 }
 
-test('closing fullscreen returns focus to what opened it', () => {
+test('closing fullscreen puts focus back in the editor', () => {
     const button = document.body.appendChild(document.createElement('button'));
     const field = fullScreenCloser(button);
 
     field.returnFocusFromFullScreen();
 
-    expect(document.activeElement).toBe(button);
-    expect(field.codemirror.focus).not.toHaveBeenCalled();
+    expect(field.codemirror.focus).toHaveBeenCalled();
     expect(field.fullScreenOpener).toBe(null);
     button.remove();
 });
 
-test.each([
-    ['nothing was focused', () => document.body],
-    ['the opener has gone', () => document.createElement('button')],
-])('closing fullscreen focuses the editor when %s', (_, opener) => {
-    const field = fullScreenCloser(opener());
+test('closing fullscreen on a read-only field returns focus to what opened it', () => {
+    const button = document.body.appendChild(document.createElement('button'));
+    const field = fullScreenCloser(button, true);
 
     field.returnFocusFromFullScreen();
 
-    expect(field.codemirror.focus).toHaveBeenCalled();
+    expect(document.activeElement).toBe(button);
+    expect(field.codemirror.focus).not.toHaveBeenCalled();
+    button.remove();
 });
 
 test('opening fullscreen remembers what had focus', () => {
