@@ -94,12 +94,13 @@ function isTriggerEngaged() {
     const el = targetEl.value;
     if (!el?.isConnected) return false;
 
-    return (
-        el.matches(':hover') ||
-        el.matches(':focus') ||
-        el.matches(':focus-visible') ||
-        el.contains(document.activeElement)
-    );
+    return el.matches(':hover') || hasKeyboardFocus(el);
+}
+
+function hasKeyboardFocus(el) {
+    const focused = document.activeElement;
+
+    return el.matches(':focus-visible') || (el.contains(focused) && focused.matches(':focus-visible'));
 }
 
 function isPopperEngaged() {
@@ -134,15 +135,35 @@ function onPointerMove(event) {
 function onKeydown(event) {
     if (event.key !== 'Escape') return;
 
-    event.stopPropagation();
+    if (isFocusOnTooltip()) event.stopImmediatePropagation();
+
+    dismiss();
+}
+
+function isFocusOnTooltip() {
+    const focused = document.activeElement;
+
+    return !!targetEl.value?.contains(focused) || !!popperEl()?.contains(focused);
+}
+
+function popperEl() {
+    return contentEl.value?.closest?.('.v-popper__popper') ?? contentEl.value;
+}
+
+function onScroll(event) {
+    if (popperEl()?.contains(event.target)) return;
+
+    if (targetEl.value && hasKeyboardFocus(targetEl.value)) return;
+
     dismiss();
 }
 
 function startTracking() {
     if (tracking) return;
     tracking = true;
-    document.addEventListener('keydown', onKeydown, true);
+    window.addEventListener('keydown', onKeydown, true);
     document.addEventListener('mousemove', onPointerMove, true);
+    document.addEventListener('scroll', onScroll, true);
     document.addEventListener('mouseleave', dismiss);
     window.addEventListener('blur', dismiss);
 }
@@ -151,8 +172,9 @@ function stopTracking() {
     if (!tracking) return;
     tracking = false;
     pointer = null;
-    document.removeEventListener('keydown', onKeydown, true);
+    window.removeEventListener('keydown', onKeydown, true);
     document.removeEventListener('mousemove', onPointerMove, true);
+    document.removeEventListener('scroll', onScroll, true);
     document.removeEventListener('mouseleave', dismiss);
     window.removeEventListener('blur', dismiss);
 }
@@ -254,9 +276,8 @@ function hide() {
 
 function dismissFor(el, event) {
     const next = event?.relatedTarget;
-    const popper = contentEl.value?.closest?.('.v-popper__popper') ?? contentEl.value;
 
-    if (next && popper?.contains?.(next)) return;
+    if (next && popperEl()?.contains(next)) return;
 
     if (targetEl.value === el || pendingEl === el) dismiss();
 }
