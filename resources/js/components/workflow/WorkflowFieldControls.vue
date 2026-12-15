@@ -424,17 +424,17 @@ function comment(event) {
 <style>
 /* Words that an open comment thread quotes, in rich text */
 ::highlight(workflow-comment) {
-    background-color: rgb(253 230 138 / 0.7);
+    background-color: oklch(from var(--color-yellow-200) l c h / 0.7);
 }
 .dark ::highlight(workflow-comment) {
-    background-color: rgb(180 83 9 / 0.5);
+    background-color: rgb(161 98 7 / 0.5);
 }
 /* The thread that's lit up, and the words a new comment quotes as you write it */
 ::highlight(workflow-comment-active) {
-    background-color: rgb(252 211 77);
+    background-color: var(--color-yellow-300);
 }
 .dark ::highlight(workflow-comment-active) {
-    background-color: rgb(217 119 6 / 0.8);
+    background-color: rgb(202 138 4 / 0.8);
 }
 
 /* A strip down the field's right border, from its first line to its end */
