@@ -274,7 +274,7 @@ onBeforeUnmount(() => {
 // Starts a thread on this field, quoting whatever's selected in it (in rich text, the page's selection)
 function comment(event) {
     if (selection.value?.path === props.path) {
-        workflow.composing = { path: props.path, label: props.label, quote: selection.value.quote, trigger: markRaw(event.currentTarget) };
+        workflow.composing = { path: props.path, label: props.label, quote: selection.value.quote, nth: selection.value.nth, trigger: markRaw(event.currentTarget) };
         selection.value = null;
         return;
     }

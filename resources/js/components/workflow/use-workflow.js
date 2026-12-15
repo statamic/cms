@@ -117,45 +117,63 @@ function readSelection() {
 
     let quote;
     let rects;
+    // Which time the words appear in the field, so a quote of a word used twice marks the one that was selected
+    let nth = 0;
     if (typeof active.selectionStart === 'number' && active.matches('input, textarea')) {
-        quote = active.value.slice(active.selectionStart, active.selectionEnd).trim();
+        const raw = active.value.slice(active.selectionStart, active.selectionEnd);
+        quote = raw.trim();
         rects = quote ? inputSelectionRects(active) : [];
+        nth = quote ? inputMatches(active.value, quote).filter((i) => i < active.selectionStart + raw.indexOf(quote)).length : 0;
     } else {
         // Rich text (Bard): the selection's own lines
         const range = window.getSelection()?.rangeCount ? window.getSelection().getRangeAt(0) : null;
         quote = range && field.contains(range.commonAncestorContainer) ? range.toString().trim() : '';
         rects = quote ? [...range.getClientRects()].filter((r) => r.width) : [];
+        const editor = quote && active.closest('[contenteditable="true"]');
+        nth = editor ? Math.max(0, quoteRanges(editor, quote).findIndex((r) => r.compareBoundaryPoints(Range.START_TO_START, range) >= 0)) : 0;
     }
     if (!quote || !rects.length) return (selection.value = null);
 
     const last = rects.at(-1);
-    selection.value = { path: field.dataset.workflowField, label: field.dataset.workflowLabel, input: markRaw(active), quote, end: at(last.right, last.top) };
+    selection.value = { path: field.dataset.workflowField, label: field.dataset.workflowLabel, input: markRaw(active), quote, nth, end: at(last.right, last.top) };
 }
 
 // The thread whose words are lit up in its field: the one you're pointing at or in, in the comments card, or whose words you clicked
 export const activeThread = ref(null);
 
-// Where a quote's words are in a field's rich text: the first place they appear, as a Range, or null
-function quoteRange(path, quote) {
+// Where a quote's words are in a field's rich text: the nth place they appear (or the first, if the text has changed), as a Range, or null
+function quoteRange(path, quote, nth = 0) {
     const editor = document.querySelector(`[data-workflow-field="${CSS.escape(path)}"] [contenteditable="true"]`);
     if (!editor || !quote) return null;
+    const ranges = quoteRanges(editor, quote);
+    return ranges[nth] ?? ranges[0] ?? null;
+}
+// Every place the words appear in rich text, within a single run of text
+function quoteRanges(editor, quote) {
+    const ranges = [];
     const walker = document.createTreeWalker(editor, NodeFilter.SHOW_TEXT);
     for (let node = walker.nextNode(); node; node = walker.nextNode()) {
-        const i = node.data.indexOf(quote);
-        if (i < 0) continue;
-        const range = new Range();
-        range.setStart(node, i);
-        range.setEnd(node, i + quote.length);
-        return range;
+        for (let i = node.data.indexOf(quote); i >= 0; i = node.data.indexOf(quote, i + 1)) {
+            const range = new Range();
+            range.setStart(node, i);
+            range.setEnd(node, i + quote.length);
+            ranges.push(range);
+        }
     }
-    return null;
+    return ranges;
 }
+// Every place the words start in an input's text
+const inputMatches = (text, quote) => {
+    const starts = [];
+    for (let i = text.indexOf(quote); i >= 0; i = text.indexOf(quote, i + 1)) starts.push(i);
+    return starts;
+};
 
 // Selects a thread's words in its field and scrolls them into view: rich text with the page's selection, an input or textarea its own
 export function showQuote(thread) {
     const field = document.querySelector(`[data-workflow-field="${CSS.escape(thread.path)}"]`);
     const input = field?.querySelector('input, textarea');
-    const range = quoteRange(thread.path, thread.quote);
+    const range = quoteRange(thread.path, thread.quote, thread.nth);
     if (range) {
         focusOn(range.startContainer.parentElement.closest('[contenteditable="true"]'), { preventScroll: true });
         const selected = window.getSelection();
@@ -163,7 +181,8 @@ export function showQuote(thread) {
         selected.addRange(range);
         range.startContainer.parentElement.scrollIntoView({ block: 'center', behavior: 'smooth' });
     } else if (input && input.value.includes(thread.quote)) {
-        const start = input.value.indexOf(thread.quote);
+        const starts = inputMatches(input.value, thread.quote);
+        const start = starts[thread.nth ?? 0] ?? starts[0];
         focusOn(input, { preventScroll: true });
         input.setSelectionRange(start, start + thread.quote.length);
         input.scrollIntoView({ block: 'center', behavior: 'smooth' });
@@ -175,7 +194,7 @@ export function showQuote(thread) {
 export function commentOnSelection() {
     const s = selection.value;
     if (!s) return;
-    workflow.composing = { path: s.path, label: s.label, quote: s.quote, trigger: markRaw(s.input) };
+    workflow.composing = { path: s.path, label: s.label, quote: s.quote, nth: s.nth, trigger: markRaw(s.input) };
     selection.value = null;
 }
 
@@ -286,11 +305,11 @@ export function paintQuotes(root, reference) {
     Object.assign(painted, { root, reference });
     painted.ranges = threadsFor(reference)
         .filter((t) => t.quote && !t.resolved)
-        .map((thread) => ({ thread, range: quoteRange(thread.path, thread.quote) }))
+        .map((thread) => ({ thread, range: quoteRange(thread.path, thread.quote, thread.nth) }))
         .filter(({ range }) => range);
     const missing = painted.ranges.length < threadsFor(reference).filter((t) => t.quote && !t.resolved).length;
     const active = painted.ranges.filter(({ thread }) => thread.id === activeThread.value).map(({ range }) => range);
-    const writing = workflow.composing?.quote && quoteRange(workflow.composing.path, workflow.composing.quote);
+    const writing = workflow.composing?.quote && quoteRange(workflow.composing.path, workflow.composing.quote, workflow.composing.nth);
     CSS.highlights.set('workflow-comment', new Highlight(...painted.ranges.map(({ range }) => range)));
     CSS.highlights.set('workflow-comment-active', new Highlight(...active, ...(writing ? [writing] : [])));
     return missing;
@@ -365,8 +384,8 @@ export function threadsFor(reference) {
     return workflow.threads[reference] ?? [];
 }
 
-export function startThread(reference, { path = null, label = null, quote = null, text }) {
-    const thread = { id: id(), path, label, quote, resolved: false, comments: [{ id: id(), by: me(), text, at: Date.now() }] };
+export function startThread(reference, { path = null, label = null, quote = null, nth = 0, text }) {
+    const thread = { id: id(), path, label, quote, nth, resolved: false, comments: [{ id: id(), by: me(), text, at: Date.now() }] };
     (workflow.threads[reference] ??= []).push(thread);
     return thread;
 }

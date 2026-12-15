@@ -32,8 +32,8 @@ const refocus = (trigger, path) =>
     nextTick(() => focusOn(trigger?.isConnected ? trigger : document.querySelector(`[data-workflow-comment-control="${CSS.escape(path ?? '')}"]`) ?? trigger));
 
 function send(text) {
-    const { path, label, quote, trigger } = composing.value;
-    const thread = startThread(props.reference, { path, label, quote, text });
+    const { path, label, quote, nth, trigger } = composing.value;
+    const thread = startThread(props.reference, { path, label, quote, nth, text });
     // The card stays open on a field's new thread, lit up, rather than closing with the composer
     if (path) {
         openCommentsField.value = path;
