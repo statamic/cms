@@ -2,7 +2,8 @@
     <Modal :title="title" :open="open" blur @update:open="modalClosed">
         <div class="publish-fields p-2">
             <div class="form-group w-full">
-                <template v-if="method === 'password_confirmation'">
+                <form v-if="method === 'password_confirmation'" method="post" @submit.prevent="submit">
+                    <input type="text" name="email" autocomplete="username" :value="email" readonly hidden />
                     <Field
                         :instructions="__('messages.elevated_session_enter_password')"
                         :errors="errors.password"
@@ -10,22 +11,23 @@
                     >
                         <div class="flex items-center">
                             <Input
+                                name="password"
                                 type="password"
+                                autocomplete="current-password"
                                 v-model="password"
                                 ref="password"
                                 :tabindex="1"
                                 autofocus
-                                @keydown.enter.prevent="submit"
                             />
                             <Button
-                                @click="submit"
+                                type="submit"
                                 class="ms-2"
                                 :text="__('Confirm')"
                                 variant="primary"
                             />
                         </div>
                     </Field>
-                </template>
+                </form>
 
                 <template v-if="method === 'verification_code'">
                     <Field
@@ -79,6 +81,7 @@ export default {
 
     data() {
         return {
+            email: Statamic.user.email,
             password: null,
             verificationCode: null,
             errors: [],
