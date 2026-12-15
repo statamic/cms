@@ -506,6 +506,10 @@ function comment(event) {
 .c-comment-badge-place.is-hover-only {
     transition: opacity 150ms ease-out;
 }
+/* While text in the field is selected, its + badge steps aside for the selection's */
+[data-ui-input-group]:has([data-workflow-selection-button]) .c-comment-badge-place.is-hover-only {
+    opacity: 0;
+}
 /* 24px round the field also counts as hovering it, padded out without moving anything */
 [data-ui-input-group]:has(.c-comment-badge-place.is-hover-only) {
     margin: -24px;
