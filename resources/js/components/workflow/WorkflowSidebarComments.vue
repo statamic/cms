@@ -214,7 +214,7 @@ aside:has(> [data-workflow-sidebar]) {
     anchor-name: --workflow-sidebar;
 }
 
-/* What a comments card covers while open: grey at 15%, easing in, back quickly on close */
+/* What a comments card covers while open: grey at 15%, blurred 3px, easing in, back quickly on close */
 aside:has([data-workflow-sidebar]) > * > *,
 [data-workflow-field] {
     transition: opacity 150ms ease-out, filter 150ms ease-out;
@@ -222,7 +222,7 @@ aside:has([data-workflow-sidebar]) > * > *,
 .c-comments-faded > * > *,
 .c-comments-faded-field {
     opacity: 0.15;
-    filter: grayscale(1);
+    filter: grayscale(1) blur(3px);
     transition: opacity 500ms cubic-bezier(0.45, 0, 0.2, 1), filter 500ms cubic-bezier(0.45, 0, 0.2, 1);
 }
 /* Comments card, after the AI chat's: white, a quiet grey edge, and contact plus soft wide shadows */
