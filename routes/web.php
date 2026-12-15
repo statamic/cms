@@ -64,23 +64,27 @@ Route::name('statamic.')->group(function () {
                 Route::middleware('auth')->group(function () {
                     Route::get('confirm-password', [ElevatedSessionController::class, 'showForm'])->name('elevated-session')->middleware([HandleInertiaRequests::class]);
                     Route::post('elevated-session', [ElevatedSessionController::class, 'confirm'])->name('elevated-session.confirm')->middleware('throttle:statamic.auth');
-                    Route::get('elevated-session/passkey-options', [ElevatedSessionController::class, 'options'])->name('elevated-session.passkey-options')->middleware('throttle:statamic.passkeys');
+                    if (config('statamic.users.passkeys_enabled')) {
+                        Route::get('elevated-session/passkey-options', [ElevatedSessionController::class, 'options'])->name('elevated-session.passkey-options')->middleware('throttle:statamic.passkeys');
+                    }
                     Route::get('elevated-session/resend-code', [ElevatedSessionController::class, 'resendCode'])->name('elevated-session.resend-code')->middleware('throttle:send-elevated-session-code');
                 });
             }
 
-            Route::group(['prefix' => 'passkeys'], function () {
-                Route::middleware('throttle:statamic.passkeys')->group(function () {
-                    Route::get('options', [PasskeyLoginController::class, 'options'])->name('passkeys.options');
-                    Route::post('auth', [PasskeyLoginController::class, 'login'])->name('passkeys.login');
-                });
+            if (config('statamic.users.passkeys_enabled')) {
+                Route::group(['prefix' => 'passkeys'], function () {
+                    Route::middleware('throttle:statamic.passkeys')->group(function () {
+                        Route::get('options', [PasskeyLoginController::class, 'options'])->name('passkeys.options');
+                        Route::post('auth', [PasskeyLoginController::class, 'login'])->name('passkeys.login');
+                    });
 
-                Route::middleware('auth')->group(function () {
-                    Route::get('create', [PasskeyController::class, 'create'])->name('passkeys.create');
-                    Route::post('/', [PasskeyController::class, 'store'])->name('passkeys.store');
-                    Route::delete('{id}', [PasskeyController::class, 'destroy'])->name('passkeys.destroy');
+                    Route::middleware('auth')->group(function () {
+                        Route::get('create', [PasskeyController::class, 'create'])->name('passkeys.create');
+                        Route::post('/', [PasskeyController::class, 'store'])->name('passkeys.store');
+                        Route::delete('{id}', [PasskeyController::class, 'destroy'])->name('passkeys.destroy');
+                    });
                 });
-            });
+            }
 
             if (TwoFactor::enabled()) {
                 Route::get('two-factor-setup', TwoFactorSetupController::class)->name('two-factor-setup');

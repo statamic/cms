@@ -37,14 +37,16 @@ class ElevatedSessionController extends BaseController
             session()->sendElevatedSessionVerificationCodeIfRequired();
         }
 
+        $allowPasskey = config('statamic.users.passkeys_enabled') && $method !== 'verification_code' && $user->passkeys()->isNotEmpty();
+
         return Inertia::render('auth/ConfirmPassword', [
             'outside' => false,
             'method' => $method,
             'status' => session('status'),
-            'allowPasskey' => $method !== 'verification_code' && $user->passkeys()->isNotEmpty(),
+            'allowPasskey' => $allowPasskey,
             'submitUrl' => cp_route('elevated-session.confirm'),
             'resendUrl' => cp_route('elevated-session.resend-code'),
-            'passkeyOptionsUrl' => cp_route('elevated-session.passkey-options'),
+            'passkeyOptionsUrl' => $allowPasskey ? cp_route('elevated-session.passkey-options') : null,
         ]);
     }
 

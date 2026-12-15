@@ -49,7 +49,7 @@ class LoginController extends Controller
 
     private function checkPasskeyEnforcement(Request $request, $user)
     {
-        if (config('statamic.webauthn.allow_password_login_with_passkey', true)) {
+        if (! config('statamic.users.passkeys_enabled') || config('statamic.webauthn.allow_password_login_with_passkey', true)) {
             return;
         }
 

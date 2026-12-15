@@ -200,6 +200,18 @@ return [
 
     /*
     |--------------------------------------------------------------------------
+    | Passkeys
+    |--------------------------------------------------------------------------
+    |
+    | Here you may disable passkeys entirely. This can be useful
+    | when users only sign in through OAuth.
+    |
+    */
+
+    'passkeys_enabled' => env('STATAMIC_PASSKEYS_ENABLED', true),
+
+    /*
+    |--------------------------------------------------------------------------
     | Enforce Two-Factor Authentication
     |--------------------------------------------------------------------------
     |

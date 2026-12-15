@@ -161,10 +161,12 @@ Route::group(['prefix' => 'auth'], function () {
 
     Route::get('stop-impersonating', [ImpersonationController::class, 'stop'])->name('impersonation.stop');
 
-    Route::group(['prefix' => 'passkeys', 'middleware' => 'throttle:statamic.cp.passkeys'], function () {
-        Route::post('/', [PasskeyLoginController::class, 'login'])->name('passkeys.auth');
-        Route::get('options', [PasskeyLoginController::class, 'options'])->name('passkeys.auth.options');
-    });
+    if (config('statamic.users.passkeys_enabled')) {
+        Route::group(['prefix' => 'passkeys', 'middleware' => 'throttle:statamic.cp.passkeys'], function () {
+            Route::post('/', [PasskeyLoginController::class, 'login'])->name('passkeys.auth');
+            Route::get('options', [PasskeyLoginController::class, 'options'])->name('passkeys.auth.options');
+        });
+    }
 });
 
 Route::middleware('statamic.cp.authenticated')->group(function () {
@@ -460,12 +462,14 @@ Route::middleware('statamic.cp.authenticated')->group(function () {
         });
     });
 
-    Route::group(['prefix' => 'passkeys'], function () {
-        Route::get('/', [PasskeyController::class, 'index'])->name('passkeys.view');
-        Route::get('create', [PasskeyController::class, 'create'])->name('passkeys.create');
-        Route::post('/', [PasskeyController::class, 'store'])->name('passkeys.store');
-        Route::delete('{id}', [PasskeyController::class, 'destroy'])->name('passkeys.destroy');
-    });
+    if (config('statamic.users.passkeys_enabled')) {
+        Route::group(['prefix' => 'passkeys'], function () {
+            Route::get('/', [PasskeyController::class, 'index'])->name('passkeys.view');
+            Route::get('create', [PasskeyController::class, 'create'])->name('passkeys.create');
+            Route::post('/', [PasskeyController::class, 'store'])->name('passkeys.store');
+            Route::delete('{id}', [PasskeyController::class, 'destroy'])->name('passkeys.destroy');
+        });
+    }
 
     if (OAuth::enabled()) {
         Route::get('oauth', [OAuthController::class, 'index'])->name('oauth');
@@ -485,7 +489,9 @@ Route::middleware('statamic.cp.authenticated')->group(function () {
 
         Route::withoutMiddleware(RedirectIfTwoFactorSetupIncomplete::class)->group(function () {
             Route::get('elevated-session', [ElevatedSessionController::class, 'status'])->name('elevated-session.status');
-            Route::get('elevated-session/passkey-options', [ElevatedSessionController::class, 'options'])->name('elevated-session.passkey-options')->middleware('throttle:statamic.cp.passkeys');
+            if (config('statamic.users.passkeys_enabled')) {
+                Route::get('elevated-session/passkey-options', [ElevatedSessionController::class, 'options'])->name('elevated-session.passkey-options')->middleware('throttle:statamic.cp.passkeys');
+            }
             Route::post('elevated-session', [ElevatedSessionController::class, 'confirm'])->name('elevated-session.confirm')->middleware('throttle:statamic.cp.auth');
             Route::get('elevated-session/resend-code', [ElevatedSessionController::class, 'resendCode'])->name('elevated-session.resend-code')->middleware('throttle:send-elevated-session-code');
         });

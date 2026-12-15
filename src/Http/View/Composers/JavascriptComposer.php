@@ -69,6 +69,7 @@ class JavascriptComposer
             'cropAspectRatios' => CropAspectRatios::all(),
             'cropQuality' => CropProcessor::defaultQuality(),
             'elevatedSessionsEnabled' => config('statamic.users.elevated_sessions_enabled'),
+            'passkeysEnabled' => config('statamic.users.passkeys_enabled'),
             'user' => $this->user($user),
             'defaultPreferences' => Preference::default()->all(),
             'paginationSize' => config('statamic.cp.pagination_size'),
