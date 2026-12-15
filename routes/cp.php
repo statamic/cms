@@ -161,7 +161,7 @@ Route::group(['prefix' => 'auth'], function () {
 
     Route::get('stop-impersonating', [ImpersonationController::class, 'stop'])->name('impersonation.stop');
 
-    if (config('statamic.users.passkeys_enabled')) {
+    if (config('statamic.webauthn.enabled')) {
         Route::group(['prefix' => 'passkeys', 'middleware' => 'throttle:statamic.cp.passkeys'], function () {
             Route::post('/', [PasskeyLoginController::class, 'login'])->name('passkeys.auth');
             Route::get('options', [PasskeyLoginController::class, 'options'])->name('passkeys.auth.options');
@@ -462,7 +462,7 @@ Route::middleware('statamic.cp.authenticated')->group(function () {
         });
     });
 
-    if (config('statamic.users.passkeys_enabled')) {
+    if (config('statamic.webauthn.enabled')) {
         Route::group(['prefix' => 'passkeys'], function () {
             Route::get('/', [PasskeyController::class, 'index'])->name('passkeys.view');
             Route::get('create', [PasskeyController::class, 'create'])->name('passkeys.create');
@@ -489,7 +489,7 @@ Route::middleware('statamic.cp.authenticated')->group(function () {
 
         Route::withoutMiddleware(RedirectIfTwoFactorSetupIncomplete::class)->group(function () {
             Route::get('elevated-session', [ElevatedSessionController::class, 'status'])->name('elevated-session.status');
-            if (config('statamic.users.passkeys_enabled')) {
+            if (config('statamic.webauthn.enabled')) {
                 Route::get('elevated-session/passkey-options', [ElevatedSessionController::class, 'options'])->name('elevated-session.passkey-options')->middleware('throttle:statamic.cp.passkeys');
             }
             Route::post('elevated-session', [ElevatedSessionController::class, 'confirm'])->name('elevated-session.confirm')->middleware('throttle:statamic.cp.auth');

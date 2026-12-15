@@ -30,7 +30,7 @@ class ElevatedSessionController extends Controller
             session()->sendElevatedSessionVerificationCodeIfRequired();
         }
 
-        $allowPasskey = config('statamic.users.passkeys_enabled') && $method !== 'verification_code' && $user->passkeys()->isNotEmpty();
+        $allowPasskey = config('statamic.webauthn.enabled') && $method !== 'verification_code' && $user->passkeys()->isNotEmpty();
 
         return Inertia::render('auth/ConfirmPassword', [
             'outside' => true,

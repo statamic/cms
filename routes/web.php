@@ -64,14 +64,14 @@ Route::name('statamic.')->group(function () {
                 Route::middleware('auth')->group(function () {
                     Route::get('confirm-password', [ElevatedSessionController::class, 'showForm'])->name('elevated-session')->middleware([HandleInertiaRequests::class]);
                     Route::post('elevated-session', [ElevatedSessionController::class, 'confirm'])->name('elevated-session.confirm')->middleware('throttle:statamic.auth');
-                    if (config('statamic.users.passkeys_enabled')) {
+                    if (config('statamic.webauthn.enabled')) {
                         Route::get('elevated-session/passkey-options', [ElevatedSessionController::class, 'options'])->name('elevated-session.passkey-options')->middleware('throttle:statamic.passkeys');
                     }
                     Route::get('elevated-session/resend-code', [ElevatedSessionController::class, 'resendCode'])->name('elevated-session.resend-code')->middleware('throttle:send-elevated-session-code');
                 });
             }
 
-            if (config('statamic.users.passkeys_enabled')) {
+            if (config('statamic.webauthn.enabled')) {
                 Route::group(['prefix' => 'passkeys'], function () {
                     Route::middleware('throttle:statamic.passkeys')->group(function () {
                         Route::get('options', [PasskeyLoginController::class, 'options'])->name('passkeys.options');

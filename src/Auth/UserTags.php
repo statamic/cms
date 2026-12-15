@@ -104,8 +104,8 @@ class UserTags extends Tags
     public function loginForm()
     {
         $data = array_merge($this->getFormSession(), [
-            'passkey_options_url' => config('statamic.users.passkeys_enabled') ? route('statamic.passkeys.options') : null,
-            'passkey_verify_url' => config('statamic.users.passkeys_enabled') ? route('statamic.passkeys.login') : null,
+            'passkey_options_url' => config('statamic.webauthn.enabled') ? route('statamic.passkeys.options') : null,
+            'passkey_verify_url' => config('statamic.webauthn.enabled') ? route('statamic.passkeys.login') : null,
         ]);
 
         $knownParams = ['redirect', 'error_redirect', 'allow_request_redirect'];
@@ -308,7 +308,7 @@ class UserTags extends Tags
      */
     public function passkeyForm()
     {
-        if (! config('statamic.users.passkeys_enabled')) {
+        if (! config('statamic.webauthn.enabled')) {
             return '';
         }
 
@@ -333,7 +333,7 @@ class UserTags extends Tags
      */
     public function passkeys()
     {
-        if (! config('statamic.users.passkeys_enabled') || ! $user = User::current()) {
+        if (! config('statamic.webauthn.enabled') || ! $user = User::current()) {
             return $this->canParseContents() ? $this->parseNoResults() : [];
         }
 
@@ -365,7 +365,7 @@ class UserTags extends Tags
      */
     public function deletePasskeyForm()
     {
-        if (! config('statamic.users.passkeys_enabled') || ! $user = User::current()) {
+        if (! config('statamic.webauthn.enabled') || ! $user = User::current()) {
             return '';
         }
 
@@ -764,7 +764,7 @@ class UserTags extends Tags
             session()->sendElevatedSessionVerificationCodeIfRequired();
         }
 
-        $allowPasskey = config('statamic.users.passkeys_enabled') && $method !== 'verification_code' && $user->passkeys()->isNotEmpty();
+        $allowPasskey = config('statamic.webauthn.enabled') && $method !== 'verification_code' && $user->passkeys()->isNotEmpty();
 
         $data = [
             ...$this->getFormSession('user.elevated_session'),

@@ -464,7 +464,7 @@ abstract class User implements Arrayable, ArrayAccess, Augmentable, Authenticata
 
     public function getElevatedSessionMethod(): string
     {
-        if (config('statamic.users.passkeys_enabled') && ! config('statamic.webauthn.allow_password_login_with_passkey', true) && $this->passkeys()->isNotEmpty()) {
+        if (config('statamic.webauthn.enabled') && ! config('statamic.webauthn.allow_password_login_with_passkey', true) && $this->passkeys()->isNotEmpty()) {
             return 'passkey';
         }
 

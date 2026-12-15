@@ -45,7 +45,7 @@ class LoginController extends CpController
             'providers' => $oauthEnabled ? $this->oauthProviders() : [],
             'forgotPasswordUrl' => cp_route('password.request'),
             'submitUrl' => cp_route('login'),
-            'passkeysEnabled' => $passkeysEnabled = config('statamic.users.passkeys_enabled'),
+            'passkeysEnabled' => $passkeysEnabled = config('statamic.webauthn.enabled'),
             'passkeyOptionsUrl' => $passkeysEnabled ? cp_route('passkeys.auth.options') : null,
             'passkeyVerifyUrl' => $passkeysEnabled ? cp_route('passkeys.auth') : null,
         ]);
@@ -151,7 +151,7 @@ class LoginController extends CpController
 
     private function checkPasskeyEnforcement($user)
     {
-        if (! config('statamic.users.passkeys_enabled') || config('statamic.webauthn.allow_password_login_with_passkey', true)) {
+        if (! config('statamic.webauthn.enabled') || config('statamic.webauthn.allow_password_login_with_passkey', true)) {
             return;
         }
 

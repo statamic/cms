@@ -17,7 +17,7 @@ class PasskeysDisabledTest extends TestCase
     {
         parent::getEnvironmentSetUp($app);
 
-        $app['config']->set('statamic.users.passkeys_enabled', false);
+        $app['config']->set('statamic.webauthn.enabled', false);
         $app['config']->set('statamic.webauthn.allow_password_login_with_passkey', false);
     }
 
