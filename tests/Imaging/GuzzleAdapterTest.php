@@ -8,7 +8,7 @@ use Mockery;
 use PHPUnit\Framework\Attributes\Test;
 use Statamic\Exceptions\InvalidRemoteUrlException;
 use Statamic\Imaging\GuzzleAdapter;
-use Statamic\Imaging\RemoteUrlValidator;
+use Statamic\Support\RemoteUrlValidator;
 use Tests\TestCase;
 
 class GuzzleAdapterTest extends TestCase

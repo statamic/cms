@@ -16,6 +16,7 @@ use Statamic\Facades\Config;
 use Statamic\Facades\File;
 use Statamic\Facades\Glide;
 use Statamic\Facades\URL;
+use Statamic\Support\RemoteUrlValidator;
 use Statamic\Support\Str;
 
 class ImageGenerator

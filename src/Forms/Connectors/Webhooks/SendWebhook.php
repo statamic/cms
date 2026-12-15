@@ -12,8 +12,8 @@ use Illuminate\Support\Facades\Http;
 use InvalidArgumentException;
 use RuntimeException;
 use Statamic\Contracts\Forms\Submission;
-use Statamic\Imaging\RemoteUrlValidator;
 use Statamic\Sites\Site;
+use Statamic\Support\RemoteUrlValidator;
 
 class SendWebhook implements ShouldQueue
 {

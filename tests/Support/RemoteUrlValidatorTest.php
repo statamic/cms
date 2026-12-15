@@ -1,11 +1,11 @@
 <?php
 
-namespace Tests\Imaging;
+namespace Tests\Support;
 
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
 use Statamic\Exceptions\InvalidRemoteUrlException;
-use Statamic\Imaging\RemoteUrlValidator;
+use Statamic\Support\RemoteUrlValidator;
 use Tests\TestCase;
 
 class RemoteUrlValidatorTest extends TestCase
@@ -347,5 +347,13 @@ class RemoteUrlValidatorTest extends TestCase
     public function it_includes_an_explicit_port_in_the_parsed_base()
     {
         $this->assertSame('http://example.com:8080', $this->validator()->parse('http://example.com:8080/foo.jpg')['base']);
+    }
+
+    #[Test]
+    public function the_deprecated_imaging_validator_still_validates_urls()
+    {
+        $this->expectException(InvalidRemoteUrlException::class);
+
+        (new \Statamic\Imaging\RemoteUrlValidator(fn () => [['ip' => '127.0.0.1']]))->resolve('https://internal.test/foo.jpg');
     }
 }

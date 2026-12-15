@@ -15,6 +15,7 @@ use League\Flysystem\UnableToListContents;
 use League\Flysystem\UnableToReadFile;
 use League\Flysystem\UnableToRetrieveMetadata;
 use Statamic\Exceptions\InvalidRemoteUrlException;
+use Statamic\Support\RemoteUrlValidator;
 
 class GuzzleAdapter implements FilesystemAdapter
 {

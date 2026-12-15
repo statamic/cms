@@ -5,6 +5,7 @@ namespace Statamic\Imaging;
 use League\Glide\Server;
 use Statamic\Contracts\Assets\Asset;
 use Statamic\Facades\URL;
+use Statamic\Support\RemoteUrlValidator;
 
 class GlideCachePathResolver
 {
