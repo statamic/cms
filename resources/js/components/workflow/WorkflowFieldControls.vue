@@ -354,7 +354,7 @@ function comment(event) {
         v-else-if="part === 'selection' && selected"
         type="button"
         data-workflow-selection-button
-        class="c-comment-badge is-empty is-floating absolute z-(--z-index-above) text-2xs font-normal focus-visible:outline-2 focus-visible:outline-blue-400"
+        class="c-comment-badge is-empty is-floating absolute text-2xs font-normal focus-visible:outline-2 focus-visible:outline-blue-400"
         :style="bubbleStyle"
         :aria-label="__('Comment on the selected text (:shortcut)', { shortcut })"
         v-tooltip="__('Comment (:shortcut)', { shortcut })"
@@ -515,8 +515,9 @@ function comment(event) {
 .c-comment-badge {
     height: 1.5rem;
 }
-/* The badge by selected text, with a tight contact shadow */
+/* The badge by selected text, with a tight contact shadow, above Bard's sticky toolbar */
 .c-comment-badge.is-floating {
+    z-index: var(--z-index-draggable);
     box-shadow: 0 1px 1px rgb(0 0 0 / 0.08), 0 2px 4px rgb(0 0 0 / 0.08);
 }
 /* A field's comment badge before it has comments: white with a grey edge */
