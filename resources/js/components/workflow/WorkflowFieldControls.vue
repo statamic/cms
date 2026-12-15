@@ -462,9 +462,10 @@ function comment(event) {
 .c-comment-badge {
     height: 1.5rem;
 }
-/* At the label row's 20px */
+/* At the label row's 20px, with grey text */
 .c-suggestion-badge {
     height: 1.25rem;
+    color: var(--color-gray-900);
 }
 /* Negative margins cancel the arrow's spare sides; lifted so its foot sits on the text's baseline */
 .c-change-pill_icon {
