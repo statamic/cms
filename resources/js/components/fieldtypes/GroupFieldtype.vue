@@ -60,7 +60,13 @@ export default {
             return this.config.fields;
         },
         previews() {
-            return data_get(this.publishContainer.previews, this.fieldPathPrefix ? `${this.fieldPathPrefix}.${this.handle}` : this.handle) || {};
+            return data_get(this.publishContainer.previews, this.previewPath) || {};
+        },
+        previewPath() {
+            return this.fieldPathPrefix ? `${this.fieldPathPrefix}.${this.handle}` : this.handle;
+        },
+        hiddenFields() {
+            return this.publishContainer.hiddenFields;
         },
         replicatorPreview() {
             if (!this.showFieldPreviews) return;
