@@ -33,23 +33,25 @@
                 <ui-button variant="primary" class="w-full" :href="oauthProvider.loginUrl" target="_blank" :text="__('Log in with :provider', { provider: oauthProvider.label })" />
             </div>
 
-            <div v-if="!isUsingOauth">
+            <form v-else method="post" @submit.prevent="submit">
+                <input type="text" name="email" autocomplete="username" :value="email" readonly hidden />
                 <ui-field :errors="errors" class="space-y-3">
                     <ui-description v-text="__('messages.session_expiry_enter_password')" />
                     <div class="flex items-center gap-2 sm:gap-3">
                         <Input
+                            name="password"
                             type="password"
+                            autocomplete="current-password"
                             v-model="password"
                             :viewable="true"
                             ref="password"
                             :tabindex="1"
                             autofocus
-                            @keydown.enter.prevent="submit"
                         />
-                        <Button @click="submit" variant="primary" :text="__('Log in')" />
+                        <Button type="submit" variant="primary" :text="__('Log in')" />
                     </div>
                 </ui-field>
-            </div>
+            </form>
 
             <template #footer>
                 <div class="flex items-center justify-end pt-3 pb-1">
