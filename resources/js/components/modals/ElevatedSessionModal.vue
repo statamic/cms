@@ -3,7 +3,6 @@
         <div class="publish-fields p-2">
             <div class="form-group w-full">
                 <form v-if="method === 'password_confirmation'" method="post" @submit.prevent="submit">
-                    <input type="text" name="email" autocomplete="username" :value="email" readonly hidden />
                     <Field
                         :instructions="__('messages.elevated_session_enter_password')"
                         :errors="errors.password"
@@ -27,6 +26,7 @@
                             />
                         </div>
                     </Field>
+                    <input type="text" name="email" autocomplete="username" :value="email" readonly hidden />
                 </form>
 
                 <template v-if="method === 'verification_code'">

@@ -34,7 +34,6 @@
             </div>
 
             <form v-else method="post" @submit.prevent="submit">
-                <input type="text" name="email" autocomplete="username" :value="email" readonly hidden />
                 <ui-field :errors="errors" class="space-y-3">
                     <ui-description v-text="__('messages.session_expiry_enter_password')" />
                     <div class="flex items-center gap-2 sm:gap-3">
@@ -51,6 +50,7 @@
                         <Button type="submit" variant="primary" :text="__('Log in')" />
                     </div>
                 </ui-field>
+                <input type="text" name="email" autocomplete="username" :value="email" readonly hidden />
             </form>
 
             <template #footer>
