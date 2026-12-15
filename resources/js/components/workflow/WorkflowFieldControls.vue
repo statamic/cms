@@ -422,19 +422,25 @@ function comment(event) {
 </template>
 
 <style>
-/* Words that an open comment thread quotes, in rich text */
+/* Words that an open comment thread quotes, in rich text: a yellow underline over a faint wash */
 ::highlight(workflow-comment) {
-    background-color: oklch(from var(--color-yellow-200) l c h / 0.7);
+    background-color: oklch(from var(--color-yellow-100) l c h / 0.6);
+    text-decoration: underline solid var(--color-yellow-300) 2px;
+    text-underline-offset: 3px;
 }
 .dark ::highlight(workflow-comment) {
-    background-color: rgb(161 98 7 / 0.5);
+    background-color: rgb(161 98 7 / 0.2);
+    text-decoration-color: var(--color-yellow-700);
 }
 /* The thread that's lit up, and the words a new comment quotes as you write it */
 ::highlight(workflow-comment-active) {
-    background-color: var(--color-yellow-300);
+    background-color: var(--color-yellow-100);
+    text-decoration: underline solid var(--color-yellow-500) 2px;
+    text-underline-offset: 3px;
 }
 .dark ::highlight(workflow-comment-active) {
-    background-color: rgb(202 138 4 / 0.8);
+    background-color: rgb(161 98 7 / 0.4);
+    text-decoration-color: var(--color-yellow-500);
 }
 
 /* A strip down the field's right border, from its first line to its end */
