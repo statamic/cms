@@ -181,7 +181,8 @@ export function commentOnSelection() {
 
 let watching = 0;
 const onPointerDown = (event) => {
-    if (!event.target.closest?.('[data-workflow-field]')) return;
+    // The selection's own + badge sits inside the field, and pressing it mustn't clear the selection it's about to comment on
+    if (!event.target.closest?.('[data-workflow-field]') || event.target.closest('[data-workflow-selection-button]')) return;
     dragging = true;
     selection.value = null;
 };
