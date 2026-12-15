@@ -87,9 +87,14 @@ watch(
 );
 onBeforeUnmount(unfade);
 
-// Escape anywhere on the page closes it too, leaving focus where it is (in a field, say); the card handles its own
+// Escape anywhere on the page closes it too, leaving focus where it is (in a field, say); the card handles its own. An Esc in something
+// laid over the page (a stack, dialog or popover, like Bard's link editor) is that layer's to close. So is one something else used (a
+// menu closing), except in rich text, which claims every Esc whether it used it or not.
+const overlays = '.vue-portal-target, [role="dialog"], [data-reka-popper-content-wrapper]';
 function escapeAnywhere(event) {
-    if (event.key !== 'Escape' || event.defaultPrevented || event.target.closest?.('.c-comments-card')) return;
+    if (event.key !== 'Escape' || event.target.closest?.('.c-comments-card')) return;
+    if (event.target !== document.body && (grid.value ? !grid.value.contains(event.target) : event.target.closest?.(overlays))) return;
+    if (event.defaultPrevented && !event.target.closest?.('[data-workflow-field] [contenteditable="true"]')) return;
     const active = document.activeElement;
     close({ refocus: !active || active === document.body });
 }
