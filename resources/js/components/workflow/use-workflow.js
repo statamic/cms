@@ -208,19 +208,45 @@ const onPointerMove = (event) => {
 };
 
 // A click in words an open thread quotes opens the field's comments, with that thread lit up
-function openClickedQuote(event) {
+const openClickedQuote = (event) => openQuoteAtCaret(event.target);
+// Opens the thread whose words the cursor is in, if it's in some. A click takes you into its reply box; the shortcut leaves the cursor
+// where it is, and takes you there if it's already open. Closing the card brings focus back to the same spot in the text.
+function openQuoteAtCaret(target, { fromKeyboard = false } = {}) {
     const caret = window.getSelection();
-    if (!caret?.isCollapsed || !event.target.closest?.('[data-workflow-field] [contenteditable="true"]')) return;
+    const editor = target.closest?.('[data-workflow-field] [contenteditable="true"]');
+    if (!caret?.isCollapsed || !editor) return false;
     const hit = painted.ranges.find(({ range }) => range.isPointInRange(caret.anchorNode, caret.anchorOffset));
-    if (!hit) return;
+    if (!hit) return false;
+    const open = openCommentsField.value === hit.thread.path && activeThread.value === hit.thread.id;
     openCommentsField.value = hit.thread.path;
     activeThread.value = hit.thread.id;
+    if (!fromKeyboard || open) {
+        const spot = caret.getRangeAt(0).cloneRange();
+        // After the card's drawn, and after the watch that forgets the last return spot when a card opens
+        setTimeout(() => {
+            returnFocus.value = () => {
+                focusOn(editor);
+                caret.removeAllRanges();
+                caret.addRange(spot);
+            };
+            focusOn(document.querySelector('.c-comments-card [data-workflow-thread][data-active] textarea'));
+        });
+    }
+    return true;
 }
+// Where focus goes back to when the comments card closes, if not its field's comment badge
+export const returnFocus = ref(null);
+watch(openCommentsField, () => (returnFocus.value = null));
+// With words selected the shortcut starts a thread on them; with the cursor in words a thread quotes, it opens that thread, and again
+// takes you into its reply box
 const onKey = (event) => {
     const shortcut = event.code === 'KeyM' && event.ctrlKey && (event.metaKey || event.altKey) && !event.shiftKey;
-    if (shortcut && selection.value) {
+    if (!shortcut) return;
+    if (selection.value) {
         event.preventDefault();
         commentOnSelection();
+    } else if (openQuoteAtCaret(event.target, { fromKeyboard: true })) {
+        event.preventDefault();
     }
 };
 const onSelectionChange = () => readSelection();

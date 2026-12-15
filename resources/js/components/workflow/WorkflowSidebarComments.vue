@@ -2,7 +2,7 @@
 import { computed, nextTick, onBeforeUnmount, ref, watch } from 'vue';
 import { Button } from '@ui';
 import WorkflowComments from './WorkflowComments.vue';
-import { workflow, focusOn, openCommentsField, activeThread } from './use-workflow.js';
+import { workflow, focusOn, openCommentsField, activeThread, returnFocus } from './use-workflow.js';
 
 // Prototype: a field's comments, as chat bubbles in a card just right of the field's comment control, its notch on the control. On a field
 // taller than 75vh it sticks as you scroll and leaves with the field's end, as the field's comment badge does. The control opens it, and
@@ -113,7 +113,9 @@ function close({ refocus = true } = {}) {
     openCommentsField.value = null;
     activeThread.value = null;
     if (workflow.composing?.path === p) workflow.composing = null;
-    if (refocus) nextTick(() => focusOn(control(p)));
+    const back = returnFocus.value;
+    returnFocus.value = null;
+    if (refocus) nextTick(() => (back ? back() : focusOn(control(p))));
 }
 
 function newComment(event) {
