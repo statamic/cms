@@ -3,7 +3,7 @@ import { computed, nextTick, ref, watch } from 'vue';
 import { Button } from '@ui';
 import WorkflowThread from './WorkflowThread.vue';
 import WorkflowCommentBox from './WorkflowCommentBox.vue';
-import { workflow, threadsFor, startThread, focusOn } from './use-workflow.js';
+import { workflow, threadsFor, startThread, focusOn, openCommentsField } from './use-workflow.js';
 
 // Prototype: a list of comment threads, with the box for starting one: a field's, under the field (`path` is its path), or the entry's
 // own, in the sidebar (`path` is null).
@@ -38,11 +38,12 @@ function send(text) {
     refocus(trigger, path);
 }
 
-// Cancelling puts focus back on whatever started the thread
-function cancel() {
+// Cancelling puts focus back on whatever started the thread. Esc, or cancelling on a field with no comments, closes its card too.
+function cancel({ escape = false } = {}) {
     const trigger = composing.value?.trigger;
     const path = composing.value?.path;
     workflow.composing = null;
+    if (path && openCommentsField.value === path && (escape || !all.value.length)) openCommentsField.value = null;
     refocus(trigger, path);
 }
 

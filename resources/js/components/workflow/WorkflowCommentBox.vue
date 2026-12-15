@@ -80,7 +80,7 @@ function keydown(event) {
     } else if (event.key === 'Escape' && props.cancellable) {
         event.preventDefault();
         event.stopPropagation();
-        emit('cancel');
+        emit('cancel', { escape: true });
     }
 }
 
