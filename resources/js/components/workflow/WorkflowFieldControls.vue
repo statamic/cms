@@ -30,7 +30,8 @@ const emit = defineEmits(['set-value']);
 
 // What's selected in this field, for the Comment bubble by the selection (see `selection` in use-workflow.js)
 const selected = computed(() => (selection.value?.path === props.path ? selection.value : null));
-const shortcut = shortcutLabel('mod+alt+m');
+// Ctrl+Cmd+M on a Mac, Ctrl+Alt+M elsewhere (see commentOnSelection)
+const shortcut = shortcutLabel('mod+m').startsWith('Cmd') ? 'Ctrl+Cmd+M' : 'Ctrl+Alt+M';
 
 // Its bottom sits 2px above the selection's last line, starting just after the last letter
 const bubbleStyle = computed(() => ({ left: `${selected.value.end.x + 2}px`, top: `${selected.value.end.y - 26}px` }));

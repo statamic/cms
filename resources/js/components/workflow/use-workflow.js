@@ -170,7 +170,8 @@ export function showQuote(thread) {
     }
 }
 
-// Starts a thread on what's selected, from the Comment button or ⌘⌥M. Focus goes back to the field once it's sent or cancelled.
+// Starts a thread on what's selected, from the Comment button or ⌃⌘M (Ctrl+Alt+M off a Mac; macOS takes ⌘⌥M for Minimise All).
+// Focus goes back to the field once it's sent or cancelled.
 export function commentOnSelection() {
     const s = selection.value;
     if (!s) return;
@@ -216,7 +217,7 @@ function openClickedQuote(event) {
     activeThread.value = hit.thread.id;
 }
 const onKey = (event) => {
-    const shortcut = event.code === 'KeyM' && event.altKey && (event.metaKey || event.ctrlKey);
+    const shortcut = event.code === 'KeyM' && event.ctrlKey && (event.metaKey || event.altKey) && !event.shiftKey;
     if (shortcut && selection.value) {
         event.preventDefault();
         commentOnSelection();
