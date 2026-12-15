@@ -1,6 +1,6 @@
 <script setup>
 import { computed, nextTick, onBeforeUnmount, ref, watch } from 'vue';
-import { Button, Icon } from '@ui';
+import { Button } from '@ui';
 import WorkflowComments from './WorkflowComments.vue';
 import { workflow, focusOn, openCommentsField, activeThread, returnFocus, hoveredQuote } from './use-workflow.js';
 
@@ -124,7 +124,7 @@ function newComment(event) {
 </script>
 
 <template>
-    <!-- A badge on the corner of the quoted words under the pointer, showing how many comments its thread has -->
+    <!-- A speech bubble on the corner of the quoted words under the pointer, showing how many comments its thread has -->
     <Teleport to="body">
         <span
             v-if="hoveredQuote"
@@ -132,7 +132,7 @@ function newComment(event) {
             :style="{ top: `${hoveredQuote.top}px`, left: `${hoveredQuote.right}px` }"
             aria-hidden="true"
         >
-            <Icon name="mail-chat-bubble-text" class="size-3!" /><span class="st-text-trim-cap">{{ hoveredQuote.thread.comments.length }}</span>
+            <span class="st-text-trim-cap">{{ hoveredQuote.thread.comments.length }}</span>
         </span>
     </Teleport>
     <!-- Escape anywhere in it closes it -->

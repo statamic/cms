@@ -228,7 +228,7 @@ const onPointerMove = (event) => {
     });
 };
 
-// The quote under the pointer: its underline deepens, and a badge sits on their top-right corner
+// The quote under the pointer: its underline deepens, and a speech bubble with its comment count sits on their top-right corner
 export const hoveredQuote = ref(null);
 function hoverQuote(hit) {
     if (hit?.thread.id === hoveredQuote.value?.thread.id) return;
