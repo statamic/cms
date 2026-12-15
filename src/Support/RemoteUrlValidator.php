@@ -3,6 +3,8 @@
 namespace Statamic\Support;
 
 use Statamic\Exceptions\InvalidRemoteUrlException;
+use Statamic\Exceptions\NonPublicRemoteUrlException;
+use Statamic\Exceptions\UnresolvableRemoteUrlException;
 
 class RemoteUrlValidator
 {
@@ -114,7 +116,7 @@ class RemoteUrlValidator
         })->filter()->values()->all();
 
         if (empty($ips)) {
-            throw new InvalidRemoteUrlException('Unable to resolve URL host.');
+            throw new UnresolvableRemoteUrlException('Unable to resolve URL host.');
         }
 
         foreach ($ips as $ip) {
@@ -127,7 +129,7 @@ class RemoteUrlValidator
     protected function assertPublicIp($ip)
     {
         if (! filter_var($ip, FILTER_VALIDATE_IP)) {
-            throw new InvalidRemoteUrlException('Destination IP is not publicly routable.');
+            throw new NonPublicRemoteUrlException('Destination IP is not publicly routable.');
         }
 
         $packed = inet_pton($ip);
@@ -140,7 +142,7 @@ class RemoteUrlValidator
         $public = strlen($packed) === 4 ? $this->isPublicIpv4($packed) : $this->isPublicIpv6($packed);
 
         if (! $public || ! filter_var($ip, FILTER_VALIDATE_IP, FILTER_FLAG_NO_PRIV_RANGE | FILTER_FLAG_NO_RES_RANGE)) {
-            throw new InvalidRemoteUrlException('Destination IP is not publicly routable.');
+            throw new NonPublicRemoteUrlException('Destination IP is not publicly routable.');
         }
     }
 
