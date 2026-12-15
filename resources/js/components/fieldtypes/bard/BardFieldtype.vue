@@ -145,7 +145,7 @@ import Emitter from 'tiny-emitter';
 import { Editor, EditorContent, NodeViewWrapper, NodeViewContent } from '@tiptap/vue-3';
 import { BubbleMenu } from '@tiptap/vue-3/menus';
 import { Extension } from '@tiptap/core';
-import { TextSelection } from '@tiptap/pm/state';
+import { Selection, TextSelection } from '@tiptap/pm/state';
 import { FloatingMenu } from './FloatingMenu';
 import Blockquote from '@tiptap/extension-blockquote';
 import Bold from '@tiptap/extension-bold';
@@ -231,9 +231,11 @@ export default {
             html: null,
             json: [],
             fullScreenMode: false,
+            fullScreenOpener: null,
             buttons: [],
             collapsed: this.meta.collapsed,
             mounted: false,
+            isUnmounting: false,
             toolbarIsNearViewport: false,
             toolbarObserver: null,
             initError: null,
@@ -414,6 +416,9 @@ export default {
     async mounted() {
         tiptap = await importTiptap();
 
+        // The field may have been removed while tiptap was loading.
+        if (this.isUnmounting) return;
+
         this.initToolbarButtons();
         this.initEditor();
 
@@ -451,6 +456,7 @@ export default {
     },
 
     beforeUnmount() {
+        this.isUnmounting = true;
         this.toolbarObserver?.disconnect();
         this.editor?.destroy();
         this.escBinding?.destroy();
@@ -510,18 +516,24 @@ export default {
         },
 
         fullScreenMode(fullScreenMode) {
-            this.initEditor();
+            if (fullScreenMode) this.fullScreenOpener = document.activeElement;
+            const selection = this.editor?.state.selection;
+
+            // Rebuild from the editor itself: the value can still be waiting on the debounce
+            this.initEditor(this.editor?.getJSON());
 
             if (fullScreenMode) {
                 this.escBinding = this.$keys.bindGlobal('esc', this.closeFullscreen);
-                // Focus the editor content when entering fullscreen mode
+                // Focus the editor content when entering fullscreen mode, with the cursor where it was
                 this.$nextTick(() => {
                     if (this.editor) {
+                        this.restoreSelection(selection);
                         this.editor.commands.focus();
                     }
                 });
             } else {
                 this.escBinding?.destroy();
+                this.returnFocusFromFullscreen(selection);
             }
         },
 
@@ -706,6 +718,34 @@ export default {
 
         closeFullscreen() {
             this.fullScreenMode = false;
+        },
+
+        // Back into the editor with the cursor where it was, or to whatever opened fullscreen when the editor can't take focus
+        returnFocusFromFullscreen(selection) {
+            const opener = this.fullScreenOpener;
+            this.fullScreenOpener = null;
+
+            this.$nextTick(() => {
+                if (this.editor?.isEditable) {
+                    this.restoreSelection(selection);
+                    this.editor.commands.focus();
+                } else if (opener?.isConnected && opener !== document.body) {
+                    opener.focus();
+                }
+            });
+        },
+
+        // Text, a selected set or table cells, as it was before the editor was rebuilt
+        restoreSelection(selection) {
+            if (!selection) return;
+
+            const { state, view } = this.editor;
+
+            try {
+                view.dispatch(state.tr.setSelection(Selection.fromJSON(state.doc, selection.toJSON())));
+            } catch {
+                this.editor.commands.setTextSelection(selection.from);
+            }
         },
 
         shouldShowSetButton({ view, state }) {
@@ -909,10 +949,8 @@ export default {
             return buttons.filter((button) => this.buttonIsVisible(button));
         },
 
-        initEditor() {
+        initEditor(content = this.valueToContent(clone(this.value))) {
             if (this.editor) this.editor.destroy();
-
-            const content = this.valueToContent(clone(this.value));
 
             this.editor = new Editor({
                 extensions: this.getExtensions(),

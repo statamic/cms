@@ -5,7 +5,9 @@ namespace Tests\StaticCaching;
 use Facades\Statamic\Console\Processes\Composer;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Queue;
+use Illuminate\Support\ViewErrorBag;
 use Orchestra\Testbench\Attributes\DefineEnvironment;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
 use Statamic\Console\Commands\StaticWarmJob;
 use Statamic\Facades\Collection;
@@ -124,6 +126,70 @@ class HalfMeasureStaticCachingTest extends TestCase
             ->get('/about')
             ->assertOk()
             ->assertSee('<h1>Updated title</h1>', false);
+    }
+
+    #[Test]
+    #[DataProvider('flashedSessionDataProvider')]
+    public function it_doesnt_cache_pages_rendered_with_flashed_session_data($session)
+    {
+        $this->withStandardFakeViews();
+        $this->viewShouldReturnRaw('default', '<h1>{{ title }}</h1>');
+
+        $page = $this->createPage('about', ['with' => ['title' => 'The About Page']]);
+
+        $this
+            ->withSession($session)
+            ->get('/about')
+            ->assertOk()
+            ->assertSee('<h1>The About Page</h1>', false);
+
+        $page->set('title', 'Updated Title')->saveQuietly();
+
+        $this
+            ->flushSession()
+            ->get('/about')
+            ->assertOk()
+            ->assertSee('<h1>Updated Title</h1>', false);
+
+        $page->set('title', 'Updated Title Again')->saveQuietly();
+
+        $this
+            ->get('/about')
+            ->assertOk()
+            ->assertSee('<h1>Updated Title</h1>', false);
+    }
+
+    #[Test]
+    public function it_caches_pages_that_flash_data_while_rendering()
+    {
+        $this->withStandardFakeViews();
+        $this->viewShouldReturnRaw('default', '{{ session:flash foo="bar" }}{{ /session:flash }}<h1>{{ title }}</h1>');
+
+        $page = $this->createPage('about', ['with' => ['title' => 'The About Page']]);
+
+        $this
+            ->get('/about')
+            ->assertOk()
+            ->assertSee('<h1>The About Page</h1>', false);
+
+        $this->assertEquals('bar', session('foo'));
+
+        $page->set('title', 'Updated Title')->saveQuietly();
+
+        $this
+            ->get('/about')
+            ->assertOk()
+            ->assertSee('<h1>The About Page</h1>', false);
+    }
+
+    public static function flashedSessionDataProvider()
+    {
+        return [
+            'errors' => [['errors' => new ViewErrorBag]],
+            'old input' => [['_old_input' => ['name' => 'Bob']]],
+            'submission' => [['submission' => ['name' => 'Bob'], '_flash' => ['old' => ['submission'], 'new' => []]]],
+            'success message' => [['form.contact.success' => 'Submission successful.', '_flash' => ['old' => ['form.contact.success'], 'new' => []]]],
+        ];
     }
 
     #[Test]

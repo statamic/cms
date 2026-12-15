@@ -268,6 +268,7 @@ export default {
                 words: 0,
             },
             escBinding: null,
+            fullScreenOpener: null,
             markdownPreviewText: null,
             showFloatingToolbar: false,
             floatingToolbarX: 0,
@@ -322,9 +323,25 @@ export default {
             this.fullScreenMode = false;
             this.escBinding.destroy();
             this.trackHeightUpdates();
+            this.returnFocusFromFullScreen();
+        },
+
+        // Back into the editor, where CodeMirror keeps the cursor, or to whatever opened fullscreen when the editor can't take focus
+        returnFocusFromFullScreen() {
+            const opener = this.fullScreenOpener;
+            this.fullScreenOpener = null;
+
+            this.$nextTick(() => {
+                if (!this.isReadOnly) {
+                    this.codemirror?.focus();
+                } else if (opener?.isConnected && opener !== document.body) {
+                    opener.focus();
+                }
+            });
         },
 
         openFullScreen() {
+            this.fullScreenOpener = document.activeElement;
             this.fullScreenMode = true;
             this.escBinding = this.$keys.bindGlobal('esc', this.closeFullScreen);
             this.trackHeightUpdates();

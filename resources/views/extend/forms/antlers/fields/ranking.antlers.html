@@ -48,8 +48,8 @@
     {{ if value }}
         {{ foreach:value as="ranked_option" }}
             <li draggable="true">
-                {{ options[ranked_option] ?? ranked_option }}
-                <input type="hidden" name="{{ name }}[]" value="{{ ranked_option }}">
+                {{ options[ranked_option] ?? (ranked_option | sanitize) }}
+                <input type="hidden" name="{{ name }}[]" value="{{ ranked_option | sanitize }}">
             </li>
         {{ /foreach:value }}
     {{ else }}

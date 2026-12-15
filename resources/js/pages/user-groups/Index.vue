@@ -74,7 +74,12 @@ const listing = ref(null);
             >
                 <template #cell-title="{ row: group }">
                     <Link :href="group.show_url">{{ __(group.title) }}</Link>
-                    <resource-deleter :ref="`deleter_${group.id}`" :resource="group" @deleted="listing.refresh()" />
+                    <resource-deleter
+                        :ref="`deleter_${group.id}`"
+                        :resource="group"
+                        requires-elevated-session
+                        @deleted="listing.refresh()"
+                    />
                 </template>
                 <template #cell-handle="{ value: handle }">
                     <span class="font-mono text-xs">{{ handle }}</span>

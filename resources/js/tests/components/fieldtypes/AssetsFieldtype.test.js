@@ -48,6 +48,7 @@ const makeField = ({
                 $axios: { post: axiosPost },
                 $progress: { loading: () => {} },
                 $toast: { error: vi.fn() },
+                can: () => true,
             },
         },
     });

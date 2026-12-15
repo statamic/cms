@@ -3,6 +3,7 @@
 namespace Tests\Forms;
 
 use Illuminate\Support\Collection;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
 use Statamic\Contracts\Forms\Submission;
 use Statamic\Facades\Form;
@@ -37,6 +38,32 @@ class SubmissionQueryBuilderTest extends TestCase
 
         $submissions = FormSubmission::query()->where('test', 'foo')->get();
         $this->assertEquals(['a', 'c'], $submissions->map->get('id')->sort()->values()->all());
+    }
+
+    #[Test]
+    #[DataProvider('operatorValueProvider')]
+    public function where_with_two_arguments_treats_an_operator_like_value_as_the_value($value)
+    {
+        $form = tap(Form::make('test'))->save();
+        FormSubmission::make()->form($form)->data(['id' => 'a', 'test' => 'foo'])->save();
+        FormSubmission::make()->form($form)->data(['id' => 'b', 'test' => $value])->save();
+        FormSubmission::make()->form($form)->data(['id' => 'c', 'test' => 'bar'])->save();
+
+        $this->assertEquals(['b'], FormSubmission::query()->where('test', $value)->get()->map->get('id')->all());
+        $this->assertEquals(['b'], FormSubmission::query()->where('test', 'nope')->orWhere('test', $value)->get()->map->get('id')->all());
+    }
+
+    public static function operatorValueProvider()
+    {
+        return [
+            '=' => ['='],
+            '<>' => ['<>'],
+            '!=' => ['!='],
+            'like' => ['like'],
+            'not like' => ['not like'],
+            '>' => ['>'],
+            '<' => ['<'],
+        ];
     }
 
     #[Test]

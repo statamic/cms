@@ -80,6 +80,7 @@ class CorePreferences
             'pl' => 'Polish',
             'pt' => 'Portuguese',
             'pt_BR' => 'Portuguese (Brazil)',
+            'ro' => 'Romanian',
             'ru' => 'Russian',
             'sl' => 'Slovenian',
             'sv' => 'Swedish',

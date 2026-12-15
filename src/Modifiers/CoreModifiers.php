@@ -1941,7 +1941,15 @@ class CoreModifiers extends Modifier
      */
     public function partial($value, $params, $context)
     {
-        $name = $this->getFromContext($context, $params);
+        $name = (string) $this->getFromContext($context, $params);
+
+        if (
+            str_contains($name, '\\')
+            || ($name !== '' && Path::isAbsolute($name))
+            || in_array('..', explode('/', $name), true)
+        ) {
+            return '';
+        }
 
         $partial = 'partials/'.$name.'.html';
 
@@ -2309,6 +2317,10 @@ class CoreModifiers extends Modifier
      */
     public function sanitize($value, $params)
     {
+        if (is_array($value)) {
+            return array_map(fn ($item) => $this->sanitize($item, $params), $value);
+        }
+
         $double_encode = (bool) Arr::get($params, 0, false);
 
         return htmlspecialchars($value, ENT_QUOTES, Config::get('statamic.system.charset', 'UTF-8'), $double_encode);

@@ -149,13 +149,41 @@ class StoreAssetTest extends TestCase
         $this->assertCount(1, Storage::disk('test')->files('path/to'));
 
         $this
-            ->actingAs($this->userWithPermission())
+            ->actingAs($this->userWithEditPermission())
             ->submit(['option' => 'overwrite'])
             ->assertOk();
 
         $this->assertCount(1, Storage::disk('test')->files('path/to'));
         $this->assertNotEquals('contents', Storage::disk('test')->get('path/to/test.jpg'), 'File was not overwritten.');
         $this->assertEquals('A test image', $this->container->asset('path/to/test.jpg')->get('alt'));
+    }
+
+    #[Test]
+    #[DataProvider('overwriteFolderProvider')]
+    public function it_cannot_overwrite_without_edit_permission($folder)
+    {
+        Storage::disk('test')->put('path/to/test.jpg', 'contents');
+        $this->container->makeAsset('path/to/test.jpg')->save();
+
+        $this
+            ->actingAs($this->userWithPermission())
+            ->submit(['option' => 'overwrite', 'folder' => $folder])
+            ->assertForbidden();
+
+        $this->assertCount(1, Storage::disk('test')->files('path/to'));
+        $this->assertEquals('contents', Storage::disk('test')->get('path/to/test.jpg'));
+    }
+
+    public static function overwriteFolderProvider()
+    {
+        return [
+            'path/to' => ['path/to'],
+            'path//to' => ['path//to'],
+            'path/./to' => ['path/./to'],
+            './path/to' => ['./path/to'],
+            'path\\to' => ['path\\to'],
+            'path/to/' => ['path/to/'],
+        ];
     }
 
     #[Test]
@@ -267,6 +295,13 @@ class StoreAssetTest extends TestCase
     private function userWithPermission()
     {
         $this->setTestRoles(['test' => ['access cp', 'upload test_container assets']]);
+
+        return tap(Facades\User::make()->assignRole('test'))->save();
+    }
+
+    private function userWithEditPermission()
+    {
+        $this->setTestRoles(['test' => ['access cp', 'upload test_container assets', 'edit test_container assets']]);
 
         return tap(Facades\User::make()->assignRole('test'))->save();
     }

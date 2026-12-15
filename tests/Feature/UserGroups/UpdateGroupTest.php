@@ -2,6 +2,7 @@
 
 namespace Tests\Feature\UserGroups;
 
+use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\Attributes\Test;
 use Statamic\Facades\Role;
 use Statamic\Facades\User;
@@ -9,6 +10,7 @@ use Statamic\Facades\UserGroup;
 use Tests\PreventSavingStacheItemsToDisk;
 use Tests\TestCase;
 
+#[Group('elevated-session')]
 class UpdateGroupTest extends TestCase
 {
     use PreventSavingStacheItemsToDisk;
@@ -45,6 +47,11 @@ class UpdateGroupTest extends TestCase
         return tap(User::make()->assignRole('user'))->save();
     }
 
+    private function withActiveElevatedSession()
+    {
+        return $this->session(['statamic_elevated_session' => now()->timestamp]);
+    }
+
     #[Test]
     public function it_denies_access_without_permission_to_edit_groups()
     {
@@ -52,9 +59,57 @@ class UpdateGroupTest extends TestCase
 
         $this
             ->actingAsUserWithPermissions([])
+            ->withActiveElevatedSession()
             ->from('/original')
             ->update($role)
             ->assertRedirect('/original');
+    }
+
+    #[Test]
+    public function it_denies_access_without_active_elevated_session()
+    {
+        $group = tap(
+            UserGroup::make()
+                ->handle('test')
+                ->title('Test')
+                ->roles(['one'])
+        )->save();
+
+        $this
+            ->actingAsUserWithPermissions(['edit user groups', 'assign roles'])
+            ->update($group, [
+                'title' => 'Updated',
+                'roles' => ['one', 'three'],
+            ])
+            ->assertRedirect(cp_route('confirm-password'));
+
+        $group = UserGroup::find('test');
+        $this->assertEquals('Test', $group->title());
+        $this->assertEquals(['one' => Role::find('one')], $group->roles()->all());
+    }
+
+    #[Test]
+    public function it_denies_access_without_active_elevated_session_via_json()
+    {
+        $group = tap(
+            UserGroup::make()
+                ->handle('test')
+                ->title('Test')
+                ->roles(['one'])
+        )->save();
+
+        $this
+            ->actingAsUserWithPermissions(['edit user groups', 'assign roles'])
+            ->patchJson(cp_route('user-groups.update', 'test'), [
+                'title' => 'Updated',
+                'handle' => 'test',
+                'roles' => ['one', 'three'],
+            ])
+            ->assertForbidden();
+
+        $group = UserGroup::find('test');
+        $this->assertEquals('Test', $group->title());
+        $this->assertEquals(['one' => Role::find('one')], $group->roles()->all());
     }
 
     #[Test]
@@ -69,6 +124,7 @@ class UpdateGroupTest extends TestCase
 
         $this
             ->actingAsUserWithPermissions(['edit user groups'])
+            ->withActiveElevatedSession()
             ->update($group, [
                 'title' => 'Updated',
                 'handle' => 'changed',
@@ -97,6 +153,7 @@ class UpdateGroupTest extends TestCase
 
         $this
             ->actingAsUserWithPermissions(['edit user groups', 'assign roles'])
+            ->withActiveElevatedSession()
             ->update($group, [
                 'roles' => ['one', 'three'],
             ])
@@ -122,6 +179,7 @@ class UpdateGroupTest extends TestCase
 
         $this
             ->actingAsUserWithPermissions(['edit user groups'])
+            ->withActiveElevatedSession()
             ->update($group, [
                 'roles' => ['one', 'three'],
             ])

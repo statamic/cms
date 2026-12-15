@@ -77,6 +77,7 @@ function handleDelete() {
             :resource-title="group.title"
             :route="group.deleteUrl"
             :redirect="cp_url('user-groups')"
+            requires-elevated-session
         />
     </div>
 </template>
