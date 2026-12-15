@@ -33,7 +33,7 @@ const selected = computed(() => (selection.value?.path === props.path ? selectio
 const shortcut = shortcutLabel('mod+alt+m');
 
 // Its bottom sits 2px above the selection's last line, starting just after the last letter
-const bubbleStyle = computed(() => ({ left: `${selected.value.end.x + 2}px`, top: `${selected.value.end.y - 34}px` }));
+const bubbleStyle = computed(() => ({ left: `${selected.value.end.x + 2}px`, top: `${selected.value.end.y - 26}px` }));
 
 const suggestion = computed(() => suggestionsFor(props.reference)[props.path] ?? null);
 const threads = computed(() => threadsFor(props.reference).filter((t) => t.path === props.path));
@@ -348,19 +348,20 @@ function comment(event) {
         </span>
     </span>
 
-    <!-- A round bubble just above the end of selected text, to comment on it -->
+    <!-- A white + badge, as on a field with no comments, just above the end of selected text, to comment on it -->
     <button
         v-else-if="part === 'selection' && selected"
         type="button"
         data-workflow-selection-button
-        class="absolute z-(--z-index-above) flex size-8 cursor-pointer items-center justify-center rounded-full border border-gray-300 bg-white text-gray-700 shadow-md hover:bg-gray-50 hover:text-gray-950 focus-visible:outline-2 focus-visible:outline-blue-400 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-200"
+        class="c-comment-badge is-empty is-floating absolute z-(--z-index-above) text-2xs font-normal focus-visible:outline-2 focus-visible:outline-blue-400"
         :style="bubbleStyle"
         :aria-label="__('Comment on the selected text (:shortcut)', { shortcut })"
         v-tooltip="__('Comment (:shortcut)', { shortcut })"
         @mousedown.prevent
         @click="commentOnSelection"
     >
-        <Icon name="mail-chat-bubble-text" class="size-4" />
+        <Icon name="mail-chat-bubble-text" class="size-3.5!" />
+        <span class="st-text-trim-optical" aria-hidden="true">+</span>
     </button>
 
     <!-- In the field, while the badge has it open: laid over its text box, growing taller than it if the cut words need the room -->
@@ -473,6 +474,10 @@ function comment(event) {
 }
 .c-comment-badge {
     height: 1.5rem;
+}
+/* The badge by selected text, with a tight contact shadow */
+.c-comment-badge.is-floating {
+    box-shadow: 0 1px 1px rgb(0 0 0 / 0.08), 0 2px 4px rgb(0 0 0 / 0.08);
 }
 /* A field's comment badge before it has comments: white with a grey edge */
 .c-comment-badge.is-empty {
