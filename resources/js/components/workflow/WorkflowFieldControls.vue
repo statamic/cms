@@ -428,6 +428,13 @@ function comment(event) {
 .dark ::highlight(workflow-comment) {
     background-color: rgb(180 83 9 / 0.5);
 }
+/* The thread that's lit up, and the words a new comment quotes as you write it */
+::highlight(workflow-comment-active) {
+    background-color: rgb(252 211 77);
+}
+.dark ::highlight(workflow-comment-active) {
+    background-color: rgb(217 119 6 / 0.8);
+}
 
 /* A strip down the field's right border, from its first line to its end */
 .c-comment-badge-place {

@@ -8,6 +8,7 @@ import {
     resolveSuggestion,
     suggestionsFor,
     startThread,
+    activeThread,
     threadsFor,
     startAgain,
     selection,
@@ -22,6 +23,11 @@ import WorkflowCommentBox from '@/components/workflow/WorkflowCommentBox.vue';
 import WorkflowThread from '@/components/workflow/WorkflowThread.vue';
 import WorkflowFieldControls from '@/components/workflow/WorkflowFieldControls.vue';
 import WorkflowComments from '@/components/workflow/WorkflowComments.vue';
+
+// jsdom has no CSS.escape or scrollIntoView, which the components use
+globalThis.CSS ??= {};
+CSS.escape ??= (value) => value;
+Element.prototype.scrollIntoView ??= () => {};
 
 // Prototype: the review workflow's mocked state and its pieces
 
@@ -134,7 +140,7 @@ test('a field’s comment button starts a thread, quoting what’s selected', as
     document.body.innerHTML = '<div id="field_base_intro"><textarea>New seeds are in</textarea></div>';
     const textarea = document.querySelector('textarea');
     textarea.setSelectionRange(4, 9);
-    const wrapper = mount(WorkflowFieldControls, { props: { part: 'actions', reference: ref, path: 'intro', label: 'Intro', fieldId: 'field_base_intro' }, global });
+    const wrapper = mount(WorkflowFieldControls, { props: { part: 'tab', reference: ref, path: 'intro', label: 'Intro', fieldId: 'field_base_intro' }, global });
 
     await wrapper.find('button[aria-label="Comment on Intro"]').trigger('click');
     expect(workflow.composing).toMatchObject({ path: 'intro', label: 'Intro', quote: 'seeds' });
@@ -238,4 +244,20 @@ test('a writer suggests, and a reviewer edits directly', () => {
     expect(suggesting()).toBe(true);
     workflow.role = 'approver';
     expect(suggesting()).toBe(false);
+});
+
+test('a thread lights up its words while you point at it, and its quote selects them in the field', async () => {
+    document.body.innerHTML = '<div data-workflow-field="intro"><textarea>New seeds are in</textarea></div>';
+    const thread = startThread(ref, { path: 'intro', label: 'Intro', quote: 'seeds', text: 'Which seeds?' });
+    const wrapper = mount(WorkflowThread, { props: { thread }, global });
+
+    await wrapper.trigger('mouseenter');
+    expect(activeThread.value).toBe(thread.id);
+    await wrapper.trigger('mouseleave');
+    expect(activeThread.value).toBe(null);
+
+    await wrapper.find('button').trigger('click');
+    const textarea = document.querySelector('textarea');
+    expect(document.activeElement).toBe(textarea);
+    expect(textarea.value.slice(textarea.selectionStart, textarea.selectionEnd)).toBe('seeds');
 });

@@ -132,6 +132,44 @@ function readSelection() {
     selection.value = { path: field.dataset.workflowField, label: field.dataset.workflowLabel, input: markRaw(active), quote, end: at(last.right, last.top) };
 }
 
+// The thread whose words are lit up in its field: the one you're pointing at or in, in the comments card, or whose words you clicked
+export const activeThread = ref(null);
+
+// Where a quote's words are in a field's rich text: the first place they appear, as a Range, or null
+function quoteRange(path, quote) {
+    const editor = document.querySelector(`[data-workflow-field="${CSS.escape(path)}"] [contenteditable="true"]`);
+    if (!editor || !quote) return null;
+    const walker = document.createTreeWalker(editor, NodeFilter.SHOW_TEXT);
+    for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+        const i = node.data.indexOf(quote);
+        if (i < 0) continue;
+        const range = new Range();
+        range.setStart(node, i);
+        range.setEnd(node, i + quote.length);
+        return range;
+    }
+    return null;
+}
+
+// Selects a thread's words in its field and scrolls them into view: rich text with the page's selection, an input or textarea its own
+export function showQuote(thread) {
+    const field = document.querySelector(`[data-workflow-field="${CSS.escape(thread.path)}"]`);
+    const input = field?.querySelector('input, textarea');
+    const range = quoteRange(thread.path, thread.quote);
+    if (range) {
+        focusOn(range.startContainer.parentElement.closest('[contenteditable="true"]'), { preventScroll: true });
+        const selected = window.getSelection();
+        selected.removeAllRanges();
+        selected.addRange(range);
+        range.startContainer.parentElement.scrollIntoView({ block: 'center', behavior: 'smooth' });
+    } else if (input && input.value.includes(thread.quote)) {
+        const start = input.value.indexOf(thread.quote);
+        focusOn(input, { preventScroll: true });
+        input.setSelectionRange(start, start + thread.quote.length);
+        input.scrollIntoView({ block: 'center', behavior: 'smooth' });
+    }
+}
+
 // Starts a thread on what's selected, from the Comment button or ⌘⌥M. Focus goes back to the field once it's sent or cancelled.
 export function commentOnSelection() {
     const s = selection.value;
@@ -146,10 +184,37 @@ const onPointerDown = (event) => {
     dragging = true;
     selection.value = null;
 };
-const onPointerUp = () => {
+const onPointerUp = (event) => {
     dragging = false;
     setTimeout(readSelection);
+    setTimeout(() => openClickedQuote(event));
 };
+// Over words an open thread quotes, the pointer becomes a hand, as they can be clicked. Highlights can't set a cursor, so the rich text
+// under the pointer gets it instead, checked once a frame.
+let pointedEditor = null;
+let pointerFrame = 0;
+const onPointerMove = (event) => {
+    if (pointerFrame || dragging) return;
+    pointerFrame = requestAnimationFrame(() => {
+        pointerFrame = 0;
+        const editor = painted.ranges.length ? event.target.closest?.('[data-workflow-field] [contenteditable="true"]') : null;
+        const caret = editor && document.caretRangeFromPoint?.(event.clientX, event.clientY);
+        const hit = caret && painted.ranges.find(({ range }) => range.isPointInRange(caret.startContainer, caret.startOffset));
+        if (pointedEditor && pointedEditor !== editor) pointedEditor.style.removeProperty('cursor');
+        pointedEditor = editor;
+        if (editor) hit ? (editor.style.cursor = 'pointer') : editor.style.removeProperty('cursor');
+    });
+};
+
+// A click in words an open thread quotes opens the field's comments, with that thread lit up
+function openClickedQuote(event) {
+    const caret = window.getSelection();
+    if (!caret?.isCollapsed || !event.target.closest?.('[data-workflow-field] [contenteditable="true"]')) return;
+    const hit = painted.ranges.find(({ range }) => range.isPointInRange(caret.anchorNode, caret.anchorOffset));
+    if (!hit) return;
+    openCommentsField.value = hit.thread.path;
+    activeThread.value = hit.thread.id;
+}
 const onKey = (event) => {
     const shortcut = event.code === 'KeyM' && event.altKey && (event.metaKey || event.ctrlKey);
     if (shortcut && selection.value) {
@@ -167,6 +232,7 @@ export function watchSelections() {
     document.addEventListener('focusin', onSelectionChange);
     document.addEventListener('pointerdown', onPointerDown);
     document.addEventListener('pointerup', onPointerUp);
+    document.addEventListener('pointermove', onPointerMove);
     document.addEventListener('keydown', onKey);
 }
 
@@ -177,33 +243,31 @@ export function stopWatchingSelections() {
     document.removeEventListener('focusin', onSelectionChange);
     document.removeEventListener('pointerdown', onPointerDown);
     document.removeEventListener('pointerup', onPointerUp);
+    document.removeEventListener('pointermove', onPointerMove);
     document.removeEventListener('keydown', onKey);
     selection.value = null;
     dragging = false;
 }
 
-// Highlights the words open threads quote in rich text, with the CSS Custom Highlight API (text inputs can't highlight part of their text)
+// Highlights the words open threads quote in rich text, with the CSS Custom Highlight API (text inputs can't highlight part of their text).
+// The thread that's lit up, and the words a new comment quotes as you write it, get a stronger highlight. Returns whether any open
+// thread's words weren't found, as a rich text field may not have drawn its text yet.
+const painted = { root: null, reference: null, ranges: [] };
 export function paintQuotes(root, reference) {
     if (!window.CSS?.highlights || !window.Highlight) return;
-    const ranges = [];
-    threadsFor(reference)
+    Object.assign(painted, { root, reference });
+    painted.ranges = threadsFor(reference)
         .filter((t) => t.quote && !t.resolved)
-        .forEach((thread) => {
-            const editor = root.querySelector(`[data-workflow-field="${CSS.escape(thread.path)}"] [contenteditable="true"]`);
-            if (!editor) return;
-            const walker = document.createTreeWalker(editor, NodeFilter.SHOW_TEXT);
-            for (let node = walker.nextNode(); node; node = walker.nextNode()) {
-                const i = node.data.indexOf(thread.quote);
-                if (i < 0) continue;
-                const range = new Range();
-                range.setStart(node, i);
-                range.setEnd(node, i + thread.quote.length);
-                ranges.push(range);
-                break;
-            }
-        });
-    CSS.highlights.set('workflow-comment', new Highlight(...ranges));
+        .map((thread) => ({ thread, range: quoteRange(thread.path, thread.quote) }))
+        .filter(({ range }) => range);
+    const missing = painted.ranges.length < threadsFor(reference).filter((t) => t.quote && !t.resolved).length;
+    const active = painted.ranges.filter(({ thread }) => thread.id === activeThread.value).map(({ range }) => range);
+    const writing = workflow.composing?.quote && quoteRange(workflow.composing.path, workflow.composing.quote);
+    CSS.highlights.set('workflow-comment', new Highlight(...painted.ranges.map(({ range }) => range)));
+    CSS.highlights.set('workflow-comment-active', new Highlight(...active, ...(writing ? [writing] : [])));
+    return missing;
 }
+watch([activeThread, () => workflow.composing?.quote], () => painted.root && paintQuotes(painted.root, painted.reference));
 const id = () => Math.random().toString(36).slice(2, 10);
 
 function log(reference, type, text = null) {

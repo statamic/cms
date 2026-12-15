@@ -1204,7 +1204,10 @@ export default {
         const paint = () => this.$nextTick(() => this.workflowOn && paintQuotes(this.$el, this.initialReference));
         this.$watch(() => threadsFor(this.initialReference), paint, { deep: true });
         this.$watch('values', debounce(paint, 300), { deep: true });
-        setTimeout(paint, 500);
+        // Rich text fields draw their text a moment after the form, so keep trying until every quote's words are found, for up to 5s
+        const firstPaint = (tries = 0) =>
+            setTimeout(() => (!this.workflowOn || paintQuotes(this.$el, this.initialReference)) && tries < 10 && firstPaint(tries + 1), 500);
+        firstPaint();
     },
 
     created() {

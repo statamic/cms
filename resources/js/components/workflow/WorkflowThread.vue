@@ -1,8 +1,8 @@
 <script setup>
-import { computed, nextTick, ref } from 'vue';
+import { computed, nextTick, ref, watch } from 'vue';
 import { Avatar, Button } from '@ui';
 import WorkflowCommentBox from './WorkflowCommentBox.vue';
-import { mentionable, reply, setResolved, timeAgo, me } from './use-workflow.js';
+import { mentionable, reply, setResolved, timeAgo, me, activeThread, showQuote } from './use-workflow.js';
 
 // Prototype: one comment thread. The words it quotes, its comments with @mentions picked out, a reply
 // box, and Resolve. A resolved thread folds down to its first line, with Reopen.
@@ -25,11 +25,27 @@ function toggle(resolved) {
 }
 
 const first = computed(() => props.thread.comments[0]);
+
+// Pointing at the thread, or moving into it, lights up its words in the field; clicking its words there scrolls it into view here
+const el = ref(null);
+const light = () => (activeThread.value = props.thread.id);
+const unlight = (event) => {
+    const still = event.type === 'mouseleave' ? el.value?.contains(document.activeElement) : el.value?.contains(event.relatedTarget) || el.value?.matches(':hover');
+    if (still) return;
+    if (activeThread.value === props.thread.id) activeThread.value = null;
+};
+watch(activeThread, (id) => id === props.thread.id && nextTick(() => el.value?.scrollIntoView({ block: 'nearest', behavior: 'smooth' })));
 </script>
 
 <template>
     <article
+        ref="el"
         data-workflow-thread
+        :data-active="activeThread === thread.id || null"
+        @mouseenter="light"
+        @mouseleave="unlight"
+        @focusin="light"
+        @focusout="unlight"
         :data-resolved="thread.resolved || null"
         class="text-sm"
         :class="[
@@ -38,7 +54,16 @@ const first = computed(() => props.thread.comments[0]);
             chat ? '' : thread.resolved ? 'border-gray-200 dark:border-gray-800' : 'border-amber-300 dark:border-amber-800',
         ]"
     >
-        <p v-if="thread.quote" class="mb-2 border-s-2 border-amber-400 ps-2 text-xs text-gray-600 italic dark:text-gray-400">{{ thread.quote }}</p>
+        <!-- The words it quotes: a click selects them in the field -->
+        <button
+            v-if="thread.quote"
+            type="button"
+            class="mb-2 block w-full cursor-pointer border-s-2 border-amber-400 ps-2 text-start text-xs text-gray-600 italic hover:text-gray-900 focus-visible:text-gray-900 dark:text-gray-400 dark:hover:text-white dark:focus-visible:text-white"
+            v-tooltip="__('Show in the field')"
+            @click="showQuote(thread)"
+        >
+            {{ thread.quote }}
+        </button>
 
         <template v-if="thread.resolved">
             <div class="flex items-center justify-between gap-2">
