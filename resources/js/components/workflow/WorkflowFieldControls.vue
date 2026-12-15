@@ -248,7 +248,14 @@ const commentControl = () => document.querySelector(`[data-workflow-comment-cont
 // sticks on a field taller than 75vh, where its top can scroll away while you're still in it
 const place = useTemplateRef('place');
 const tall = ref(false);
-const measureTall = () => (tall.value = (place.value?.parentElement?.offsetHeight ?? 0) > window.innerHeight * 0.75);
+// A field with another beside it, on its right, has no room for the badge across its edge
+const besideAnother = ref(false);
+const measureTall = () => {
+    const box = place.value?.parentElement;
+    tall.value = (box?.offsetHeight ?? 0) > window.innerHeight * 0.75;
+    const row = box?.closest('.publish-fields');
+    besideAnother.value = !!row && row.getBoundingClientRect().right - box.getBoundingClientRect().right > 16;
+};
 let tallObserver = null;
 watch(place, (el) => {
     tallObserver?.disconnect();
@@ -318,7 +325,7 @@ function comment(event) {
     <span
         v-else-if="part === 'tab'"
         ref="place"
-        :class="['c-comment-badge-place', { 'is-tall': tall, 'is-hover-only': !hasThreads }]"
+        :class="['c-comment-badge-place', { 'is-tall': tall, 'is-beside-another': besideAnother, 'is-hover-only': !hasThreads }]"
     >
         <span class="c-comment-badge-pin">
             <button
@@ -434,6 +441,12 @@ function comment(event) {
 .c-comment-badge-pin {
     display: flex;
     pointer-events: auto;
+}
+/* On a field with another to its right: at the end of the label row, centred on it */
+.c-comment-badge-place.is-beside-another {
+    top: -1.875rem;
+    inset-inline-start: auto;
+    inset-inline-end: 0;
 }
 /* On fields taller than 75vh: sticks level with the card's notch (0.75rem + 21px − 12px) */
 .is-tall > .c-comment-badge-pin {
