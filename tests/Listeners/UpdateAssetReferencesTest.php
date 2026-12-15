@@ -2,17 +2,21 @@
 
 namespace Tests\Listeners;
 
+use Illuminate\Events\CallQueuedListener;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Exceptions;
+use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\LazyCollection;
 use Orchestra\Testbench\Attributes\DefineEnvironment;
 use PHPUnit\Framework\Attributes\Test;
 use Statamic\Assets\AssetFolder;
 use Statamic\Events\AssetReferencesUpdated;
+use Statamic\Events\AssetSaved;
 use Statamic\Events\EntrySaving;
 use Statamic\Facades;
+use Statamic\Jobs\UpdateBatchedAssetReferences;
 use Statamic\Listeners\UpdateAssetReferences;
 use Statamic\Support\Arr;
 use Tests\PreventSavingStacheItemsToDisk;
@@ -459,6 +463,56 @@ class UpdateAssetReferencesTest extends TestCase
         }
 
         $this->assertEquals(['folder/hoff.jpg', 'norris.jpg'], $entry->fresh()->get('gallery'));
+    }
+
+    #[Test]
+    public function batches_are_queued_on_the_same_connection_and_queue_as_single_updates()
+    {
+        app()->bind(UpdateAssetReferences::class, UpdateAssetReferencesOnCustomQueue::class);
+        Event::forget(AssetSaved::class);
+        (new UpdateAssetReferencesOnCustomQueue)->subscribe(app('events'));
+
+        Queue::fake();
+
+        $this->assetHoff->move('single');
+
+        Queue::assertPushedOn('asset-references', CallQueuedListener::class, fn ($job) => $job->class === UpdateAssetReferencesOnCustomQueue::class);
+
+        UpdateAssetReferences::batch(fn () => $this->assetNorris->move('destination'));
+
+        Queue::assertPushed(UpdateBatchedAssetReferences::class, fn ($job) => $job->connection === 'sync-references' && $job->queue === 'asset-references');
+    }
+
+    #[Test]
+    public function the_items_to_scan_can_be_narrowed_down_for_single_and_batched_moves()
+    {
+        $entry = $this->createEntryWithGallery(['hoff.jpg', 'norris.jpg']);
+        $skipped = tap(Facades\Entry::make()->collection('articles')->data(['gallery' => ['hoff.jpg', 'norris.jpg']]))->save();
+
+        $calls = [];
+        app()->instance(UpdateAssetReferences::class, new class($entry->id(), $calls) extends UpdateAssetReferences
+        {
+            public function __construct(private $id, private array &$calls)
+            {
+            }
+
+            protected function getItemsContainingReferences(string $container, array $moves)
+            {
+                $this->calls[] = [$container, array_values($moves)];
+
+                return collect([Facades\Entry::find($this->id)]);
+            }
+        });
+
+        $this->assetHoff->move('single');
+        UpdateAssetReferences::batch(fn () => $this->assetNorris->move('destination'));
+
+        $this->assertEquals([
+            ['test_container', [['hoff.jpg', 'single/hoff.jpg']]],
+            ['test_container', [['norris.jpg', 'destination/norris.jpg']]],
+        ], $calls);
+        $this->assertEquals(['single/hoff.jpg', 'destination/norris.jpg'], $entry->fresh()->get('gallery'));
+        $this->assertEquals(['hoff.jpg', 'norris.jpg'], $skipped->fresh()->get('gallery'));
     }
 
     private function createEntryWithGallery(array $paths)
@@ -2260,4 +2314,11 @@ EOT;
             'hero' => $this->assetHoff->path(),
         ]))->save();
     }
+}
+
+class UpdateAssetReferencesOnCustomQueue extends UpdateAssetReferences
+{
+    public $connection = 'sync-references';
+
+    public $queue = 'asset-references';
 }

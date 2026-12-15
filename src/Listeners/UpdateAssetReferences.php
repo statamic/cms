@@ -33,6 +33,14 @@ class UpdateAssetReferences extends Subscriber implements ShouldQueue
      */
     protected static $batch = null;
 
+    /**
+     * The listener class that recorded the moves in the batch in progress. Its queue options
+     * are used for the batch jobs, so they run where a single asset's update would.
+     *
+     * @var class-string<self>|null
+     */
+    protected static $batchListener = null;
+
     protected $listeners = [
         AssetSaved::class => 'handleSaved',
         AssetReplaced::class => 'handleReplaced',
@@ -77,10 +85,11 @@ class UpdateAssetReferences extends Subscriber implements ShouldQueue
             return $callback();
         } finally {
             $batch = static::$batch;
-            static::$batch = null;
+            $listener = static::$batchListener ?? static::class;
+            static::$batch = static::$batchListener = null;
 
             // Dispatched even if the callback failed partway, so the assets that did move keep their references.
-            static::dispatchBatch($batch);
+            $listener::dispatchBatch($batch);
         }
     }
 
@@ -102,7 +111,56 @@ class UpdateAssetReferences extends Subscriber implements ShouldQueue
         }
 
         // Chained so the chunks run one after another, in the order the assets were moved.
-        Bus::chain($jobs->all())->dispatch();
+        Bus::chain($jobs->all())
+            ->onConnection(static::batchConnection())
+            ->onQueue(static::batchQueue())
+            ->dispatch();
+    }
+
+    /**
+     * The queue connection for batch jobs: the one Laravel would queue a single asset's update on.
+     */
+    protected static function batchConnection(): ?string
+    {
+        $listener = static::queuedListener();
+
+        if (method_exists($listener, 'viaConnection')) {
+            return $listener->viaConnection();
+        }
+
+        return $listener->connection ?? static::queueRoutes()?->getConnection($listener);
+    }
+
+    /**
+     * The queue for batch jobs: the one Laravel would queue a single asset's update on.
+     */
+    protected static function batchQueue(): ?string
+    {
+        $listener = static::queuedListener();
+
+        if (method_exists($listener, 'viaQueue')) {
+            return $listener->viaQueue();
+        }
+
+        return $listener->queue ?? static::queueRoutes()?->getQueue($listener);
+    }
+
+    /**
+     * An instance of the listener made the same way Laravel makes one to read its queue options.
+     */
+    private static function queuedListener(): self
+    {
+        return (new \ReflectionClass(static::class))->newInstanceWithoutConstructor();
+    }
+
+    /**
+     * The queue routes registered with Queue::route(), on Laravel versions that have them.
+     *
+     * @return \Illuminate\Queue\QueueRoutes|null
+     */
+    private static function queueRoutes()
+    {
+        return app()->bound('queue.routes') ? app('queue.routes') : null;
     }
 
     /**
@@ -131,6 +189,7 @@ class UpdateAssetReferences extends Subscriber implements ShouldQueue
 
         if ($originalPath && $originalPath !== $newPath) {
             static::$batch[$asset->container()->handle()][] = [$originalPath, $newPath];
+            static::$batchListener = static::class;
         }
 
         return false;
@@ -222,7 +281,7 @@ class UpdateAssetReferences extends Subscriber implements ShouldQueue
         $updatedMoves = [];
 
         $this
-            ->getItemsContainingData()
+            ->getItemsContainingReferences($container, $moves)
             ->each(function ($item) use ($container, $moves, &$updatedMoves) {
                 // One failing item shouldn't stop the rest of the content (or later chained chunks) being updated.
                 try {
@@ -235,6 +294,21 @@ class UpdateAssetReferences extends Subscriber implements ShouldQueue
         ksort($updatedMoves);
 
         return array_values($updatedMoves);
+    }
+
+    /**
+     * Get the items that may contain references to the assets being moved.
+     *
+     * Every item returned is checked for each move, so this only needs to narrow down the
+     * content, e.g. using an index of asset paths. It's used for both single and batched moves.
+     *
+     * @param  string  $container  The handle of the container the assets are in.
+     * @param  array<int, array{0: string, 1: string|null}>  $moves  Original path and new path (null when removing).
+     * @return \Illuminate\Support\LazyCollection|\Illuminate\Support\Collection
+     */
+    protected function getItemsContainingReferences(string $container, array $moves)
+    {
+        return $this->getItemsContainingData();
     }
 
     private function replaceItemReferences($item, string $container, array $moves, array &$updatedMoves): void
