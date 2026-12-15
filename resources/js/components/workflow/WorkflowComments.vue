@@ -3,7 +3,7 @@ import { computed, nextTick, ref, watch } from 'vue';
 import { Button } from '@ui';
 import WorkflowThread from './WorkflowThread.vue';
 import WorkflowCommentBox from './WorkflowCommentBox.vue';
-import { workflow, threadsFor, startThread, focusOn, openCommentsField } from './use-workflow.js';
+import { workflow, threadsFor, startThread, focusOn, openCommentsField, activeThread } from './use-workflow.js';
 
 // Prototype: a list of comment threads, with the box for starting one: a field's, under the field (`path` is its path), or the entry's
 // own, in the sidebar (`path` is null).
@@ -33,7 +33,12 @@ const refocus = (trigger, path) =>
 
 function send(text) {
     const { path, label, quote, trigger } = composing.value;
-    startThread(props.reference, { path, label, quote, text });
+    const thread = startThread(props.reference, { path, label, quote, text });
+    // The card stays open on a field's new thread, lit up, rather than closing with the composer
+    if (path) {
+        openCommentsField.value = path;
+        activeThread.value = thread.id;
+    }
     workflow.composing = null;
     refocus(trigger, path);
 }
