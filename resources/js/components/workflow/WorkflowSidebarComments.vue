@@ -1,8 +1,8 @@
 <script setup>
 import { computed, nextTick, onBeforeUnmount, ref, watch } from 'vue';
-import { Button } from '@ui';
+import { Button, Icon } from '@ui';
 import WorkflowComments from './WorkflowComments.vue';
-import { workflow, focusOn, openCommentsField, activeThread, returnFocus } from './use-workflow.js';
+import { workflow, focusOn, openCommentsField, activeThread, returnFocus, hoveredQuote } from './use-workflow.js';
 
 // Prototype: a field's comments, as chat bubbles in a card just right of the field's comment control, its notch on the control. On a field
 // taller than 75vh it sticks as you scroll and leaves with the field's end, as the field's comment badge does. The control opens it, and
@@ -124,6 +124,17 @@ function newComment(event) {
 </script>
 
 <template>
+    <!-- A badge on the corner of the quoted words under the pointer, showing how many comments its thread has -->
+    <Teleport to="body">
+        <span
+            v-if="hoveredQuote"
+            class="c-quote-hover-badge"
+            :style="{ top: `${hoveredQuote.top}px`, left: `${hoveredQuote.right}px` }"
+            aria-hidden="true"
+        >
+            <Icon name="mail-chat-bubble-text" class="size-3!" /><span class="st-text-trim-cap">{{ hoveredQuote.thread.comments.length }}</span>
+        </span>
+    </Teleport>
     <!-- Escape anywhere in it closes it -->
     <Teleport v-if="path" :to="grid || 'body'">
         <div :class="grid ? 'c-comments-rail' : 'contents'">

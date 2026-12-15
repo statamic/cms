@@ -224,8 +224,20 @@ const onPointerMove = (event) => {
         if (pointedEditor && pointedEditor !== editor) pointedEditor.style.removeProperty('cursor');
         pointedEditor = editor;
         if (editor) hit ? (editor.style.cursor = 'pointer') : editor.style.removeProperty('cursor');
+        hoverQuote(hit);
     });
 };
+
+// The quote under the pointer: its underline deepens, and a badge sits on their top-right corner
+export const hoveredQuote = ref(null);
+function hoverQuote(hit) {
+    if (hit?.thread.id === hoveredQuote.value?.thread.id) return;
+    const rects = hit ? [...hit.range.getClientRects()] : [];
+    const last = rects.at(-1);
+    hoveredQuote.value = last ? { thread: hit.thread, top: last.top, right: last.right } : null;
+    CSS.highlights?.set('workflow-comment-hover', new Highlight(...(hit ? [hit.range] : [])));
+}
+document.addEventListener('scroll', () => hoveredQuote.value && hoverQuote(null), { capture: true, passive: true });
 
 // A click in words an open thread quotes opens the field's comments, with that thread lit up
 const openClickedQuote = (event) => openQuoteAtCaret(event.target);

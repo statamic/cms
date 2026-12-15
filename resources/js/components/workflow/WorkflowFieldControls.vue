@@ -443,6 +443,36 @@ function comment(event) {
     text-decoration-color: var(--color-yellow-500);
 }
 
+/* Quoted words under the pointer: a deeper underline, with a badge on their corner (see hoveredQuote) */
+::highlight(workflow-comment-hover) {
+    text-decoration: underline solid var(--color-yellow-500) 2px;
+    text-underline-offset: 3px;
+}
+.c-quote-hover-badge {
+    position: fixed;
+    z-index: var(--z-index-above);
+    display: inline-flex;
+    align-items: center;
+    gap: 0.125rem;
+    height: 1.125rem;
+    padding-inline: 0.3125rem;
+    translate: -40% -60%;
+    border: 1px solid var(--color-gray-300);
+    border-radius: 999px;
+    background: white;
+    color: var(--color-gray-700);
+    font-size: 0.6875rem;
+    font-weight: 500;
+    line-height: 1;
+    box-shadow: 0 1px 1px rgb(0 0 0 / 0.08), 0 2px 4px rgb(0 0 0 / 0.08);
+    pointer-events: none;
+}
+.dark .c-quote-hover-badge {
+    border-color: var(--color-gray-700);
+    background: var(--color-gray-800);
+    color: var(--color-gray-200);
+}
+
 /* A strip down the field's right border, from its first line to its end */
 .c-comment-badge-place {
     position: absolute;
