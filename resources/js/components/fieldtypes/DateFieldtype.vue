@@ -8,10 +8,11 @@
             {{ __('None') }}
         </div>
 
-        <Button :text="__('Add Date')" icon="calendar" v-if="!isReadOnly && !isInline && !hasDate" @click="addDate" />
+        <Button :id="fieldId" :text="__('Add Date')" icon="calendar" v-if="!isReadOnly && !isInline && !hasDate" @click="addDate" />
 
         <Component
             v-if="hasDate || isInline"
+            :id="isRange ? undefined : fieldId"
             :disabled="config.disabled"
             :granularity="datePickerGranularity"
             :inline="isInline"

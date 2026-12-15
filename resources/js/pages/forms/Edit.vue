@@ -1,5 +1,5 @@
 <script setup>
-import { Header, Button, Icon } from '@ui';
+import { Header, Button } from '@ui';
 import { onMounted, onUnmounted, ref, useTemplateRef } from 'vue';
 import { Pipeline, Request } from '@ui/Publish/SavePipeline.js';
 import { router } from '@inertiajs/vue3';
@@ -69,10 +69,7 @@ onUnmounted(() => saveKeyBinding.destroy());
     <Head :title="[__('Configure'), __(initialValues.title), __('Forms')]" />
 
     <Teleport to="#form-layout-actions">
-        <Button variant="primary" @click="save" :disabled="saving" :aria-label="__('Save')">
-            <Icon name="save" class="sm:hidden" />
-            <span class="hidden sm:inline">{{ __('Save') }}</span>
-        </Button>
+        <Button variant="primary" icon="save" :text="__('Save')" icon-only-below="sm" @click="save" :disabled="saving" />
     </Teleport>
 
     <Header :title="__('Configure Form')" icon="cog" />

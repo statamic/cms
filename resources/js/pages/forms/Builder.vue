@@ -19,7 +19,7 @@ export enum FieldView {
 
 <script setup lang="ts">
 import { provideBuilderContext } from '@/components/forms/builder/context';
-import { Button, Header, Icon, ToggleGroup, ToggleItem } from '@ui';
+import { Button, Header, ToggleGroup, ToggleItem } from '@ui';
 import FormStatusIndicator from '@/components/forms/FormStatusIndicator.vue';
 import { computed, nextTick, onMounted, onUnmounted, provide, ref, watch } from 'vue';
 import axios from 'axios';
@@ -443,10 +443,7 @@ onUnmounted(() => {
     <Head :title="[__('Edit'), __(form.title), __('Forms')]" />
 
     <Teleport to="#form-layout-actions">
-        <Button variant="primary" :aria-label="__('Save')" :disabled="saving" @click="save">
-            <Icon name="save" class="sm:hidden" />
-            <span class="hidden sm:inline">{{ __('Save') }}</span>
-        </Button>
+        <Button variant="primary" icon="save" :text="__('Save')" icon-only-below="sm" :disabled="saving" @click="save" />
     </Teleport>
 
     <Button

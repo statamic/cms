@@ -2,6 +2,7 @@
     <slugify
         ref="slugify"
         :enabled="generate"
+        :initial-auto="meta?.auto"
         :from="source"
         :to="slug"
         :separator="separator"
@@ -19,6 +20,7 @@
             :read-only="isReadOnly"
             :name="slug"
             :disabled="config.disabled"
+            :icon-prepend="showIcon ? 'fieldtype-slug' : null"
             :input-attrs="{ dir: contentDirection }"
             @focus="$emit('focus')"
             @blur="$emit('blur')"
@@ -45,6 +47,11 @@ import { useContentDirection } from '@/composables/content-direction';
 
 export default {
     mixins: [Fieldtype],
+
+    props: {
+        /** Shows the slug icon inside the input, for places that show the field without its label. */
+        showIcon: { type: Boolean, default: false },
+    },
 
     components: {
         Input,

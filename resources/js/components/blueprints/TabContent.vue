@@ -1,5 +1,6 @@
 <template>
     <TabContent :name="tab._id">
+        <Alert v-if="tab.handle === 'sidebar'" :text="__('messages.blueprints_sidebar_tab_instructions')" icon="info-square" :live="false" class="mb-6" />
         <sections
             ref="sections"
             :tab-id="tab._id"
@@ -19,13 +20,14 @@
 <script>
 import Sections from './Sections.vue';
 import CanDefineLocalizable from '../fields/CanDefineLocalizable';
-import { TabContent } from '@/components/ui';
+import { Alert, TabContent } from '@/components/ui';
 
 export default {
     mixins: [CanDefineLocalizable],
 
     components: {
         Sections,
+        Alert,
         TabContent,
     },
 

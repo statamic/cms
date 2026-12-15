@@ -58,6 +58,22 @@ class TabTest extends TestCase
     }
 
     #[Test]
+    public function metadata_is_the_default_for_the_sidebar_and_its_first_section()
+    {
+        $tab = new Tab('sidebar');
+        $this->assertSame('Metadata', $tab->display());
+
+        $tab->setContents(['display' => 'Sidebar', 'sections' => [['fields' => []], ['fields' => []]]]);
+        $this->assertSame('Metadata', $tab->display());
+        $this->assertSame('Metadata', $tab->sections()->first()->display());
+        $this->assertNull($tab->sections()->last()->display());
+
+        $tab->setContents(['display' => 'Details', 'sections' => [['display' => 'Scheduling', 'fields' => []]]]);
+        $this->assertSame('Details', $tab->display());
+        $this->assertSame('Scheduling', $tab->sections()->first()->display());
+    }
+
+    #[Test]
     public function it_gets_fields()
     {
         $tab = new Tab('test');

@@ -20,6 +20,7 @@ return [
     'asset_reupload_warning' => 'You may encounter browser or server caching issues. Consider replacing the asset instead.',
     'blueprints_hidden_instructions' => 'Hides the blueprint from create buttons in the Control Panel.',
     'blueprints_intro' => 'Blueprints define and organize fields into content models for collections, forms, and other data.',
+    'blueprints_sidebar_tab_instructions' => 'This tab is the publish form\'s sidebar. Its fields may move into a toolbar or below the main fields on smaller screens.',
     'blueprints_title_instructions' => 'Use a singular noun, such as \'Article\' or \'Product\'',
     'cache_utility_application_cache_description' => 'Laravel\'s unified cache used by Statamic, third party addons, and composer packages.',
     'cache_utility_asset_images_cleared' => '{1} Cleared :count cached image (:size) for :asset in :time.|[0,*] Cleared :count cached images (:size) for :asset in :time.',

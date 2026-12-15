@@ -5,6 +5,7 @@ export default {
     props: {
         from: String,
         to: String,
+        initialAuto: { type: Boolean, default: undefined },
         language: String,
         separator: {
             type: String,
@@ -27,7 +28,7 @@ export default {
         return {
             slugifier,
             slug: null,
-            shouldSlugify: this.enabled && !this.to,
+            shouldSlugify: this.enabled && (this.initialAuto ?? !this.to),
         };
     },
 

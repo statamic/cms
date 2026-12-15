@@ -71,6 +71,11 @@ class Tab
             ];
         }
 
+        // The sidebar's first section is called Metadata unless the blueprint names it.
+        if ($this->handle === 'sidebar' && ! array_key_exists('display', $sections[0] ?? []) && ! isset($sections[0]['import'])) {
+            $sections[0] = ['display' => __('Metadata')] + ($sections[0] ?? []);
+        }
+
         return collect($sections)
             ->map(function ($section) {
                 return new Section($section);
@@ -89,7 +94,14 @@ class Tab
 
     public function display()
     {
-        return Arr::get($this->contents, 'display', __(Str::humanize($this->handle)));
+        if ($this->handle !== 'sidebar') {
+            return Arr::get($this->contents, 'display', __(Str::humanize($this->handle)));
+        }
+
+        // Blueprints saved before the sidebar was renamed store its old default name, so that reads as the new one.
+        $display = Arr::get($this->contents, 'display');
+
+        return in_array($display, [null, 'Sidebar'], true) ? __('Metadata') : $display;
     }
 
     public function instructions()

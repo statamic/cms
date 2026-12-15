@@ -2,6 +2,20 @@
 =================================================== */
 /* Here we extend Tailwind's classes to add additional functionality where we're sure it won't break anything. */
 
+/* Button builds these variants at runtime from iconOnlyBelow. */
+@source inline('{max-{sm,md,lg,xl,2xl},@max-{xs,sm,md,lg,xl,2xl,3xl,4xl}}:{button-icon-only,sr-only}');
+
+@utility button-icon-only {
+    &[data-responsive-button] {
+        @apply aspect-square gap-0 px-0 hover:[&_svg]:opacity-70 [&_svg]:mx-0;
+    }
+    &[data-responsive-button="lg"] svg { @apply size-5; }
+    &[data-responsive-button="base"] svg { @apply size-4.5; }
+    &[data-responsive-button="sm"] svg { @apply size-3.5; }
+    &[data-responsive-button="xs"] { @apply size-6.5 [&_svg]:size-3; }
+    &[data-responsive-button="2xs"] svg { @apply size-2.5; }
+}
+
 /* If all the next siblings are hidden publish fields, remove the bottom border. For example, /cp/seo-pro/site-defaults/edit#json-ld */
 .divide-y > *:not(:has(~ :not(.publish-field-hidden))) {
     border-block-end: none;

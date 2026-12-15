@@ -21,6 +21,16 @@ const props = defineProps({
     iconAppend: { type: String, default: null },
     /** When `true`, the button's padding will be adjusted to account for no text */
     iconOnly: { type: Boolean, default: false },
+    /**
+     * Hides the text and shows only the icon below a breakpoint. A container size such as `@lg` measures the nearest `@container`;
+     * a screen size such as `sm` measures the viewport. Options: `sm`, `md`, `lg`, `xl`, `2xl`, and `@xs` to `@4xl`.
+     * Requires `icon` or `iconAppend`. The label stays available to screen readers.
+     */
+    iconOnlyBelow: {
+        type: String,
+        default: null,
+        validator: (value) => /^(sm|md|lg|xl|2xl|@(xs|sm|md|lg|xl|2xl|3xl|4xl))$/.test(value),
+    },
     /** When using `ghost` or `subtle` button variants, you can use the `inset` prop to remove any invisible padding for better alignment */
     inset: { type: Boolean, default: false },
     /** When `true`, the button shows an animated loading icon */
@@ -51,6 +61,13 @@ const tag = computed(() => {
     return 'button';
 });
 const iconOnly = computed(() => (props.icon && !hasDefaultSlot && !props.text) || props.iconOnly);
+
+const responsive = computed(() => {
+    const breakpoint = props.iconOnlyBelow;
+    if (!breakpoint || iconOnly.value || !(props.icon || props.iconAppend)) return;
+
+    return breakpoint.startsWith('@') ? `@max-${breakpoint.slice(1)}` : `max-${breakpoint}`;
+});
 
 const buttonClasses = computed(() => {
     const classes = cva({
@@ -115,13 +132,14 @@ const buttonClasses = computed(() => {
         iconOnly: iconOnly.value,
     });
 
-    return twMerge(classes, attrs.class);
+    return twMerge(classes, responsive.value && `${responsive.value}:button-icon-only`, attrs.class);
 });
 
 const contentClasses = computed(() => twMerge(
     'flex content-center items-center',
     props.size !== 'xs' && props.size !== 'sm' ? 'st-text-trim-start' : null,
     props.contentClass,
+    responsive.value && `${responsive.value}:sr-only`,
 ));
 
 const restAttrs = computed(() => {
@@ -133,6 +151,7 @@ const restAttrs = computed(() => {
 <template>
     <component
         :is="tag"
+        :data-responsive-button="responsive ? size : undefined"
         v-bind="restAttrs"
         :class="buttonClasses"
         :disabled="disabled || loading || readOnly"
