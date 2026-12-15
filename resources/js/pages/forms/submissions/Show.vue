@@ -53,6 +53,7 @@ const blueprint = computed(() => {
 });
 
 provide('isFormSubmission', true);
+provide('translateOptions', false);
 </script>
 
 <template>

@@ -8,7 +8,7 @@ export function hasValueOptions(field, operator) {
     return optionFieldtypes.includes(field?.config?.type) && optionOperators.includes(operator);
 }
 
-export function valueOptions(field, operator) {
+export function valueOptions(field, operator, translate = true) {
     if (!hasValueOptions(field, operator)) return null;
 
     if (field.config.type === 'yes_no') {
@@ -20,11 +20,11 @@ export function valueOptions(field, operator) {
 
     if (!field.config.options) return null;
 
-    return HasInputOptions.methods.normalizeInputOptions(field.config.options);
+    return HasInputOptions.methods.normalizeInputOptions(field.config.options, translate);
 }
 
-export function valueLabel(field, operator, value) {
-    const options = valueOptions(field, operator) ?? [];
+export function valueLabel(field, operator, value, translate = true) {
+    const options = valueOptions(field, operator, translate) ?? [];
     const label = (value) => options.find((option) => String(option.value) === String(value))?.label ?? String(value);
 
     return Array.isArray(value) ? value.map(label).join(', ') : label(value);

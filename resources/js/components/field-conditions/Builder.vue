@@ -1,6 +1,6 @@
 <script setup>
 import { Button, Combobox, Field, Icon, Input, Switch, Text } from '@ui';
-import { computed, nextTick, onMounted, ref, watch } from 'vue';
+import { computed, nextTick, onMounted, provide, ref, watch } from 'vue';
 import { nanoid as uniqid } from 'nanoid';
 import Condition from './Condition.vue';
 import Converter from './Converter.js';
@@ -15,7 +15,10 @@ const props = defineProps({
     showAlwaysHideOption: { type: Boolean, default: false },
     showAlwaysSave: { type: Boolean, default: true },
     size: { type: String, default: 'base' },
+    translateOptions: { type: Boolean, default: true },
 });
+
+provide('translateOptions', props.translateOptions);
 
 const initialized = ref(false);
 const when = ref('always');

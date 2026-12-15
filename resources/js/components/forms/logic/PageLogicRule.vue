@@ -62,7 +62,7 @@ const previewParts = computed(() => {
             parts.push({ type: 'operator', text: operatorLabel(condition.operator) });
 
             if (condition.value !== null && condition.value !== undefined && condition.value !== '') {
-                parts.push({ type: 'value', text: valueLabel(getFieldConfig(condition.field), condition.operator, condition.value) });
+                parts.push({ type: 'value', text: valueLabel(getFieldConfig(condition.field), condition.operator, condition.value, false) });
             }
         } else {
             parts.push({ type: 'join', text: condition.join === 'or' ? __('or') : __('and') });
@@ -71,7 +71,7 @@ const previewParts = computed(() => {
             parts.push({ type: 'operator', text: operatorLabel(condition.operator) });
 
             if (condition.value !== null && condition.value !== undefined && condition.value !== '') {
-                parts.push({ type: 'value', text: valueLabel(getFieldConfig(condition.field), condition.operator, condition.value) });
+                parts.push({ type: 'value', text: valueLabel(getFieldConfig(condition.field), condition.operator, condition.value, false) });
             }
         }
     });

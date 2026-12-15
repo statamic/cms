@@ -1,6 +1,6 @@
 <script setup>
 import { Button, Combobox, Icon } from '@ui';
-import { computed } from 'vue';
+import { computed, provide } from 'vue';
 import { nanoid as uniqid } from 'nanoid';
 import Condition from '@/components/field-conditions/Condition.vue';
 import FieldNumber from '@/components/forms/FieldNumber.vue';
@@ -14,6 +14,8 @@ const props = defineProps({
     pageDestinationOptions: { type: Array, required: true },
     fieldtypes: { type: Array, default: () => [] },
 });
+
+provide('translateOptions', false);
 
 const joinOptions = [
     { label: __('All of the conditions pass'), short_label: __('And'), value: 'and' },

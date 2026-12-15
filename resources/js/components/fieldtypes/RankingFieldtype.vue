@@ -1,7 +1,6 @@
 <script setup>
 import Fieldtype from '@/components/fieldtypes/fieldtype.js';
 import { RankList } from '@/components/ui';
-import { __ } from '@/bootstrap/globals';
 import { computed } from 'vue';
 
 const emit = defineEmits(Fieldtype.emits);
@@ -12,7 +11,7 @@ defineExpose(expose);
 const options = computed(() =>
     Object.entries(props.config.options ?? {}).map(([value, label]) => ({
         value,
-        label: label ? __(label) : value,
+        label: label || value,
     })),
 );
 </script>

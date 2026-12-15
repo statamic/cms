@@ -74,7 +74,7 @@ const firstField = computed(() => {
 });
 
 const hasValue = (condition: Condition): boolean => condition.value !== null && condition.value !== undefined && condition.value !== '';
-const displayValue = (condition: Condition): string => valueLabel(findField(condition.field), condition.operator, condition.value);
+const displayValue = (condition: Condition): string => valueLabel(findField(condition.field), condition.operator, condition.value, false);
 
 const previewParts = computed<SummaryPart[]>(() =>
     completeConditions.value.flatMap((condition, index) => {

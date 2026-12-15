@@ -20,6 +20,10 @@ import { RadioGroup, Radio } from '@/components/ui';
 export default {
     mixins: [Fieldtype, HasInputOptions],
 
+    inject: {
+        translateOptions: { default: true },
+    },
+
     components: {
         RadioGroup,
         Radio,
@@ -35,7 +39,7 @@ export default {
         },
 
         options() {
-            return this.normalizeInputOptions(this.meta.options || this.config.options);
+            return this.normalizeInputOptions(this.meta.options || this.config.options, this.translateOptions);
         },
 
         replicatorPreview() {

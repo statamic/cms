@@ -90,3 +90,28 @@ it('preserves icon when normalizing object options with key value keys', () => {
         { value: 'two', label: 'Two' },
     ]);
 });
+
+it('leaves labels untranslated when translation is disabled', () => {
+    expect(normalizeInputOptions(['One', 'Two'], false)).toEqual([
+        { value: 'One', label: 'One' },
+        { value: 'Two', label: 'Two' },
+    ]);
+
+    expect(normalizeInputOptions({ one: 'One', two: null }, false)).toEqual([
+        { value: 'one', label: 'One' },
+        { value: 'two', label: 'two' },
+    ]);
+
+    expect(
+        normalizeInputOptions(
+            [
+                { key: 'one', value: 'One' },
+                { key: 'two', value: null },
+            ],
+            false,
+        ),
+    ).toEqual([
+        { value: 'one', label: 'One' },
+        { value: 'two', label: 'two' },
+    ]);
+});

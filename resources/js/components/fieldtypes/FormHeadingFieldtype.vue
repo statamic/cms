@@ -11,10 +11,10 @@ defineExpose(expose);
 <template>
     <div data-form-heading>
         <Heading
-            :text="__(config.display)"
+            :text="config.display"
             size="xl"
             class="!font-bold"
         />
-        <Subheading v-if="config.subheading" :text="__(config.subheading)" class="mt-1" />
+        <Subheading v-if="config.subheading" :text="config.subheading" class="mt-1" />
     </div>
 </template>
