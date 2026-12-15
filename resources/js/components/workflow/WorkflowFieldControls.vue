@@ -14,7 +14,7 @@ import { workflow, suggestionsFor, threadsFor, resolveSuggestion, selection, com
 import shortcutLabel from '@/util/shortcutLabel.js';
 
 // Prototype: a field's part in the review workflow. In its label row: a suggestion's badge (with Accept and Reject for the approver, Undo
-// for the writer), and at its right (part="actions") a comment control that opens the field's comments in the sidebar. The badge shows
+// for the writer), and on the field's right edge (part="tab") a comment badge that opens its comments in the sidebar. The badge shows
 // what the suggestion changed, word by word, laid over the field's text (part="field"), as the AI branch's Changed by AI badge does; a
 // field with no text box of its own (like Bard) shows it under the field instead (part="below").
 const props = defineProps({
@@ -239,10 +239,9 @@ function commentButtonClicked(event) {
     openCommentsField.value = expanded.value ? null : props.path;
 }
 
-// A field's comment control: a plain bubble at the right of its label row that starts a comment, or, once the field has some, a badge
-// with the count that shows and hides them
+// A field's comment badge: white with a plus, shown on hover, until the field has comments; then yellow with the count, always shown
 const hasThreads = computed(() => threads.value.length > 0);
-// The control lives in the label row's actions, a different part from the one acting on it, so it's found by its path
+// The badge is a different part from the one acting on it, so it's found by its path
 const commentControl = () => document.querySelector(`[data-workflow-comment-control="${CSS.escape(props.path)}"]`);
 
 // The badge sits on the field's right edge (part="tab", at the start of the field's box, so Tab reaches it before the field). It only
@@ -314,21 +313,19 @@ function comment(event) {
         </template>
     </span>
 
-    <!-- At the right of the label row, in the field's actions: shows how many threads are open, shows and hides them, and starts a new one -->
-    <!-- Raised 4px and 20px high, the same as the field's own actions beside it (see FieldActions.vue), so the two line up -->
-    <!-- Or, once it has comments, a badge on the field's edge (part="tab", at the start of the field's box) that sticks to the top as you
-         scroll, as the comments card does, and leaves with the field's end -->
+    <!-- A badge on the field's edge (part="tab", at the start of the field's box) that shows how many threads are open, shows and hides
+         them, and starts a new one. It sticks to the top as you scroll, as the comments card does, and leaves with the field's end -->
     <span
-        v-else-if="(part === 'actions' && !hasThreads) || (part === 'tab' && hasThreads)"
-        :ref="part === 'tab' ? 'place' : undefined"
-        :class="part === 'tab' ? ['c-comment-badge-place', { 'is-tall': tall }] : 'relative -top-1 inline-flex h-5 items-center'"
+        v-else-if="part === 'tab'"
+        ref="place"
+        :class="['c-comment-badge-place', { 'is-tall': tall, 'is-hover-only': !hasThreads }]"
     >
-        <span :class="part === 'tab' ? 'c-comment-badge-pin' : 'contents'">
+        <span class="c-comment-badge-pin">
             <button
                 type="button"
                 :data-workflow-comment-control="path"
-                class="inline-flex h-5 cursor-pointer items-center gap-1 rounded-md px-1 text-2xs font-normal text-gray-500 hover:bg-gray-100 hover:text-gray-900 dark:text-gray-400 dark:hover:bg-gray-800 dark:hover:text-white"
-                :class="{ 'c-comment-badge': hasThreads }"
+                class="c-comment-badge inline-flex h-5 cursor-pointer items-center gap-1 rounded-md px-1 text-2xs font-normal"
+                :class="{ 'is-empty': !hasThreads }"
                 :aria-label="openCount === 1 ? __('Comment on :field (1 open thread)', { field: label }) : openCount ? __('Comment on :field (:count open threads)', { count: openCount, field: label }) : __('Comment on :field', { field: label })"
                 :aria-expanded="threads.length ? expanded : null"
                 :data-workflow-comments-open="expanded ? '' : null"
@@ -338,6 +335,8 @@ function comment(event) {
             >
                 <Icon name="mail-chat-bubble-text" class="size-3.5!" />
                 <span v-if="openCount">{{ openCount }}</span>
+                <!-- Before it has comments: a plus where the count goes -->
+                <span v-else class="st-text-trim-optical" aria-hidden="true">+</span>
             </button>
         </span>
     </span>
@@ -461,6 +460,38 @@ function comment(event) {
 }
 .c-comment-badge {
     height: 1.5rem;
+}
+/* A field's comment badge before it has comments: white with a grey edge */
+.c-comment-badge.is-empty {
+    border-color: var(--color-gray-300);
+    background: white;
+    color: var(--color-gray-600);
+}
+.c-comment-badge.is-empty:hover {
+    background: var(--color-gray-50);
+    color: var(--color-gray-900);
+}
+.dark .c-comment-badge.is-empty {
+    border-color: var(--color-gray-700);
+    background: var(--color-gray-800);
+    color: var(--color-gray-200);
+}
+.dark .c-comment-badge.is-empty:hover {
+    background: var(--color-gray-700);
+}
+/* A badge with no comments shows only while its field's hovered or focused, or its card is open */
+@media (hover: hover) {
+    [data-ui-input-group]:not(:hover, :focus-within) .c-comment-badge-place.is-hover-only:not(:has([data-workflow-comments-open])) {
+        opacity: 0;
+    }
+}
+.c-comment-badge-place.is-hover-only {
+    transition: opacity 150ms ease-out;
+}
+/* 24px round the field also counts as hovering it, padded out without moving anything */
+[data-ui-input-group]:has(.c-comment-badge-place.is-hover-only) {
+    margin: -24px;
+    padding: 24px;
 }
 /* At the label row's 20px, with grey text */
 .c-suggestion-badge {
