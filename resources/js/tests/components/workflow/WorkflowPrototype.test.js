@@ -1,5 +1,5 @@
 import { mount } from '@vue/test-utils';
-import { beforeEach, expect, test } from 'vitest';
+import { beforeEach, expect, test, vi } from 'vitest';
 import { nextTick } from 'vue';
 import * as Globals from '@/bootstrap/globals';
 import {
@@ -246,10 +246,10 @@ test('a writer suggests, and a reviewer edits directly', () => {
     expect(suggesting()).toBe(false);
 });
 
-test('clicking a thread lights up its words until you click elsewhere, and its quote selects them in the field', async () => {
+test('clicking a thread lights up its words until you click elsewhere, and its quote scrolls to them and puts you in the reply box', async () => {
     document.body.innerHTML = '<div data-workflow-field="intro"><textarea>New seeds are in</textarea></div>';
     const thread = startThread(ref, { path: 'intro', label: 'Intro', quote: 'seeds', text: 'Which seeds?' });
-    const wrapper = mount(WorkflowThread, { props: { thread }, global });
+    const wrapper = mount(WorkflowThread, { props: { thread }, global, attachTo: document.body });
 
     activeThread.value = null;
     await wrapper.trigger('mouseenter');
@@ -261,8 +261,12 @@ test('clicking a thread lights up its words until you click elsewhere, and its q
     document.body.dispatchEvent(new Event('pointerdown', { bubbles: true }));
     expect(activeThread.value).toBe(null);
 
-    await wrapper.find('button').trigger('click');
-    const textarea = document.querySelector('textarea');
-    expect(document.activeElement).toBe(textarea);
-    expect(textarea.value.slice(textarea.selectionStart, textarea.selectionEnd)).toBe('seeds');
+    const field = document.querySelector('[data-workflow-field]');
+    field.scrollIntoView = vi.fn();
+    const quote = wrapper.find('button');
+    quote.element.focus();
+    await quote.trigger('click');
+    expect(field.scrollIntoView).toHaveBeenCalledWith({ block: 'center', behavior: 'smooth' });
+    expect(document.activeElement).toBe(wrapper.find('[data-workflow-comment-box]').element);
+    wrapper.unmount();
 });

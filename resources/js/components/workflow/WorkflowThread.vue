@@ -30,6 +30,12 @@ function toggle(resolved) {
 
 const first = computed(() => props.thread.comments[0]);
 
+// Its quote scrolls to the words in the field and puts you in the reply box, ready to answer; a resolved thread has none, so focus stays
+function showWords() {
+    showQuote(props.thread);
+    el.value?.querySelector('[data-workflow-comment-box]')?.focus({ preventScroll: true });
+}
+
 // Clicking the thread, or moving focus into it, lights up its words in the field until you click or move focus elsewhere; clicking
 // its words there scrolls it into view here
 const el = ref(null);
@@ -72,7 +78,7 @@ watch(activeThread, (id) => id === props.thread.id && nextTick(() => el.value?.s
             type="button"
             class="c-thread-quote mb-2 block w-full cursor-pointer text-start text-xs text-gray-600 hover:text-gray-900 focus-visible:text-gray-900 dark:text-gray-400 dark:hover:text-white dark:focus-visible:text-white"
             v-tooltip="__('Show in the field')"
-            @click="showQuote(thread)"
+            @click="showWords"
         >
             {{ thread.quote }}
         </button>
@@ -147,6 +153,7 @@ watch(activeThread, (id) => id === props.thread.id && nextTick(() => el.value?.s
 [data-workflow-thread]:first-child > .c-resolve-corner { top: -0.125rem; }
 /* 20px between messages when the person changes, instead of 10px */
 .c-chat > li:has(+ [data-new-person]) { margin-bottom: 1.25rem; }
+
 /* In the comments card, a full-width grey-300 line between threads, with 20px either side */
 .c-comments-card [data-workflow-thread] {
     margin-inline: -0.75rem;

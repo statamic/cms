@@ -173,23 +173,11 @@ const inputMatches = (text, quote) => {
 };
 
 // Selects a thread's words in its field and scrolls them into view: rich text with the page's selection, an input or textarea its own
+// Scrolls a thread's quoted words to the middle of the page
 export function showQuote(thread) {
-    const field = document.querySelector(`[data-workflow-field="${CSS.escape(thread.path)}"]`);
-    const input = field?.querySelector('input, textarea');
     const range = quoteRange(thread.path, thread.quote, thread.nth);
-    if (range) {
-        focusOn(range.startContainer.parentElement.closest('[contenteditable="true"]'), { preventScroll: true });
-        const selected = window.getSelection();
-        selected.removeAllRanges();
-        selected.addRange(range);
-        range.startContainer.parentElement.scrollIntoView({ block: 'center', behavior: 'smooth' });
-    } else if (input && input.value.includes(thread.quote)) {
-        const starts = inputMatches(input.value, thread.quote);
-        const start = starts[thread.nth ?? 0] ?? starts[0];
-        focusOn(input, { preventScroll: true });
-        input.setSelectionRange(start, start + thread.quote.length);
-        input.scrollIntoView({ block: 'center', behavior: 'smooth' });
-    }
+    const target = range?.startContainer.parentElement ?? document.querySelector(`[data-workflow-field="${CSS.escape(thread.path)}"]`);
+    target?.scrollIntoView({ block: 'center', behavior: 'smooth' });
 }
 
 // Starts a thread on what's selected, from the Comment button or ⌃⌘M (Ctrl+Alt+M off a Mac; macOS takes ⌘⌥M for Minimise All).
