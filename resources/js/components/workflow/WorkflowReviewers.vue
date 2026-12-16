@@ -2,6 +2,7 @@
 import { computed } from 'vue';
 import { Avatar, Icon } from '@ui';
 import { escapeHtml } from '@/bootstrap/globals.js';
+import { person } from './use-workflow.js';
 
 // Prototype: who reviews the entry, one to a line. A person with their avatar; a role (anyone who has it) with its card icon, then the
 // first three members' faces and how many more. Once it's sent to someone, just them.
@@ -29,7 +30,7 @@ function memberList(role) {
 <template>
     <ul class="space-y-2 text-sm text-gray-700 dark:text-gray-300">
         <li v-for="r in shown" :key="r.type + r.name" class="flex items-center gap-2">
-            <template v-if="r.type === 'user'"><Avatar :user="r" class="size-6 shrink-0 text-3xs" />{{ r.name }}</template>
+            <template v-if="r.type === 'user'"><Avatar :user="person(r.name)" class="size-6 shrink-0 text-3xs" />{{ r.name }}</template>
             <template v-else>
                 <!-- The role card, the Control Panel's icon for roles, in a space an avatar's width so the names line up -->
                 <span class="flex size-6 shrink-0 items-center justify-center">

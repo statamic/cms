@@ -2,7 +2,7 @@
 import { computed, nextTick, ref, watch } from 'vue';
 import { Avatar, Button } from '@ui';
 import WorkflowCommentBox from './WorkflowCommentBox.vue';
-import { mentionable, reply, setResolved, timeAgo, me, activeThread, showQuote } from './use-workflow.js';
+import { mentionable, reply, setResolved, timeAgo, me, activeThread, showQuote, person } from './use-workflow.js';
 
 // Prototype: one comment thread. The words it quotes, its comments with @mentions picked out, a reply
 // box, and Resolve. A resolved thread folds down to its first line, with Reopen.
@@ -91,7 +91,7 @@ watch(activeThread, (id) => id === props.thread.id && nextTick(() => el.value?.s
                  right; the thread's first comment is always on the left. -->
             <ol v-if="chat" class="space-y-2.5">
                 <li v-for="(comment, i) in thread.comments" :key="comment.id" class="flex items-start gap-1.5" :class="{ 'flex-row-reverse': i > 0 && comment.by === me() }">
-                    <Avatar :user="{ name: comment.by }" class="size-5 shrink-0 text-[0.5rem]" />
+                    <Avatar :user="person(comment.by)" class="size-5 shrink-0 text-[0.5rem]" />
                     <div class="flex max-w-[85%] min-w-0 flex-col" :class="i > 0 && comment.by === me() ? 'items-end' : 'items-start'">
                         <p class="mb-0.5 px-1 text-2xs text-gray-500 dark:text-gray-400">{{ comment.by }} · {{ timeAgo(comment.at) }}</p>
                         <p class="rounded-xl bg-gray-100 px-3 py-2 whitespace-pre-wrap text-gray-800 dark:bg-gray-800 dark:text-gray-200" :class="i > 0 && comment.by === me() ? 'rounded-se-lg' : 'rounded-ss-lg'">
@@ -105,7 +105,7 @@ watch(activeThread, (id) => id === props.thread.id && nextTick(() => el.value?.s
             </ol>
             <ol v-else class="space-y-3">
                 <li v-for="comment in thread.comments" :key="comment.id" class="flex gap-2">
-                    <Avatar :user="{ name: comment.by }" class="size-6 shrink-0 rounded-full text-3xs" />
+                    <Avatar :user="person(comment.by)" class="size-6 shrink-0 rounded-full text-3xs" />
                     <div class="min-w-0 flex-1">
                         <p class="text-xs">
                             <span class="font-medium text-gray-900 dark:text-white">{{ comment.by }}</span>

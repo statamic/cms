@@ -18,6 +18,9 @@ const saved = read();
 export const people = { writer: 'Erin', approver: 'Jason' };
 // Anyone who can be @mentioned in a comment
 export const mentionable = ['Erin', 'Jason', 'Jack', 'Duncan'];
+// Photos for the people in the prototype; anyone without one gets their initials
+const photos = { Erin: 'https://uploads.statamic.com/cdn-cgi/image/width=96,height=96,fit=crop/avatars/erin-dalzell.jpg' };
+export const person = (name) => ({ name, avatar: photos[name] });
 
 export const workflow = reactive({
     // 'writer' suggests changes and submits them for review, 'approver' accepts or rejects them and publishes
