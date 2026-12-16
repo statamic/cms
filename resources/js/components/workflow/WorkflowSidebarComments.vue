@@ -106,6 +106,31 @@ watch(
 );
 onBeforeUnmount(() => document.removeEventListener('keydown', escapeAnywhere));
 
+// The rail runs from the top of the page, so the card can rise above the control when its comments don't fit below it: a spacer puts
+// it level with the control, and sticky positioning keeps its bottom on the window's as you scroll. Measured when it opens and when the
+// layout changes, never on scroll.
+const spacer = ref(0);
+function measureSpacer() {
+    const rail = card.value?.closest('.c-comments-rail');
+    const button = document.querySelector('[data-workflow-comments-open]');
+    if (!rail || !button) return;
+    const b = button.getBoundingClientRect();
+    const notchY = parseFloat(getComputedStyle(rail).getPropertyValue('--notch-y'));
+    spacer.value = Math.max(b.top + b.height / 2 - notchY - rail.getBoundingClientRect().top, 0);
+}
+const layoutObserver = new ResizeObserver(measureSpacer);
+watch(
+    [card, path],
+    () => {
+        layoutObserver.disconnect();
+        if (!grid.value) return;
+        layoutObserver.observe(grid.value);
+        measureSpacer();
+    },
+    { flush: 'post' },
+);
+onBeforeUnmount(() => layoutObserver.disconnect());
+
 const control = (p) => document.querySelector(`[data-workflow-comment-control="${CSS.escape(p)}"]`);
 
 // Closing drops a comment being written, and goes back to the field's comment control
@@ -128,27 +153,26 @@ function newComment(event) {
     <WorkflowQuotePreview />
     <!-- Escape anywhere in it closes it -->
     <Teleport v-if="path" :to="grid || 'body'">
-        <div :class="grid ? 'c-comments-rail' : 'contents'">
-            <div :class="grid ? ['c-comments-pin', { 'is-tall': tall }] : 'contents'">
-                <section
-                    ref="card"
-                    class="c-comments-card fixed z-(--z-index-modal) flex max-w-[calc(100vw-2rem)] flex-col rounded-xl border border-transparent"
-                    :data-place="grid ? 'rail' : 'corner'"
-                    @keydown.esc="close"
-                    :aria-label="__('Comments on :field', { field: label })"
-                >
-                    <!-- A notch on the card's left, pointing at the comment control -->
-                    <span v-if="grid" class="c-comments-notch" aria-hidden="true" />
-                    <header class="flex items-center gap-2 py-2 ps-3 pe-1.5">
-                        <span class="flex-1 truncate text-xs font-medium text-gray-700 dark:text-gray-300">{{ label }}</span>
-                        <Button size="xs" variant="ghost" icon="x" :aria-label="__('Close')" @click="close" />
-                    </header>
-                    <div class="min-h-0 flex-1 space-y-3 overflow-y-auto px-3 pb-3">
-                        <WorkflowComments :reference="reference" :path="path" compact chat />
-                        <Button v-if="composingPath !== path" size="xs" icon="plus" :text="__('New comment')" @mousedown.prevent @click="newComment" />
-                    </div>
-                </section>
-            </div>
+        <div :class="grid ? ['c-comments-rail', { 'is-tall': tall }] : 'contents'">
+            <div v-if="grid" :style="{ height: `${spacer}px` }" />
+            <!-- A notch on the card's left, pointing at the comment control -->
+            <span v-if="grid" class="c-comments-notch" aria-hidden="true" />
+            <section
+                ref="card"
+                class="c-comments-card fixed z-(--z-index-modal) flex max-w-[calc(100vw-2rem)] flex-col rounded-xl border border-transparent"
+                :data-place="grid ? 'rail' : 'corner'"
+                @keydown.esc="close"
+                :aria-label="__('Comments on :field', { field: label })"
+            >
+                <header class="flex items-center gap-2 py-2 ps-3 pe-1.5">
+                    <span class="flex-1 truncate text-xs font-medium text-gray-700 dark:text-gray-300">{{ label }}</span>
+                    <Button size="xs" variant="ghost" icon="x" :aria-label="__('Close')" @click="close" />
+                </header>
+                <div class="min-h-0 flex-1 space-y-3 overflow-y-auto px-3 pb-3">
+                    <WorkflowComments :reference="reference" :path="path" compact chat />
+                    <Button v-if="composingPath !== path" size="xs" icon="plus" :text="__('New comment')" @mousedown.prevent @click="newComment" />
+                </div>
+            </section>
         </div>
     </Teleport>
 </template>
@@ -159,7 +183,7 @@ function newComment(event) {
     anchor-name: --workflow-field;
 }
 
-/* A rail as wide as the sidebar, from beside the field's comment button (its notch level with the button) to the field's end */
+/* A rail as wide as the sidebar, beside the comment button, from the page's top to the field's end */
 div:has(> aside > [data-workflow-sidebar]) {
     position: relative;
 }
@@ -171,42 +195,49 @@ div:has(> aside > [data-workflow-sidebar]) {
     z-index: 10;
     position-anchor: --workflow-field;
     --notch-y: 21px;
-    top: calc(anchor(--workflow-comment-button center) - var(--notch-y));
+    top: 0;
     bottom: anchor(bottom);
     left: calc(anchor(--workflow-comment-button right) + 0.75rem);
     width: anchor-size(--workflow-sidebar width);
     pointer-events: none;
 }
-/* Sticks with no height, so it rides the field's end and the card hangs below it */
-.c-comments-pin {
-    height: 0;
-}
-/* On fields taller than 75vh, as the comment badge does */
-.c-comments-pin.is-tall {
-    position: sticky;
-    top: 0.75rem;
-}
+/* Level with the control (see spacer), its bottom kept on the window's so it rises when it won't fit */
 .c-comments-card[data-place='rail'] {
-    position: relative;
+    position: sticky;
+    bottom: 12px;
     width: 100%;
     max-width: none;
     max-height: calc(100dvh - 7rem);
     min-height: 12rem;
     pointer-events: auto;
 }
-.c-comments-notch {
-    position: absolute;
-    inset-inline-start: -5px;
-    /* Centred on --notch-y, less half its 8px and the card's 1px border */
-    top: calc(var(--notch-y) - 5px);
-    width: 8px;
-    height: 8px;
-    rotate: 45deg;
-    background: inherit;
-    border-inline-start: 1px solid var(--color-gray-200);
-    border-bottom: 1px solid var(--color-gray-200);
+/* On fields taller than 75vh it sticks to the top too, as the comment badge does */
+.is-tall > :is(.c-comments-card, .c-comments-notch) {
+    position: sticky;
+    top: 0.75rem;
 }
-.dark .c-comments-notch {
+/* Takes no room; its diamond sits on the card's left edge at --notch-y, level with the control */
+.c-comments-notch {
+    position: relative;
+    /* Above the card, so the card's edge breaks where the notch joins */
+    z-index: 5;
+    display: block;
+    height: 0;
+    &::before {
+        content: '';
+        position: absolute;
+        top: calc(var(--notch-y) - 4px);
+        left: -4px;
+        width: 8px;
+        height: 8px;
+        rotate: 45deg;
+        background: white;
+        border-inline-start: 1px solid var(--color-gray-200);
+        border-bottom: 1px solid var(--color-gray-200);
+    }
+}
+.dark .c-comments-notch::before {
+    background: var(--color-gray-900);
     border-color: var(--color-gray-700);
 }
 
