@@ -432,7 +432,7 @@ function comment(event) {
     background-color: rgb(161 98 7 / 0.2);
     text-decoration-color: var(--color-yellow-700);
 }
-/* A thread's quote in the card, marked as in the field: full wash when lit, others wavy meanwhile */
+/* A thread's quote in the card, marked as in the field: washed when lit, others just underlined */
 .c-thread-quote {
     width: fit-content;
     background-color: oklch(from var(--color-yellow-100) l c h / 0.6);
@@ -443,11 +443,10 @@ function comment(event) {
 :is([data-active] .c-thread-quote, p.c-thread-quote) { background-color: var(--color-yellow-100); }
 .c-comments-card:has([data-active]) [data-workflow-thread]:not([data-active]) .c-thread-quote {
     background-color: transparent;
-    text-decoration: underline wavy var(--color-yellow-400) 1px;
 }
 .dark .c-thread-quote { background-color: rgb(161 98 7 / 0.2); color: var(--color-gray-200); text-decoration-color: var(--color-yellow-700); }
 .dark :is([data-active] .c-thread-quote, p.c-thread-quote) { background-color: rgb(161 98 7 / 0.4); }
-.dark .c-comments-card:has([data-active]) [data-workflow-thread]:not([data-active]) .c-thread-quote { background-color: transparent; text-decoration-color: var(--color-yellow-600); }
+.dark .c-comments-card:has([data-active]) [data-workflow-thread]:not([data-active]) .c-thread-quote { background-color: transparent; }
 
 /* The thread that's lit up, and the words a new comment quotes as you write it */
 ::highlight(workflow-comment-active) {
@@ -460,13 +459,13 @@ function comment(event) {
     text-decoration-color: var(--color-yellow-700);
 }
 
-/* The other quotes while one thread's lit up: no wash, and a thin wavy yellow underline */
+/* The other quotes while one thread's lit up: the lit quote's underline, without its wash */
 ::highlight(workflow-comment-dim) {
-    text-decoration: underline wavy var(--color-yellow-400) 1px;
+    text-decoration: underline solid var(--color-yellow-300) 2px;
     text-underline-offset: 3px;
 }
 .dark ::highlight(workflow-comment-dim) {
-    text-decoration-color: var(--color-yellow-600);
+    text-decoration-color: var(--color-yellow-700);
 }
 
 /* A strip down the field's right border, from its first line to its end */
