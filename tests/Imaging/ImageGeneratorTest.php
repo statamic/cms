@@ -23,7 +23,7 @@ use Statamic\Facades\Glide;
 use Statamic\Facades\Image;
 use Statamic\Imaging\GuzzleAdapter;
 use Statamic\Imaging\ImageGenerator;
-use Statamic\Imaging\RemoteUrlValidator;
+use Statamic\Support\RemoteUrlValidator;
 use Statamic\Support\Str;
 use Tests\PreventSavingStacheItemsToDisk;
 use Tests\TestCase;

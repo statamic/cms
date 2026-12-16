@@ -1,11 +1,13 @@
 <?php
 
-namespace Tests\Imaging;
+namespace Tests\Support;
 
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
 use Statamic\Exceptions\InvalidRemoteUrlException;
-use Statamic\Imaging\RemoteUrlValidator;
+use Statamic\Exceptions\NonPublicRemoteUrlException;
+use Statamic\Exceptions\UnresolvableRemoteUrlException;
+use Statamic\Support\RemoteUrlValidator;
 use Tests\TestCase;
 
 class RemoteUrlValidatorTest extends TestCase
@@ -75,7 +77,7 @@ class RemoteUrlValidatorTest extends TestCase
     #[Test]
     public function it_blocks_hosts_that_resolve_to_non_public_ips()
     {
-        $this->expectException(InvalidRemoteUrlException::class);
+        $this->expectException(NonPublicRemoteUrlException::class);
         $this->expectExceptionMessage('Destination IP is not publicly routable.');
 
         $this->validator(fn () => [['ip' => '127.0.0.1']])->resolve('https://internal.test/foo.jpg');
@@ -84,7 +86,7 @@ class RemoteUrlValidatorTest extends TestCase
     #[Test]
     public function it_blocks_ip_literals_in_non_public_ranges()
     {
-        $this->expectException(InvalidRemoteUrlException::class);
+        $this->expectException(NonPublicRemoteUrlException::class);
         $this->expectExceptionMessage('Destination IP is not publicly routable.');
 
         $this->validator()->resolve('http://169.254.169.254/latest/meta-data/');
@@ -94,7 +96,7 @@ class RemoteUrlValidatorTest extends TestCase
     #[DataProvider('nonPublicIpv6Provider')]
     public function it_blocks_hosts_that_resolve_to_non_public_ipv6_addresses($ip)
     {
-        $this->expectException(InvalidRemoteUrlException::class);
+        $this->expectException(NonPublicRemoteUrlException::class);
         $this->expectExceptionMessage('Destination IP is not publicly routable.');
 
         $this->validator(fn () => [['ipv6' => $ip]])->resolve('https://internal.test/foo.jpg');
@@ -173,7 +175,7 @@ class RemoteUrlValidatorTest extends TestCase
     #[DataProvider('nonPublicIpv4Provider')]
     public function it_blocks_hosts_that_resolve_to_non_public_ipv4_addresses($ip)
     {
-        $this->expectException(InvalidRemoteUrlException::class);
+        $this->expectException(NonPublicRemoteUrlException::class);
         $this->expectExceptionMessage('Destination IP is not publicly routable.');
 
         $this->validator(fn () => [['ip' => $ip]])->resolve('https://internal.test/foo.jpg');
@@ -183,7 +185,7 @@ class RemoteUrlValidatorTest extends TestCase
     #[DataProvider('nonPublicIpv4Provider')]
     public function it_blocks_non_public_ipv4_literal_hosts($ip)
     {
-        $this->expectException(InvalidRemoteUrlException::class);
+        $this->expectException(NonPublicRemoteUrlException::class);
         $this->expectExceptionMessage('Destination IP is not publicly routable.');
 
         $this->validator()->resolve("https://{$ip}/foo.jpg");
@@ -277,7 +279,7 @@ class RemoteUrlValidatorTest extends TestCase
     #[Test]
     public function it_blocks_hosts_that_cannot_be_resolved()
     {
-        $this->expectException(InvalidRemoteUrlException::class);
+        $this->expectException(UnresolvableRemoteUrlException::class);
         $this->expectExceptionMessage('Unable to resolve URL host.');
 
         $this->validator(fn () => [])->resolve('https://unknown.test/foo.jpg');
@@ -337,7 +339,7 @@ class RemoteUrlValidatorTest extends TestCase
     #[Test]
     public function it_resolves_the_host_when_validating()
     {
-        $this->expectException(InvalidRemoteUrlException::class);
+        $this->expectException(UnresolvableRemoteUrlException::class);
         $this->expectExceptionMessage('Unable to resolve URL host.');
 
         $this->validator()->validate('https://unknown.test/foo.jpg');
@@ -347,5 +349,28 @@ class RemoteUrlValidatorTest extends TestCase
     public function it_includes_an_explicit_port_in_the_parsed_base()
     {
         $this->assertSame('http://example.com:8080', $this->validator()->parse('http://example.com:8080/foo.jpg')['base']);
+    }
+
+    #[Test]
+    public function the_deprecated_imaging_validator_still_validates_urls()
+    {
+        $this->expectException(NonPublicRemoteUrlException::class);
+
+        (new \Statamic\Imaging\RemoteUrlValidator(fn () => [['ip' => '127.0.0.1']]))->resolve('https://internal.test/foo.jpg');
+    }
+
+    #[Test]
+    public function it_does_not_report_an_invalid_resolved_ip_as_non_public()
+    {
+        try {
+            $this->validator(fn () => [['ip' => 'not-an-ip']])->resolve('https://example.com/foo.jpg');
+        } catch (InvalidRemoteUrlException $e) {
+            $this->assertNotInstanceOf(NonPublicRemoteUrlException::class, $e);
+            $this->assertNotInstanceOf(UnresolvableRemoteUrlException::class, $e);
+
+            return;
+        }
+
+        $this->fail('An invalid resolved IP should be rejected.');
     }
 }

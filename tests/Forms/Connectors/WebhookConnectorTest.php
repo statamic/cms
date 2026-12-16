@@ -16,7 +16,7 @@ use Statamic\Facades\Site;
 use Statamic\Facades\User;
 use Statamic\Forms\Connectors\Webhook;
 use Statamic\Forms\Connectors\Webhooks\SendWebhook;
-use Statamic\Imaging\RemoteUrlValidator;
+use Statamic\Support\RemoteUrlValidator;
 use Tests\PreventSavingStacheItemsToDisk;
 use Tests\TestCase;
 
