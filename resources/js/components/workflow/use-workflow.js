@@ -290,7 +290,7 @@ export const caretQuote = ref(null);
 function readCaretQuote() {
     const caret = window.getSelection();
     const inEditor = caret?.isCollapsed && caret.anchorNode?.parentElement?.closest('[data-workflow-field] [contenteditable="true"]');
-    const hit = inEditor && painted.ranges.find(({ range }) => range.isPointInRange(caret.anchorNode, caret.anchorOffset));
+    const hit = (inEditor && painted.ranges.find(({ range }) => range.isPointInRange(caret.anchorNode, caret.anchorOffset))) || null;
     if (hit?.thread.id !== caretQuote.value?.thread.id) caretQuote.value = hit ? { thread: hit.thread, range: hit.range } : null;
 }
 
