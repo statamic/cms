@@ -176,6 +176,7 @@ export default {
             if (!entry) {
                 const controller = new AbortController();
                 entry = { cacheKey, controller, subscribers: 0 };
+
                 entry.promise = this.$axios
                     .get(this.url, { params: this.parameters, signal: controller.signal })
                     .then((response) => {
@@ -187,6 +188,7 @@ export default {
                             inFlightRequests.delete(cacheKey);
                         }
                     });
+
                 inFlightRequests.set(cacheKey, entry);
             }
 
