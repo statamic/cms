@@ -228,12 +228,11 @@ const onPointerMove = (event) => {
     });
 };
 
-// The quote under the pointer, {thread, range}: its underline deepens, and its first comment shows under it (WorkflowQuotePreview)
+// The quote under the pointer, {thread, range}: its first comment shows under it (WorkflowQuotePreview)
 export const hoveredQuote = ref(null);
 function hoverQuote(hit) {
     if (hit?.thread.id === hoveredQuote.value?.thread.id) return;
     hoveredQuote.value = hit ? { thread: hit.thread, range: hit.range } : null;
-    CSS.highlights?.set('workflow-comment-hover', new Highlight(...(hit ? [hit.range] : [])));
 }
 document.addEventListener('scroll', () => hoveredQuote.value && hoverQuote(null), { capture: true, passive: true });
 

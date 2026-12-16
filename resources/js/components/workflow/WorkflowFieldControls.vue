@@ -435,12 +435,12 @@ function comment(event) {
 /* The thread that's lit up, and the words a new comment quotes as you write it */
 ::highlight(workflow-comment-active) {
     background-color: var(--color-yellow-100);
-    text-decoration: underline solid var(--color-yellow-500) 2px;
+    text-decoration: underline solid var(--color-yellow-300) 2px;
     text-underline-offset: 3px;
 }
 .dark ::highlight(workflow-comment-active) {
     background-color: rgb(161 98 7 / 0.4);
-    text-decoration-color: var(--color-yellow-500);
+    text-decoration-color: var(--color-yellow-700);
 }
 
 /* The other quotes while one thread's lit up: no wash, and a thin wavy yellow underline */
@@ -452,11 +452,6 @@ function comment(event) {
     text-decoration-color: var(--color-yellow-600);
 }
 
-/* Quoted words under the pointer: a deeper underline */
-::highlight(workflow-comment-hover) {
-    text-decoration: underline solid var(--color-yellow-500) 2px;
-    text-underline-offset: 3px;
-}
 /* A strip down the field's right border, from its first line to its end */
 .c-comment-badge-place {
     position: absolute;
