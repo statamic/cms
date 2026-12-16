@@ -46,7 +46,7 @@ import axios from 'axios';
 const optionsCache = new Map();
 const inFlightRequests = new Map();
 
-router.on('before', () => optionsCache.clear());
+router.on('start', () => optionsCache.clear());
 window.addEventListener('popstate', () => optionsCache.clear());
 
 function detachFromInFlightRequest(component) {
@@ -131,7 +131,7 @@ export default {
     created() {
         if (!this.typeahead) this.loadOptions();
 
-        this.removeNavigationListener = router.on('before', () => {
+        this.removeNavigationListener = router.on('start', () => {
             detachFromInFlightRequest(this);
             if (this.abortController) this.abortController.abort();
         });

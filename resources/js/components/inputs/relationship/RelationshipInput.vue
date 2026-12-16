@@ -274,7 +274,7 @@ export default {
     },
 
     created() {
-        this.removeNavigationListener = router.on('before', () => {
+        this.removeNavigationListener = router.on('start', () => {
             detachFromInFlightRequest(this);
         });
     },

@@ -1,17 +1,6 @@
 import { flushPromises, mount } from '@vue/test-utils';
 import { describe, expect, test, vi } from 'vitest';
 
-const navigationListeners = vi.hoisted(() => []);
-
-vi.mock('@inertiajs/vue3', () => ({
-    router: {
-        on: (event, callback) => {
-            if (event === 'before') navigationListeners.push(callback);
-            return () => navigationListeners.splice(navigationListeners.indexOf(callback), 1);
-        },
-    },
-}));
-
 globalThis.__ = (key) => key;
 
 import { data_get } from '@/bootstrap/globals.js';
@@ -110,6 +99,20 @@ describe('SelectField options', () => {
         second.unmount();
     });
 
+    /** @see https://github.com/statamic/cms/issues/16270 */
+    test('still loads options when a navigation is cancelled', async () => {
+        const get = respondAfterAbortCheck();
+
+        const wrapper = mountWithAxios('/test/cancelled-navigation', get);
+        document.dispatchEvent(new CustomEvent('inertia:before', { cancelable: true }));
+        await new Promise((resolve) => setTimeout(resolve));
+        await flushPromises();
+
+        expect(wrapper.vm.options).toEqual(options);
+
+        wrapper.unmount();
+    });
+
     async function mountAndSettle(url, get, props = {}) {
         const wrapper = mountWithAxios(url, get, props);
         await flushPromises();
@@ -123,7 +126,7 @@ describe('SelectField options', () => {
         (await mountAndSettle('/test/navigation', get)).unmount();
         expect(get).toHaveBeenCalledTimes(1);
 
-        navigationListeners.forEach((listener) => listener());
+        document.dispatchEvent(new CustomEvent('inertia:start'));
         (await mountAndSettle('/test/navigation', get)).unmount();
         expect(get).toHaveBeenCalledTimes(2);
     });
