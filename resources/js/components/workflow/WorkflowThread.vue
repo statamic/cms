@@ -26,14 +26,22 @@ function toggle(resolved) {
 
 const first = computed(() => props.thread.comments[0]);
 
-// Pointing at the thread, or moving into it, lights up its words in the field; clicking its words there scrolls it into view here
+// Clicking the thread, or moving focus into it, lights up its words in the field until you click or move focus elsewhere; clicking
+// its words there scrolls it into view here
 const el = ref(null);
 const light = () => (activeThread.value = props.thread.id);
 const unlight = (event) => {
-    const still = event.type === 'mouseleave' ? el.value?.contains(document.activeElement) : el.value?.contains(event.relatedTarget) || el.value?.matches(':hover');
-    if (still) return;
+    if (el.value?.contains(event.type === 'pointerdown' ? event.target : event.relatedTarget)) return;
     if (activeThread.value === props.thread.id) activeThread.value = null;
 };
+watch(
+    () => activeThread.value === props.thread.id,
+    (lit, _, onCleanup) => {
+        if (!lit) return;
+        document.addEventListener('pointerdown', unlight, true);
+        onCleanup(() => document.removeEventListener('pointerdown', unlight, true));
+    },
+);
 watch(activeThread, (id) => id === props.thread.id && nextTick(() => el.value?.scrollIntoView({ block: 'nearest', behavior: 'smooth' })));
 </script>
 
@@ -42,8 +50,7 @@ watch(activeThread, (id) => id === props.thread.id && nextTick(() => el.value?.s
         ref="el"
         data-workflow-thread
         :data-active="activeThread === thread.id || null"
-        @mouseenter="light"
-        @mouseleave="unlight"
+        @click="light"
         @focusin="light"
         @focusout="unlight"
         :data-resolved="thread.resolved || null"

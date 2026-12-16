@@ -246,14 +246,19 @@ test('a writer suggests, and a reviewer edits directly', () => {
     expect(suggesting()).toBe(false);
 });
 
-test('a thread lights up its words while you point at it, and its quote selects them in the field', async () => {
+test('clicking a thread lights up its words until you click elsewhere, and its quote selects them in the field', async () => {
     document.body.innerHTML = '<div data-workflow-field="intro"><textarea>New seeds are in</textarea></div>';
     const thread = startThread(ref, { path: 'intro', label: 'Intro', quote: 'seeds', text: 'Which seeds?' });
     const wrapper = mount(WorkflowThread, { props: { thread }, global });
 
+    activeThread.value = null;
     await wrapper.trigger('mouseenter');
+    expect(activeThread.value).toBe(null);
+    await wrapper.trigger('click');
     expect(activeThread.value).toBe(thread.id);
-    await wrapper.trigger('mouseleave');
+    await wrapper.trigger('pointerdown');
+    expect(activeThread.value).toBe(thread.id);
+    document.body.dispatchEvent(new Event('pointerdown', { bubbles: true }));
     expect(activeThread.value).toBe(null);
 
     await wrapper.find('button').trigger('click');
