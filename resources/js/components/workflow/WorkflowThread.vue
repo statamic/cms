@@ -76,6 +76,18 @@ watch(activeThread, (id) => id === props.thread.id && nextTick(() => el.value?.s
         >
             {{ thread.quote }}
         </button>
+        <!-- Resolve, a circled tick in the thread's top corner, after the quote in Tab order -->
+        <Button
+            v-if="!thread.resolved"
+            data-resolve-toggle
+            size="xs"
+            icon="checkmark-circle"
+            variant="ghost"
+            class="c-resolve-corner rounded-full"
+            :aria-label="__('Resolve')"
+            v-tooltip="__('Resolve')"
+            @click="toggle(true)"
+        />
 
         <template v-if="thread.resolved">
             <div class="flex items-center justify-between gap-2">
@@ -120,15 +132,19 @@ watch(activeThread, (id) => id === props.thread.id && nextTick(() => el.value?.s
                     </div>
                 </li>
             </ol>
-            <div class="mt-3 flex items-start gap-2">
-                <WorkflowCommentBox class="flex-1" :placeholder="__('Reply')" :send-text="__('Reply')" :cancellable="false" @send="reply(thread, $event)" />
-                <Button data-resolve-toggle size="sm" icon="checkmark" variant="ghost" :aria-label="__('Resolve')" v-tooltip="__('Resolve')" @click="toggle(true)" />
-            </div>
+            <WorkflowCommentBox class="mt-3" :placeholder="__('Reply')" :send-text="__('Reply')" :cancellable="false" @send="reply(thread, $event)" />
         </template>
     </article>
 </template>
 
 <style>
+/* Resolve's circled tick sits in the thread's top-right corner, clear of the quote */
+[data-workflow-thread]:has(> .c-resolve-corner) { position: relative; }
+[data-workflow-thread]:has(> .c-resolve-corner) > .c-thread-quote { margin-inline-end: 1.75rem; }
+/* -3px puts the tick's centre on the right-hand avatars' centre */
+.c-resolve-corner { position: absolute; top: 0.625rem; inset-inline-end: -3px; }
+.c-resolve-corner svg { width: 13px !important; height: 13px !important; }
+[data-workflow-thread]:first-child > .c-resolve-corner { top: -0.125rem; }
 /* 20px between messages when the person changes, instead of 10px */
 .c-chat > li:has(+ [data-new-person]) { margin-bottom: 1.25rem; }
 </style>
