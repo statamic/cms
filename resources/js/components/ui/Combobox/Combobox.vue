@@ -415,6 +415,10 @@ function onBlur(e: FocusEvent) {
     let isInsideDropdown = 'rekaCollectionItem' in ((e.relatedTarget as HTMLElement | null)?.dataset ?? {});
     if (isInsideDropdown) return;
 
+    // Selecting an option moves focus to the trigger while the search query is still in the input.
+    let isMovingToTrigger = e.relatedTarget === triggerRef.value?.$el;
+    if (isMovingToTrigger) return;
+
     pushTaggableOption(e);
 }
 
