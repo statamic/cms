@@ -1,13 +1,16 @@
-import { expect, test, vi } from 'vitest';
-import { mount } from '@vue/test-utils';
+import { afterEach, expect, test, vi } from 'vitest';
+import { enableAutoUnmount, mount } from '@vue/test-utils';
 import Uploader from '@/components/assets/Uploader.vue';
 
-function mountUploader(methods = {}) {
+enableAutoUnmount(afterEach);
+
+function mountUploader(methods = {}, options = {}) {
     return mount(
         { ...Uploader, methods: { ...Uploader.methods, ...methods } },
         {
             props: { url: '/cp/assets', path: 'current' },
             slots: { default: '<div class="content" />' },
+            ...options,
         },
     );
 }
@@ -45,8 +48,7 @@ test.each([
     ['from the uploader out of it ends', null, 'body', false],
     ['from a child out of the window ends', '.content', null, false],
 ])('a file dragleave %s dragging', (_, fromSelector, relatedSelector, dragging) => {
-    const wrapper = mountUploader();
-    document.body.appendChild(wrapper.element);
+    const wrapper = mountUploader({}, { attachTo: document.body });
     wrapper.element.dispatchEvent(dragEvent('dragenter', ['Files']));
 
     const event = dragEvent('dragleave', ['Files']);
@@ -56,7 +58,6 @@ test.each([
     from.dispatchEvent(event);
 
     expect(wrapper.vm.dragging).toBe(dragging);
-    wrapper.element.remove();
 });
 
 test.each([['dragenter'], ['dragover'], ['drop']])('a non-file %s is ignored', (type) => {
