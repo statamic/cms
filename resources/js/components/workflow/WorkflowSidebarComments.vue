@@ -165,7 +165,10 @@ function newComment(event) {
                 :aria-label="__('Comments on :field', { field: label })"
             >
                 <header class="flex items-center gap-2 py-2 ps-3 pe-1.5">
-                    <span class="flex-1 truncate text-xs font-medium text-gray-700 dark:text-gray-300">{{ label }}</span>
+                    <span class="flex min-w-0 flex-1 items-baseline gap-1.5 text-xs">
+                        <span class="shrink-0 text-gray-500 dark:text-gray-400">{{ __('Comments on') }}</span>
+                        <span class="truncate font-medium text-gray-700 dark:text-gray-300">{{ label }}</span>
+                    </span>
                     <Button size="xs" variant="ghost" icon="x" :aria-label="__('Close')" @click="close" />
                 </header>
                 <div class="min-h-0 flex-1 space-y-3 overflow-y-auto px-3 pb-3">
