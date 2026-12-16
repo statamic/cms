@@ -114,10 +114,8 @@ export default {
         },
 
         dragleave(e) {
-            // When dragging over a child, the parent will trigger a dragleave.
-            if (e.target !== e.currentTarget) return;
-
-            // Moving onto a child that accepts pointer events (like a folder) leaves the root without leaving the uploader.
+            // Moving between elements inside the uploader (like onto a folder) isn't leaving it. A cancelled
+            // drag or one that leaves the window has no related target, wherever it started.
             if (e.currentTarget.contains(e.relatedTarget)) return;
 
             this.dragging = false;

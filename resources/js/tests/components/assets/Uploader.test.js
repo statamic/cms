@@ -41,18 +41,22 @@ test('a file dragenter sets dragging', async () => {
 });
 
 test.each([
-    ['onto a child keeps', '.content', true],
-    ['out of the uploader ends', null, false],
-])('a file dragleave %s dragging', (_, relatedSelector, dragging) => {
+    ['from the uploader onto a child keeps', null, '.content', true],
+    ['from the uploader out of it ends', null, 'body', false],
+    ['from a child out of the window ends', '.content', null, false],
+])('a file dragleave %s dragging', (_, fromSelector, relatedSelector, dragging) => {
     const wrapper = mountUploader();
+    document.body.appendChild(wrapper.element);
     wrapper.element.dispatchEvent(dragEvent('dragenter', ['Files']));
 
     const event = dragEvent('dragleave', ['Files']);
-    const relatedTarget = relatedSelector ? wrapper.element.querySelector(relatedSelector) : document.body;
+    const relatedTarget = relatedSelector ? document.querySelector(relatedSelector) : null;
     Object.defineProperty(event, 'relatedTarget', { value: relatedTarget });
-    wrapper.element.dispatchEvent(event);
+    const from = fromSelector ? wrapper.element.querySelector(fromSelector) : wrapper.element;
+    from.dispatchEvent(event);
 
     expect(wrapper.vm.dragging).toBe(dragging);
+    wrapper.element.remove();
 });
 
 test.each([['dragenter'], ['dragover'], ['drop']])('a non-file %s is ignored', (type) => {
