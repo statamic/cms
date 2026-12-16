@@ -1,11 +1,11 @@
 <script setup>
 import { computed, onBeforeUnmount, ref, watch } from 'vue';
 import { Avatar } from '@ui';
-import { hoveredQuote, caretQuote, person } from './use-workflow.js';
+import { caretQuote, person } from './use-workflow.js';
 
-// Prototype: a small read-only card under the quoted words being pointed at, or that the text cursor's in, with the thread's first
-// comment. Placed each frame while it shows, as the page can scroll under the cursor.
-const preview = computed(() => hoveredQuote.value ?? caretQuote.value);
+// Prototype: a small read-only card under the quoted words the text cursor's in, with the thread's first comment. Not on hover,
+// where the count bubble is enough. Placed each frame while it shows, as the page can scroll under the cursor.
+const preview = computed(() => caretQuote.value);
 const previewAt = ref(null);
 let previewFrame = null;
 function placePreview() {
