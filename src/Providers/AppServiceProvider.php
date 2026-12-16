@@ -284,8 +284,6 @@ class AppServiceProvider extends ServiceProvider
         });
 
         $this->registerSerializableClasses();
-
-        $this->app->bindIf(\Statamic\Support\RemoteUrlValidator::class, fn ($app) => $app->make(\Statamic\Imaging\RemoteUrlValidator::class));
     }
 
     private function registerSerializableClasses()

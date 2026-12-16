@@ -2,15 +2,11 @@
 
 namespace Tests\Support;
 
-use GuzzleHttp\ClientInterface;
-use GuzzleHttp\Psr7\Response;
-use Mockery;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
 use Statamic\Exceptions\InvalidRemoteUrlException;
 use Statamic\Exceptions\NonPublicRemoteUrlException;
 use Statamic\Exceptions\UnresolvableRemoteUrlException;
-use Statamic\Imaging\GuzzleAdapter;
 use Statamic\Support\RemoteUrlValidator;
 use Tests\TestCase;
 
@@ -361,21 +357,6 @@ class RemoteUrlValidatorTest extends TestCase
         $this->expectException(NonPublicRemoteUrlException::class);
 
         (new \Statamic\Imaging\RemoteUrlValidator(fn () => [['ip' => '127.0.0.1']]))->resolve('https://internal.test/foo.jpg');
-    }
-
-    #[Test]
-    public function core_uses_a_validator_bound_to_the_deprecated_imaging_class()
-    {
-        $this->app->bind(\Statamic\Imaging\RemoteUrlValidator::class, fn () => new \Statamic\Imaging\RemoteUrlValidator(fn () => [['ip' => '93.184.216.99']]));
-
-        $client = Mockery::mock(ClientInterface::class);
-        $client->shouldReceive('request')->once()->andReturnUsing(function ($method, $url, $options) {
-            $this->assertSame(['example.com:443:93.184.216.99'], $options['curl'][CURLOPT_RESOLVE]);
-
-            return new Response(200, [], 'image-bytes');
-        });
-
-        $this->assertSame('image-bytes', (new GuzzleAdapter('https://example.com', $client))->read('foo.jpg'));
     }
 
     #[Test]
