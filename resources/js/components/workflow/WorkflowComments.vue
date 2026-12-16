@@ -63,7 +63,7 @@ function newComment(event) {
             <p v-if="!compact" class="mb-2 text-2xs font-medium text-gray-500 uppercase dark:text-gray-400">
                 {{ composing.path ? __('On :field', { field: composing.label || composing.path }) : __('On the whole entry') }}
             </p>
-            <p v-if="composing.quote" class="mb-2 border-s-2 border-yellow-400 ps-2 text-xs text-gray-600 italic dark:text-gray-400">{{ composing.quote }}</p>
+            <p v-if="composing.quote" class="c-thread-quote mb-2 text-xs text-gray-600 dark:text-gray-400">{{ composing.quote }}</p>
             <WorkflowCommentBox ref="box" @send="send" @cancel="cancel" />
         </div>
 

@@ -432,6 +432,23 @@ function comment(event) {
     background-color: rgb(161 98 7 / 0.2);
     text-decoration-color: var(--color-yellow-700);
 }
+/* A thread's quote in the card, marked as in the field: full wash when lit, others wavy meanwhile */
+.c-thread-quote {
+    width: fit-content;
+    background-color: oklch(from var(--color-yellow-100) l c h / 0.6);
+    color: var(--color-gray-800);
+    text-decoration: underline solid var(--color-yellow-300) 2px;
+    text-underline-offset: 3px;
+}
+:is([data-active] .c-thread-quote, p.c-thread-quote) { background-color: var(--color-yellow-100); }
+.c-comments-card:has([data-active]) [data-workflow-thread]:not([data-active]) .c-thread-quote {
+    background-color: transparent;
+    text-decoration: underline wavy var(--color-yellow-400) 1px;
+}
+.dark .c-thread-quote { background-color: rgb(161 98 7 / 0.2); color: var(--color-gray-200); text-decoration-color: var(--color-yellow-700); }
+.dark :is([data-active] .c-thread-quote, p.c-thread-quote) { background-color: rgb(161 98 7 / 0.4); }
+.dark .c-comments-card:has([data-active]) [data-workflow-thread]:not([data-active]) .c-thread-quote { background-color: transparent; text-decoration-color: var(--color-yellow-600); }
+
 /* The thread that's lit up, and the words a new comment quotes as you write it */
 ::highlight(workflow-comment-active) {
     background-color: var(--color-yellow-100);

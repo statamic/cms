@@ -65,7 +65,7 @@ watch(activeThread, (id) => id === props.thread.id && nextTick(() => el.value?.s
         <button
             v-if="thread.quote"
             type="button"
-            class="mb-2 block w-full cursor-pointer border-s-2 border-yellow-400 ps-2 text-start text-xs text-gray-600 italic hover:text-gray-900 focus-visible:text-gray-900 dark:text-gray-400 dark:hover:text-white dark:focus-visible:text-white"
+            class="c-thread-quote mb-2 block w-full cursor-pointer text-start text-xs text-gray-600 hover:text-gray-900 focus-visible:text-gray-900 dark:text-gray-400 dark:hover:text-white dark:focus-visible:text-white"
             v-tooltip="__('Show in the field')"
             @click="showQuote(thread)"
         >
