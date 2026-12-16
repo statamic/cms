@@ -60,5 +60,8 @@ onBeforeUnmount(() => layout.disconnect());
     box-shadow: 0 1px 1px rgb(0 0 0 / 0.08), 0 2px 4px rgb(0 0 0 / 0.08);
     pointer-events: none;
 }
+/* Fades in as it appears */
+.c-quote-count { transition: opacity 150ms ease-out; }
+@starting-style { .c-quote-count { opacity: 0; } }
 .dark .c-quote-count { border-color: var(--color-yellow-700); background: rgb(161 98 7 / 0.4); color: var(--color-gray-100); }
 </style>
