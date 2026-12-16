@@ -478,6 +478,7 @@ export default {
                 folders: this.folders,
                 maxFiles: this.maxFiles,
                 restrictFolderNavigation: this.restrictFolderNavigation,
+                canUpload: this.canUpload,
                 path: this.path,
                 selectedAssets: this.selectedAssets,
                 moving: this.moving,
@@ -504,6 +505,7 @@ export default {
                 'prevent-dragging': (preventDragging) => (this.preventDragging = preventDragging),
                 'dragging-movable': (movable) => (this.draggingMovable = movable),
                 'move-items': this.moveItems,
+                'upload-to-folder': this.uploadToFolder,
                 'update:creatingFolderError': (value) => (this.creatingFolderError = value),
             };
         },
@@ -977,6 +979,10 @@ export default {
         uploadError(upload, uploads) {
             this.uploads = uploads;
             this.$toast.error(upload.errorMessage);
+        },
+
+        uploadToFolder(event, path) {
+            (this.uploader || this.$refs.internalUploader).drop(event, path);
         },
 
         uploadsUpdated(uploads) {

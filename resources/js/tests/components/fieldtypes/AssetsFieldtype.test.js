@@ -294,7 +294,7 @@ test.each([
     uploader.element.dispatchEvent(dragEvent('drop'));
     await field.vm.$nextTick();
 
-    expect(addFile).toHaveBeenCalledWith(file);
+    expect(addFile).toHaveBeenCalledWith(file, { folder: '/' });
     expect(uploader.vm.dragging).toBe(false);
     expect(field.find('[role="status"]').attributes('style')).toContain('display: none');
 

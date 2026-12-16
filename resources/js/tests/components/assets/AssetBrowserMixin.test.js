@@ -36,6 +36,48 @@ function browser(props = {}) {
     );
 }
 
+function folderDragEvent(type, types) {
+    const event = new Event(type, { cancelable: true });
+    Object.defineProperty(event, 'dataTransfer', { value: { types } });
+    return event;
+}
+
+test('files dropped on a folder are uploaded into it instead of moving anything', () => {
+    const wrapper = browser({ assets: [asset('a.jpg')], canUpload: true });
+    wrapper.vm.draggingAsset = 'assets::a.jpg';
+    const over = folderDragEvent('dragover', ['Files']);
+    const drop = folderDragEvent('drop', ['Files']);
+
+    wrapper.vm.folderDragOver(over, { path: 'photos' });
+    wrapper.vm.folderDrop(drop, { path: 'photos' });
+
+    expect(over.defaultPrevented).toBe(true);
+    expect(wrapper.emitted('upload-to-folder')).toEqual([[drop, 'photos']]);
+    expect(wrapper.emitted('move-items')).toBeUndefined();
+});
+
+test('files are not accepted on a folder without upload permission', () => {
+    const wrapper = browser({ canUpload: false });
+    const over = folderDragEvent('dragover', ['Files']);
+
+    wrapper.vm.folderDragOver(over, { path: 'photos' });
+    wrapper.vm.folderDrop(folderDragEvent('drop', ['Files']), { path: 'photos' });
+
+    expect(over.defaultPrevented).toBe(false);
+    expect(wrapper.vm.dragOverFolder).toBe(null);
+    expect(wrapper.emitted('upload-to-folder')).toBeUndefined();
+});
+
+test('assets dropped on a folder are moved, not uploaded', () => {
+    const wrapper = browser({ assets: [asset('a.jpg')], canUpload: true });
+    wrapper.vm.draggingAsset = 'assets::a.jpg';
+
+    wrapper.vm.folderDrop(folderDragEvent('drop', ['text/plain']), { path: 'photos' });
+
+    expect(wrapper.emitted('move-items')[0][0].items).toEqual(['assets::a.jpg']);
+    expect(wrapper.emitted('upload-to-folder')).toBeUndefined();
+});
+
 test('dragging an unselected asset only moves that asset', () => {
     const wrapper = browser({
         assets: [asset('a.jpg'), asset('b.jpg')],

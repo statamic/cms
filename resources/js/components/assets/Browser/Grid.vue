@@ -15,15 +15,16 @@
                 v-if="!restrictFolderNavigation"
                 v-for="folder in visibleFolders"
                 :key="folder.path"
-                class="group/folder relative rounded-xl p-1"
+                class="group/folder pointer-events-auto relative rounded-xl p-1"
                 :class="[
                     moveStateClasses(folder.path),
                     { 'ring-2 ring-blue-400': dragOverFolder === folder.path },
+                    { 'z-(--z-index-draggable) bg-white dark:bg-gray-900': dragOverFolder === folder.path && draggingFiles },
                 ]"
                 :draggable="true"
                 @dragover="folderDragOver($event, folder)"
                 @dragleave="folderDragLeave"
-                @drop.prevent="handleFolderDrop(folder)"
+                @drop.prevent="folderDrop($event, folder)"
                 @dragstart="draggingFolder = folder.path"
                 @dragend="
                     draggingFolder = null;
