@@ -323,6 +323,8 @@ export function stopWatchingSelections() {
 // The thread that's lit up, and the words a new comment quotes as you write it, get a stronger highlight. Returns whether any open
 // thread's words weren't found, as a rich text field may not have drawn its text yet.
 const painted = { root: null, reference: null, ranges: [] };
+// Bumped on each paint, so the quote counts can place themselves again
+export const paintedQuotes = ref({ ranges: [] });
 export function paintQuotes(root, reference) {
     if (!window.CSS?.highlights || !window.Highlight) return;
     Object.assign(painted, { root, reference });
@@ -338,6 +340,7 @@ export function paintQuotes(root, reference) {
     CSS.highlights.set('workflow-comment', new Highlight(...(active.length ? active : painted.ranges.map(({ range }) => range))));
     CSS.highlights.set('workflow-comment-dim', new Highlight(...others));
     CSS.highlights.set('workflow-comment-active', new Highlight(...active, ...(writing ? [writing] : [])));
+    paintedQuotes.value = { ranges: markRaw([...painted.ranges]) };
     return missing;
 }
 watch([activeThread, () => workflow.composing?.quote], () => painted.root && paintQuotes(painted.root, painted.reference));

@@ -3,6 +3,7 @@ import { computed, nextTick, onBeforeUnmount, ref, watch } from 'vue';
 import { Button } from '@ui';
 import WorkflowComments from './WorkflowComments.vue';
 import WorkflowQuotePreview from './WorkflowQuotePreview.vue';
+import WorkflowQuoteCounts from './WorkflowQuoteCounts.vue';
 import { workflow, focusOn, openCommentsField, activeThread, returnFocus } from './use-workflow.js';
 
 // Prototype: a field's comments, as chat bubbles in a card just right of the field's comment control, its notch on the control. On a field
@@ -151,6 +152,7 @@ function newComment(event) {
 
 <template>
     <WorkflowQuotePreview />
+    <WorkflowQuoteCounts />
     <!-- Escape anywhere in it closes it -->
     <Teleport v-if="path" :to="grid || 'body'">
         <div :class="grid ? ['c-comments-rail', { 'is-tall': tall }] : 'contents'">
