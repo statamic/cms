@@ -171,7 +171,7 @@ function newComment(event) {
                     </span>
                     <Button size="xs" variant="ghost" icon="x" :aria-label="__('Close')" @click="close" />
                 </header>
-                <div class="min-h-0 flex-1 space-y-3 overflow-y-auto px-3 pb-3">
+                <div class="c-comments-scroll min-h-0 flex-1 space-y-3 overflow-y-auto px-3 pb-3">
                     <WorkflowComments :reference="reference" :path="path" compact chat />
                     <Button v-if="composingPath !== path" size="xs" icon="plus" :text="__('New comment')" @mousedown.prevent @click="newComment" />
                 </div>
@@ -243,6 +243,29 @@ div:has(> aside > [data-workflow-sidebar]) {
     background: var(--color-gray-900);
     border-color: var(--color-gray-700);
 }
+
+/* Once the comments scroll, a line and a faint shadow under the title, as st-separator-on-scroll does */
+@property --edge-shadow { syntax: '<number>'; inherits: true; initial-value: 0; }
+@keyframes comments-line-on-scroll { 0% { border-top-color: transparent; } 0.01%, 100% { border-top-color: var(--color-gray-300); } }
+@keyframes comments-shadow-on-scroll { to { --edge-shadow: 1; } }
+.c-comments-scroll {
+    border-top: 1px solid transparent;
+    animation: comments-line-on-scroll linear both, comments-shadow-on-scroll linear both;
+    animation-timeline: scroll(self block), scroll(self block);
+    animation-range: normal, 0 1.5rem;
+    &::before {
+        content: '';
+        position: sticky;
+        z-index: 1;
+        top: 0;
+        display: block;
+        height: 0;
+        margin-inline: -0.75rem;
+        box-shadow: 0 0 12px 6px rgb(0 0 0 / calc(var(--edge-shadow) * 0.06));
+    }
+}
+@keyframes comments-line-on-scroll-dark { 0% { border-top-color: transparent; } 0.01%, 100% { border-top-color: var(--color-gray-700); } }
+.dark .c-comments-scroll { animation-name: comments-line-on-scroll-dark, comments-shadow-on-scroll; }
 
 /* With no sidebar, fixed in the corner like the AI chat */
 .c-comments-card[data-place='corner'] {
