@@ -443,32 +443,11 @@ function comment(event) {
     text-decoration-color: var(--color-yellow-500);
 }
 
-/* Quoted words under the pointer: a deeper underline and a count bubble (see hoveredQuote) */
+/* Quoted words under the pointer: a deeper underline */
 ::highlight(workflow-comment-hover) {
     text-decoration: underline solid var(--color-yellow-500) 2px;
     text-underline-offset: 3px;
 }
-.c-quote-hover-badge {
-    position: fixed;
-    z-index: var(--z-index-above);
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    min-width: 1.25rem;
-    height: 1.25rem;
-    padding-inline: 0.25rem;
-    translate: -30% -95%;
-    border: 1px solid var(--color-yellow-300);
-    border-radius: 999px 999px 999px 0.1875rem;
-    background: var(--color-yellow-100);
-    color: var(--color-yellow-950);
-    font-size: 0.6875rem;
-    font-weight: 500;
-    line-height: 1;
-    box-shadow: 0 1px 1px rgb(0 0 0 / 0.08), 0 2px 4px rgb(0 0 0 / 0.08);
-    pointer-events: none;
-}
-
 /* A strip down the field's right border, from its first line to its end */
 .c-comment-badge-place {
     position: absolute;

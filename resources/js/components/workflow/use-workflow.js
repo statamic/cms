@@ -228,13 +228,11 @@ const onPointerMove = (event) => {
     });
 };
 
-// The quote under the pointer: its underline deepens, and a speech bubble with its comment count sits on their top-right corner
+// The quote under the pointer, {thread, range}: its underline deepens, and its first comment shows under it (WorkflowQuotePreview)
 export const hoveredQuote = ref(null);
 function hoverQuote(hit) {
     if (hit?.thread.id === hoveredQuote.value?.thread.id) return;
-    const rects = hit ? [...hit.range.getClientRects()] : [];
-    const last = rects.at(-1);
-    hoveredQuote.value = last ? { thread: hit.thread, top: last.top, right: last.right } : null;
+    hoveredQuote.value = hit ? { thread: hit.thread, range: hit.range } : null;
     CSS.highlights?.set('workflow-comment-hover', new Highlight(...(hit ? [hit.range] : [])));
 }
 document.addEventListener('scroll', () => hoveredQuote.value && hoverQuote(null), { capture: true, passive: true });
@@ -281,7 +279,18 @@ const onKey = (event) => {
         event.preventDefault();
     }
 };
-const onSelectionChange = () => readSelection();
+const onSelectionChange = () => {
+    readSelection();
+    readCaretQuote();
+};
+// The quote the text cursor sits in, {thread, range}, which shows its first comment under it as hovering does
+export const caretQuote = ref(null);
+function readCaretQuote() {
+    const caret = window.getSelection();
+    const inEditor = caret?.isCollapsed && caret.anchorNode?.parentElement?.closest('[data-workflow-field] [contenteditable="true"]');
+    const hit = inEditor && painted.ranges.find(({ range }) => range.isPointInRange(caret.anchorNode, caret.anchorOffset));
+    if (hit?.thread.id !== caretQuote.value?.thread.id) caretQuote.value = hit ? { thread: hit.thread, range: hit.range } : null;
+}
 
 // The entry form watches selections while it's open
 export function watchSelections() {
