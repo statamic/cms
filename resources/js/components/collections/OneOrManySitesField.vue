@@ -3,6 +3,7 @@
         <div v-if="hasMultipleSites">
             <div class="radio-fieldtype mb-2">
                 <radio-fieldtype
+                    :id="`${id}_mode`"
                     :handle="`${handle}_mode`"
                     :value="mode"
                     @update:value="setMode"
@@ -46,7 +47,7 @@
 import { publishContextKey } from '@ui';
 
 export default {
-    props: ['handle', 'value', 'columnHeader'],
+    props: ['id', 'handle', 'value', 'columnHeader'],
 
     inject: {
         publishContainer: {
