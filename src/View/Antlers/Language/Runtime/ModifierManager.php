@@ -7,6 +7,7 @@ use Statamic\Fields\Value;
 use Statamic\Modifiers\ModifierException;
 use Statamic\Modifiers\Modify;
 use Statamic\Support\Str;
+use Statamic\View\Antlers\AntlersString;
 use Statamic\View\Antlers\Language\Errors\AntlersErrorCodes;
 use Statamic\View\Antlers\Language\Errors\ErrorFactory;
 use Statamic\View\Antlers\Language\Nodes\Modifiers\ModifierChainNode;
@@ -119,7 +120,7 @@ class ModifierManager
             return null;
         }
 
-        if ($value instanceof Slot) {
+        if ($value instanceof Slot || $value instanceof AntlersString) {
             $value = (string) $value;
         }
 
