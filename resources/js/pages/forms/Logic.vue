@@ -59,7 +59,7 @@ const flattenedFields = computed(() => pages.value.flatMap((page, pageIndex) =>
     ),
 ));
 
-const selectedPage = computed(() => selected.value?.type === SelectionType.Page ? pages.value.find((page) => page._id === selected.value.id) ?? null : null);
+const selectedPage = computed(() => [SelectionType.Page, SelectionType.Action].includes(selected.value?.type) ? pages.value.find((page) => page._id === selected.value.id) ?? null : null);
 const selectedField = computed(() => selected.value?.type === SelectionType.Field ? findField(selected.value.id) : null);
 
 const { showFieldNumbers } = useFieldNumberingPreference();
@@ -128,6 +128,14 @@ const deletePage = (pageId: string) => {
     dirty();
 };
 
+const beforeSaveCallbacks = new Set<() => Promise<void> | void>();
+
+const onBeforeSave = (callback: () => Promise<void> | void) => {
+    beforeSaveCallbacks.add(callback);
+
+    return () => beforeSaveCallbacks.delete(callback);
+};
+
 provideBuilderContext({
     deletePage,
     dirty,
@@ -135,16 +143,19 @@ provideBuilderContext({
     fieldtypes: props.fieldtypes,
     form: props.form,
     inspecting,
+    onBeforeSave,
     pages,
     showFieldDirection: false,
     withoutDirtying,
 });
 
-const save = () => {
+const save = async () => {
     if (saving.value) return;
 
     errors.value = {};
     saving.value = true;
+
+    await Promise.allSettled([...beforeSaveCallbacks].map((callback) => callback()));
 
     axios.patch(props.action, { pages: pages.value })
         .then((response) => {

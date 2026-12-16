@@ -56,6 +56,11 @@ class FlysystemAdapter extends AbstractAdapter
         return parent::exists($path);
     }
 
+    public function isDirectory($path)
+    {
+        return $this->filesystem->directoryExists($this->normalizePath($path));
+    }
+
     public function put($path, $contents)
     {
         // Flysystem creates any missing parent directories as part of the write. Making

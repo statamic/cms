@@ -2,7 +2,7 @@
     id="{{ id }}"
     type="date"
     name="{{ name }}"
-    value="{{ value }}"
+    value="{{ value | sanitize }}"
     {{ if placeholder }}placeholder="{{ placeholder }}"{{ /if }}
     {{ if autocomplete }}autocomplete="{{ autocomplete }}"{{ /if }}
     {{ if js_driver }}{{ js_attributes }}{{ /if }}

@@ -16,7 +16,7 @@ defineProps(['isLoggedIn', 'loginUrl', 'logoutUrl']);
         :title="__('Unauthorized')"
         :description="__('You do not have permission to access this URL')"
     >
-        <div class="flex justify-center">
+        <div v-if="isLoggedIn || loginUrl" class="flex justify-center">
             <Button
                 as="a"
                 variant="primary"

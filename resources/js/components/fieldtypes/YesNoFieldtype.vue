@@ -33,7 +33,6 @@ defineExpose({ ...expose, focus });
             :label="__(option.label) || option.value"
             :read-only="isReadOnly"
             :value="option.value"
-            item-class="relative top-0.5"
         >
             <template #item>
                 <Icon

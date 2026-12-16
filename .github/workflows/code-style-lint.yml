@@ -34,7 +34,7 @@ jobs:
         with:
           php-version: 8.5
           coverage: none
-          tools: pint:1.16.0
+          tools: pint:1.32.3
 
       - name: Check PHP code style issues
         if: steps.changed-files.outputs.any_modified == 'true'

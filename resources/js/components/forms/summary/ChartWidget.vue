@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue';
 import { Pagination, Widget } from '@ui';
+import { numberFormatter } from '@api';
 import type { ChartItem, ChartMetric, SummaryField } from './types';
 
 const props = withDefaults(
@@ -45,7 +46,13 @@ const items = computed<ChartItem[]>(() => {
 
 const accessibleLabel = computed(() => {
     const values = items.value
-        .map((item) => `${item.label} ${props.metric === 'count' ? item.count : `${item.percent}%`}`)
+        .map((item) => {
+            const value = props.metric === 'count'
+                ? numberFormatter.format(item.count)
+                : __(':count%', { count: numberFormatter.format(item.percent) });
+
+            return `${item.label} ${value}`;
+        })
         .join(', ');
 
     return showingDrilldown.value

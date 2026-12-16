@@ -3,6 +3,7 @@ import { expect, test } from 'vitest';
 import { reactive } from 'vue';
 import LogicList from '@/components/forms/logic/LogicList.vue';
 import FieldLogic from '@/components/forms/logic/FieldLogic.vue';
+import FieldLogicRule from '@/components/forms/logic/FieldLogicRule.vue';
 import Builder from '@/components/field-conditions/Builder.vue';
 import Condition from '@/components/field-conditions/Condition.vue';
 
@@ -124,4 +125,13 @@ test('legacy conditions on untouched fields are left alone', async () => {
 
     expect(pages[0].sections[0].fields[2].config).toMatchObject({ show_when: { method: 'equals email' } });
     expect(pages[0].sections[0].fields[2].config).not.toHaveProperty('if');
+});
+
+test.each([
+    ['email', 'Email'],
+    ['fax', 'fax'],
+])('collapsed rules summarise the %s value by its option label', async (value, label) => {
+    const wrapper = await mountList(makePages({ if: { method: `equals ${value}` } }));
+
+    expect(wrapper.findComponent(FieldLogicRule).find('.font-mono').text()).toBe(label);
 });

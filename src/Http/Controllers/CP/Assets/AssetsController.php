@@ -134,6 +134,10 @@ class AssetsController extends CpController
 
         $asset = $container->asset($path) ?? $container->makeAsset($path);
 
+        if ($request->option === 'overwrite') {
+            $this->authorize('reupload', $asset);
+        }
+
         $asset = $request->option === 'overwrite'
             ? $asset->reupload(new UploadedReplacementFile($file))
             : $asset->upload($file);
@@ -173,8 +177,12 @@ class AssetsController extends CpController
             ? $this->authorize('reupload', $asset)
             : $this->authorize('store', [AssetContract::class, $asset->container()]);
 
+        $source = $asset->contents();
+
+        abort_unless($this->isCroppableImage($source, $asset->extension()), 422, __('The asset is not an image.'));
+
         $contents = app(CropProcessor::class)->crop(
-            $asset->contents(),
+            $source,
             $extension,
             $request->integer('x'),
             $request->integer('y'),
@@ -222,6 +230,20 @@ class AssetsController extends CpController
             ['file' => $file],
             ['file' => array_merge(['file', new AllowedFile], $rules)]
         )->validate();
+    }
+
+    private function isCroppableImage($contents, $extension)
+    {
+        $mimeType = (new \finfo(FILEINFO_MIME_TYPE))->buffer($contents);
+
+        $allowed = ['image/jpeg', 'image/png', 'image/gif', 'image/webp', 'image/avif'];
+
+        // Some AVIF files declare a generic HEIF brand, so they're detected as HEIF.
+        if (strtolower($extension) === 'avif') {
+            $allowed = [...$allowed, 'image/heif', 'image/heif-sequence'];
+        }
+
+        return in_array($mimeType, $allowed);
     }
 
     private function normalizeExtension($extension)

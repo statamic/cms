@@ -68,11 +68,15 @@ class StringUtilities
     /**
      * Replaces PHP opening tags with their HTML-entity equivalents.
      *
-     * @param  string  $text  The content to sanitize.
+     * @param  string|null  $text  The content to sanitize.
      * @return string
      */
     public static function sanitizePhp($text)
     {
+        if ($text === null) {
+            return '';
+        }
+
         $xmlPlaceholder = '__XML_PLACEHOLDER'.Str::uuid();
         $text = str_replace('<?xml', $xmlPlaceholder, $text);
         $text = str_replace('<?', '&lt;?', $text);

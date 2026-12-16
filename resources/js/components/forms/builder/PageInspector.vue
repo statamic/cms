@@ -1,7 +1,8 @@
 <script setup lang="ts">
 import { Button, ConfirmationModal, Field, Icon, Input, TabContent, TabList, Tabs, TabTrigger, Textarea } from '@ui';
-import { computed, ref, watch } from 'vue';
+import { computed, ref } from 'vue';
 import { injectBuilderContext } from '@/pages/forms/Builder.vue';
+import { watchEdits } from '@/composables/forms/watch-edits';
 
 const { deletePage, dirty, inspecting: page, pages, showFieldDirection } = injectBuilderContext();
 
@@ -23,8 +24,8 @@ const placeholderTitle = computed(() => __('Page :current of :total', {
 const confirmDelete = () => confirmingDelete.value = true;
 const handleDeletePage = () => deletePage(page.value._id);
 
-watch(() => page.value.display, dirty);
-watch(() => page.value.instructions, dirty);
+watchEdits(page, () => page.value.display, dirty);
+watchEdits(page, () => page.value.instructions, dirty);
 </script>
 
 <template>
@@ -36,11 +37,12 @@ watch(() => page.value.instructions, dirty);
 
             <TabContent :name="PageInspectorTabs.Settings">
                 <div class="group/logic-tab space-y-6 pt-8">
-                    <div class="flex items-center gap-2.5">
-                        <div class="size-4">
-                            <Icon name="page" class="size-4 text-gray-500 dark:text-gray-300" />
+                    <div>
+                        <div class="mb-1.5 flex min-w-0 items-center gap-1.5 text-[13px] text-gray-600 dark:text-gray-400">
+                            <Icon name="page" class="size-[13px] shrink-0" aria-hidden="true" />
+                            <span class="truncate">{{ __('Page') }}</span>
                         </div>
-                        <a :href="`#page-${page._id}`" class="inline-flex items-center gap-1.5 text-xl font-medium antialiased">
+                        <a :href="`#page-${page._id}`" class="flex w-fit max-w-full items-center gap-1.5 text-xl font-medium antialiased">
                             {{ pageTitle }}
                             <div v-if="showFieldDirection" class="grid *:[grid-area:1/1]">
                                 <Icon name="arrow-up" data-field-direction-up aria-hidden="true" />

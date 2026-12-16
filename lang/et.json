@@ -1030,6 +1030,7 @@
     "Updater": "Uuendaja",
     "Updates": "Uuendused",
     "Upload": "Laadi üles",
+    "upload": "laadi üles",
     "Upload failed. The file is larger than is allowed by your server.": "Üleslaadimine ebaõnnestus. Fail on suurem, kui serveris lubatud.",
     "Upload failed. The file might be larger than is allowed by your server.": "Üleslaadimine ebaõnnestus. Fail võib olla suurem, kui serveris lubatud.",
     "Upload file": "Laadi fail üles",

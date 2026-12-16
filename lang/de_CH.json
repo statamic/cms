@@ -1,7 +1,6 @@
 {
     "1 update|:count updates": "1 Update|:count Updates",
     "2FA": "Zwei-Faktor-Authentifizierung",
-    "404": "404",
     ":count asset selected|:count assets selected": ":count Datei ausgewählt|:count Dateien ausgewählt",
     ":count assets": ":count Dateien",
     ":count containers": ":count Container",
@@ -1283,6 +1282,7 @@
     "Updates": "Updates",
     "updating Statamic": "Statamic aktualisieren",
     "Upload": "Hochladen",
+    "upload": "hochladen",
     "Upload failed. The file is larger than is allowed by your server.": "Hochladen fehlgeschlagen. Die Datei ist grösser als von deinem Server erlaubt.",
     "Upload failed. The file might be larger than is allowed by your server.": "Hochladen fehlgeschlagen. Die Datei ist möglicherweise grösser als von deinem Server erlaubt.",
     "URL": "URL",

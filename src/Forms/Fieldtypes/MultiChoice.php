@@ -32,6 +32,9 @@ class MultiChoice extends FormFieldtype
                 'type' => 'array',
                 'expand' => true,
                 'show_hide_toggle' => true,
+                'key_header' => __('Key'),
+                'value_header' => __('Label').' ('.__('Optional').')',
+                'add_button' => __('Add Option'),
                 'field' => [
                     'type' => 'text',
                 ],

@@ -50,6 +50,15 @@ class ThumbnailExtractor
         return $finalPath;
     }
 
+    public static function clearThumbnail(Asset $asset)
+    {
+        $path = Path::tidy(static::cachePath().'/'.static::getFileName($asset));
+
+        if (file_exists($path)) {
+            unlink($path);
+        }
+    }
+
     public static function canGenerateThumbnail(Asset $asset)
     {
         $resolvedPath = $asset->resolvedPath();

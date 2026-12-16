@@ -27,6 +27,15 @@ class BannerTest extends TestCase
     }
 
     #[Test]
+    public function it_explains_that_an_empty_icon_shows_no_icon()
+    {
+        $this->assertSame(
+            'Choose an icon to show beside the content, or leave empty for none.',
+            (new Banner)->configFields()->get('icon')->get('instructions')
+        );
+    }
+
+    #[Test]
     public function it_returns_field_array()
     {
         $fieldtype = (new Banner)->setField(new FormField('notice', [
@@ -41,6 +50,7 @@ class BannerTest extends TestCase
             'type' => 'info',
             'hide_display' => true,
             'listable' => false,
+            'icon_fallback' => false,
             'display' => 'Important Notice',
             'content' => 'Please read this before submitting the form.',
             'state' => 'warning',
@@ -77,6 +87,7 @@ class BannerTest extends TestCase
             'type' => 'info',
             'hide_display' => true,
             'listable' => false,
+            'icon_fallback' => false,
             'display' => 'Important Notice',
             'content' => 'Please read this before submitting the form.',
             'state' => 'notice',

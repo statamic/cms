@@ -44,6 +44,15 @@ export default class Toasts {
         toasts.forEach(({ type, message, duration }) => this[type](message, { duration }));
     }
 
+    #toastMessage(message) {
+        if (message instanceof HTMLElement) return message;
+
+        const el = document.createElement('span');
+        el.textContent = message;
+
+        return el;
+    }
+
     #normalizeToastOptions(opts) {
         if (!opts.duration) delete opts.duration;
 
@@ -76,7 +85,7 @@ export default class Toasts {
 
     async success(message, opts) {
         (await this.#toasted()).success(
-            message,
+            this.#toastMessage(message),
             this.#normalizeToastOptions({
                 iconPack: 'callback',
                 icon: (el) => {
@@ -91,7 +100,7 @@ export default class Toasts {
 
     async info(message, opts) {
         (await this.#toasted()).show(
-            message,
+            this.#toastMessage(message),
             this.#normalizeToastOptions({
                 iconPack: 'callback',
                 icon: (el) => {
@@ -106,7 +115,7 @@ export default class Toasts {
 
     async error(message, opts) {
         (await this.#toasted()).error(
-            message,
+            this.#toastMessage(message),
             this.#normalizeToastOptions({
                 iconPack: 'callback',
                 icon: (el) => {

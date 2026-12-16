@@ -23,6 +23,10 @@
     --z-index-modal: 4;
     --z-index-max: 5;
 
+    /* Sticky toolbars and headers. Padded scroll areas set it to minus their top padding */
+    /* Bard content and Grid rows pass --sticky-below down, so nested ones stick under them */
+    --sticky-offset: 0px;
+
     /* Used for entry animations */
     --starting-style-transition-duration: 0.125s;
 }
@@ -114,9 +118,7 @@
     }
 
     /* e.g. >> /cp/collections, when you tab to the title, and /cp/collections/pages when tabbing through the tree text. Avoid elements where border-radius has already been set, e.g. "Create Entry" button */
-    .main-content a:not([class*="rounded"]),
-    /* e.g. >> /cp/collections/pages, tabbing through the home icon. Be careful not to carpet bomb this e.g. don't want to affect Bard buttons. */
-    .page-tree .v-popper--has-tooltip {
+    .main-content a:not([class*="rounded"]) {
         &:focus-visible {
             --focus-outline-offset: 4px;
             @apply rounded-xs;

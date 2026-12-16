@@ -28,7 +28,12 @@
             :field-path-prefix="`${fieldPathPrefix}.${index}`"
             :meta-path-prefix="`${metaPathPrefix}.existing.${values._id}`"
         >
-            <grid-cell v-for="(field, i) in fields" :key="field.handle" :field="field" />
+            <grid-cell
+                v-for="(field, i) in fields"
+                :key="field.handle"
+                :field="field"
+                :value="['bard', 'replicator'].includes(field.component || field.type) ? values[field.handle] : undefined"
+            />
         </FieldsProvider>
 
         <td class="grid-row-controls row-controls relative" v-if="showRowControls">

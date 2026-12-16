@@ -7,6 +7,7 @@ export const [injectCheckboxContext, provideCheckboxContext] = createContext('Ch
 <script setup>
 import { computed, useId } from 'vue';
 import { CheckboxGroupRoot } from 'reka-ui';
+import { useUiFieldId } from '@/composables/ui-field-id.js';
 
 const props = defineProps({
     /** Controls how the checkbox group is displayed. Options: `default`, `inline`, `chips` */
@@ -32,6 +33,8 @@ const appearance = computed(() => {
     return props.inline ? 'inline' : 'default';
 });
 
+const { labelId, describedBy } = useUiFieldId(null);
+
 const inline = computed(() => appearance.value === 'inline' || appearance.value === 'chips');
 
 provideCheckboxContext({ appearance });
@@ -50,6 +53,9 @@ defineExpose({ focus });
         :modelValue="modelValue"
         @update:modelValue="$emit('update:modelValue', $event)"
         :name="name"
+        role="group"
+        :aria-labelledby="labelId"
+        :aria-describedby="describedBy"
         class="relative block w-full space-y-2"
         :class="{
             'flex flex-wrap space-y-0 gap-y-2': inline,

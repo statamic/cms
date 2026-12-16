@@ -26,7 +26,7 @@ const props = defineProps({
 		        <Heading :icon="icon">
                     <span v-html="heading" />
                 </Heading>
-		        <Subheading v-if="subheading" v-html="subheading" />
+		        <Subheading v-if="subheading" :text="subheading" />
 	        </div>
 	        <div v-if="$slots['header-actions']" class="flex flex-wrap items-center gap-2 sm:gap-3">
                 <slot name="header-actions" />

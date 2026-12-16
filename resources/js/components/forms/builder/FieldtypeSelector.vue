@@ -110,12 +110,12 @@ const displayedFieldtypes = computed(() => isSearching.value ? [{ fieldtypes: se
 <template>
     <div
         style="--graph-paper-y-offset: 9rem;"
-        class="bg-graph-paper [&_button]:w-full [&_button>div]:truncate [&_button>div]:block [&_button]:rounded-xl [&_button]:font-normal [&_button]:justify-start [&_button]:h-9 [&_button_svg]:size-3.5"
+        class="bg-graph-paper"
     >
         <div class="fieldtype-source-container px-0.5 max-[1000px]:ps-2 pt-6">
             <Input icon="magnifying-glass" :legible-text="false" input-class="rounded-xl placeholder-xs" :placeholder="__('Search Field Types...')" v-model="search" />
 
-            <ul class="py-10 max-[1000px]:pb-20 grid gap-8 @container">
+            <ul class="py-10 max-[1000px]:pb-20 grid grid-cols-1 gap-8 @container">
                 <li
                     v-for="group in displayedFieldtypes"
                     :key="group.handle"
@@ -137,7 +137,7 @@ const displayedFieldtypes = computed(() => isSearching.value ? [{ fieldtypes: se
                         />
                         {{ group.title }}
                     </h2>
-                    <ul class="fieldtype-source grid gap-2 gap-y-1.75 @min-[250px]:grid-cols-2">
+                    <ul class="fieldtype-source grid grid-cols-1 gap-2 gap-y-1.75 @min-[250px]:grid-cols-2">
                         <li
                             v-for="fieldtype in group.fieldtypes"
                             :key="fieldtype.handle"
@@ -150,7 +150,8 @@ const displayedFieldtypes = computed(() => isSearching.value ? [{ fieldtypes: se
                                 :title="__(fieldtype.title)"
                                 :icon="fieldtype.icon"
                                 @click="inspect(InspectorType.FieldtypeHint, fieldtype)"
-                                class="show-focus"
+                                class="show-focus w-full justify-start h-9 rounded-xl font-normal [&_svg]:size-3.5"
+                                content-class="block truncate"
                             />
                         </li>
                     </ul>

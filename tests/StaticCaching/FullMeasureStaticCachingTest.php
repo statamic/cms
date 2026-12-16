@@ -2,6 +2,8 @@
 
 namespace Tests\StaticCaching;
 
+use Illuminate\Support\ViewErrorBag;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
 use Statamic\Facades\File;
 use Statamic\Facades\StaticCache;
@@ -174,6 +176,42 @@ class FullMeasureStaticCachingTest extends TestCase
 
         $this->assertEquals(app(Cacher::class)->getNocacheJs(), 'nocache');
         $this->assertEquals(app(Cacher::class)->getCsrfTokenJs(), 'csrf');
+    }
+
+    #[Test]
+    #[DataProvider('flashedSessionDataProvider')]
+    public function pages_rendered_with_flashed_session_data_should_not_be_cached($session)
+    {
+        $this->withFakeViews();
+        $this->viewShouldReturnRaw('layout', '<html><body>{{ template_content }}</body></html>');
+        $this->viewShouldReturnRaw('default', '{{ title }}');
+
+        $this->createPage('about', ['with' => ['title' => 'The About Page']]);
+
+        $this
+            ->withSession($session)
+            ->get('/about')
+            ->assertOk()
+            ->assertSee('The About Page');
+
+        $this->assertFalse(file_exists($this->dir.'/about_.html'));
+
+        $this
+            ->flushSession()
+            ->get('/about')
+            ->assertOk();
+
+        $this->assertTrue(file_exists($this->dir.'/about_.html'));
+    }
+
+    public static function flashedSessionDataProvider()
+    {
+        return [
+            'errors' => [['errors' => new ViewErrorBag]],
+            'old input' => [['_old_input' => ['name' => 'Bob']]],
+            'submission' => [['submission' => ['name' => 'Bob'], '_flash' => ['old' => ['submission'], 'new' => []]]],
+            'success message' => [['form.contact.success' => 'Submission successful.', '_flash' => ['old' => ['form.contact.success'], 'new' => []]]],
+        ];
     }
 
     #[Test]

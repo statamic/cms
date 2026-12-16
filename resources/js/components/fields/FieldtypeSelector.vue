@@ -10,7 +10,7 @@
                 ref="search"
                 autofocus
                 @keydown.esc="cancelSearch"
-                :placeholder="`${__('Search')}...`"
+                :placeholder="__('Search...')"
             />
         </div>
 

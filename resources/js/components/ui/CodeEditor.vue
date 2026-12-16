@@ -262,16 +262,35 @@ function toggleFullscreen() {
     fullScreenMode.value = !fullScreenMode.value;
 }
 
+let fullScreenOpener = null;
+
 watch(
     () => fullScreenMode.value,
     (fullScreenMode) => {
+        if (fullScreenMode) fullScreenOpener = document.activeElement;
+
         codemirror.value.setOption('fullScreen', fullScreenMode);
 
         if (!fullScreenMode) {
             codemirrorElement.value.removeAttribute('style');
+            returnFocusFromFullscreen();
         }
     },
 );
+
+// Back into the editor, where CodeMirror keeps the cursor, or to whatever opened fullscreen when the editor can't take focus
+function returnFocusFromFullscreen() {
+    const opener = fullScreenOpener;
+    fullScreenOpener = null;
+
+    nextTick(() => {
+        if (!props.readOnly && !props.disabled) {
+            codemirror.value?.focus();
+        } else if (opener?.isConnected && opener !== document.body) {
+            opener.focus();
+        }
+    });
+}
 </script>
 
 <template>

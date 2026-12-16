@@ -759,4 +759,9 @@ TEXT;
         $this->assertSame('&lt;?="test"?>', StringUtilities::sanitizePhp('<?="test"?>'));
         $this->assertSame("&lt;? echo 'test' ?>", StringUtilities::sanitizePhp("<? echo 'test' ?>"));
     }
+
+    public function test_sanitize_php_handles_null()
+    {
+        $this->assertSame('', StringUtilities::sanitizePhp(null));
+    }
 }

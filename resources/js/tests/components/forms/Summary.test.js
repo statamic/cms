@@ -78,7 +78,13 @@ async function mountEditing(fields = [field('color', 'horizontal_bar')]) {
 
     const wrapper = shallowMount(Summary, {
         props: { form: 'survey', summaryUrl: '/summary', chartsUpdateUrl: '/charts' },
-        global: { mocks: { __: (key) => key, $number: { format: (value) => value } } },
+        global: {
+            mocks: {
+                __: (key) => key,
+                __n: (key) => key,
+                $number: { format: (value) => value },
+            },
+        },
     });
 
     await flushPromises();

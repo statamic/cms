@@ -515,10 +515,10 @@ export default {
 
         publishButtonText() {
             if (this.canManagePublishState) {
-                return `${__('Publish')}…`;
+                return __('Publish...');
             }
 
-            return `${__('Create Revision')}…`;
+            return __('Create Revision...');
         },
 
         isUnpublishing() {

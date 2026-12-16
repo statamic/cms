@@ -620,6 +620,29 @@ class EntryRevisionsTest extends TestCase
     }
 
     #[Test]
+    public function it_cant_restore_a_revision_that_does_not_exist()
+    {
+        $this->setTestBlueprint('test', ['foo' => ['type' => 'text']]);
+        $this->setTestRoles(['test' => ['access cp', 'edit blog entries']]);
+        $user = User::make()->id('user-1')->assignRole('test')->save();
+
+        $entry = EntryFactory::id('123')
+            ->slug('test')
+            ->collection('blog')
+            ->published(false)
+            ->data([
+                'blueprint' => 'test',
+                'title' => 'Title',
+                'foo' => 'bar',
+            ])->create();
+
+        $this
+            ->actingAs($user)
+            ->postJson($entry->restoreRevisionUrl(), ['revision' => '1553546421'])
+            ->assertNotFound();
+    }
+
+    #[Test]
     public function localized_entry_with_inherited_localizable_date_keeps_following_its_origin_when_reconstructed_from_revision()
     {
         $this->setSites([

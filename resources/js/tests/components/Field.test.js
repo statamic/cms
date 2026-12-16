@@ -5,6 +5,10 @@ import Field from '@/components/ui/Field.vue';
 import Input from '@/components/ui/Input/Input.vue';
 import Switch from '@/components/ui/Switch.vue';
 import Combobox from '@/components/ui/Combobox/Combobox.vue';
+import RadioGroup from '@/components/ui/Radio/Group.vue';
+import Radio from '@/components/ui/Radio/Item.vue';
+import CheckboxGroup from '@/components/ui/Checkbox/Group.vue';
+import Checkbox from '@/components/ui/Checkbox/Item.vue';
 
 window.__ = (key) => key;
 
@@ -169,6 +173,29 @@ test('it associates the label with a nested combobox trigger via aria-labelledby
     expect(label.attributes('id')).toBeTruthy();
     expect(trigger.attributes('id')).toBe(label.attributes('for'));
     expect(trigger.attributes('aria-labelledby')).toBe(label.attributes('id'));
+
+    wrapper.unmount();
+});
+
+test.each([
+    ['radio group', RadioGroup, Radio, '[data-ui-radio-group]', 'radiogroup'],
+    ['checkbox group', CheckboxGroup, Checkbox, '[data-ui-checkbox-group]', 'group'],
+])('it names a nested %s with the label and describes it with the instructions', (_, Group, Item, selector, role) => {
+    const wrapper = mount(Field, {
+        props: { label: 'Format', instructions: 'Pick one.' },
+        slots: {
+            default: () => h(Group, () => [h(Item, { value: 'csv', label: 'CSV' })]),
+        },
+        attachTo: document.body,
+    });
+
+    const label = wrapper.find('[data-ui-label]');
+    const description = wrapper.find('[data-ui-description]');
+    const group = wrapper.find(selector);
+
+    expect(group.attributes('role')).toBe(role);
+    expect(group.attributes('aria-labelledby')).toBe(label.attributes('id'));
+    expect(group.attributes('aria-describedby')).toBe(description.attributes('id'));
 
     wrapper.unmount();
 });

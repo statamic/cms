@@ -644,6 +644,10 @@ class Form implements Arrayable, Augmentable, ContainsQueryableValues, FormContr
      */
     public function submission($id)
     {
+        if (! $id) {
+            return null;
+        }
+
         return FormSubmission::find($id);
     }
 

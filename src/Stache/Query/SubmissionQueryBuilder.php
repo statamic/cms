@@ -19,7 +19,7 @@ class SubmissionQueryBuilder extends Builder implements QueryBuilderContract
             return $this;
         }
 
-        return parent::where($column, $operator, $value, $boolean);
+        return parent::where(...func_get_args());
     }
 
     public function whereIn($column, $values, $boolean = 'and')

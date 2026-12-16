@@ -563,6 +563,8 @@ class PathDataManager
         $this->didFind = true;
         $this->reducedVar = null;
         $didScanSourceData = false;
+        $guardPath = [];
+        $hasDynamicKey = false;
 
         if ($data instanceof Arrayable) {
             $data = $data->toArray();
@@ -581,6 +583,14 @@ class PathDataManager
                     continue;
                 }
 
+                $guardPath[] = $pathItem->name;
+
+                if ($hasDynamicKey && ! $this->guardRuntimeAccess(implode('.', $guardPath))) {
+                    $this->resetInternalState();
+
+                    return null;
+                }
+
                 if ($pathItem->name == 'void' && count($path->pathParts) == 1) {
                     $this->resetInternalState();
 
@@ -597,6 +607,15 @@ class PathDataManager
                         $this->resolvedPath[] = $pathItem->name;
 
                         if ((is_string($varResult) || is_numeric($varResult)) && is_array($this->reducedVar) && array_key_exists($varResult, $this->reducedVar)) {
+                            $guardPath[count($guardPath) - 1] = $varResult;
+                            $hasDynamicKey = true;
+
+                            if (! $this->guardRuntimeAccess(implode('.', $guardPath))) {
+                                $this->resetInternalState();
+
+                                return null;
+                            }
+
                             $this->reducedVar = $this->reducedVar[$varResult];
                         } else {
                             $this->reducedVar = $varResult;
@@ -734,6 +753,15 @@ class PathDataManager
                     intval($pathItem->originalContent) == $pathItem->originalContent) {
                     $numericIndex = intval($pathItem->originalContent);
 
+                    $guardPath[] = $numericIndex;
+                    $hasDynamicKey = true;
+
+                    if (! $this->guardRuntimeAccess(implode('.', $guardPath))) {
+                        $this->resetInternalState();
+
+                        return null;
+                    }
+
                     if (array_key_exists($numericIndex, $this->reducedVar)) {
                         $this->reducedVar = $this->reducedVar[$numericIndex];
                     } else {
@@ -761,6 +789,15 @@ class PathDataManager
                         $retriever->setEnvironment($this->environment);
                         $retriever->setIsPaired(false);
                         $referencePath = $retriever->getData($pathItem, $data, true);
+                    }
+
+                    $guardPath[] = is_scalar($referencePath) ? $referencePath : '';
+                    $hasDynamicKey = true;
+
+                    if (! $this->guardRuntimeAccess(implode('.', $guardPath))) {
+                        $this->resetInternalState();
+
+                        return null;
                     }
 
                     if (is_numeric($referencePath) && array_key_exists($referencePath, $this->reducedVar)) {

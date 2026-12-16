@@ -15,6 +15,7 @@ use Statamic\Facades\Site;
 use Statamic\Facades\User;
 use Statamic\Http\Controllers\CP\CpController;
 use Statamic\Http\Controllers\CP\Forms\Concerns\ProvidesFormAbilities;
+use Statamic\Http\Controllers\CP\Forms\Concerns\ProvidesFormProps;
 use Statamic\Rules\Handle;
 use Statamic\Statamic;
 use Statamic\Support\Str;
@@ -23,7 +24,7 @@ use function Statamic\trans as __;
 
 class FormsController extends CpController
 {
-    use ProvidesFormAbilities;
+    use ProvidesFormAbilities, ProvidesFormProps;
 
     public function index(Request $request)
     {
@@ -76,11 +77,15 @@ class FormsController extends CpController
         ]);
     }
 
-    public function show($form)
+    public function show(Request $request, $form)
     {
         $this->authorize('view', $form);
 
         $user = User::current();
+
+        if ($url = $this->sameTabUrl($request, $form)) {
+            return redirect($url);
+        }
 
         if (
             $user->can('editFields', $form)
@@ -90,6 +95,29 @@ class FormsController extends CpController
         }
 
         return redirect()->route('statamic.cp.forms.submissions.index', $form->handle());
+    }
+
+    /**
+     * When switching from one form to another, stay on the tab you were on.
+     */
+    private function sameTabUrl(Request $request, $form): ?string
+    {
+        $previous = parse_url($request->headers->get('referer', ''), PHP_URL_PATH);
+        $forms = preg_quote(parse_url(cp_route('forms.index'), PHP_URL_PATH), '#');
+
+        if (! $previous || ! preg_match("#^{$forms}/[^/]+/(builder|logic|connect|submissions|edit)(?:/|$)#", $previous, $matches)) {
+            return null;
+        }
+
+        [$ability, $route] = match ($matches[1]) {
+            'builder' => ['editFields', 'forms.builder.edit'],
+            'logic' => ['editFields', 'forms.logic.edit'],
+            'connect' => ['editConnections', 'forms.connect.index'],
+            'submissions' => ['viewSubmissions', 'forms.submissions.index'],
+            'edit' => ['edit', 'forms.edit'],
+        };
+
+        return User::current()->can($ability, $form) ? cp_route($route, $form->handle()) : null;
     }
 
     public function create()
@@ -146,7 +174,7 @@ class FormsController extends CpController
             ->preProcess();
 
         return Inertia::render('forms/Edit', [
-            'form' => $form,
+            'form' => $this->formProps($form),
             'blueprint' => $blueprint->toPublishArray(),
             'initialValues' => $fields->values(),
             'initialMeta' => $fields->meta(),
@@ -249,6 +277,9 @@ class FormsController extends CpController
                     'submission_limit' => [
                         'display' => __('Submission Limit'),
                         'type' => 'integer',
+                        'if' => [
+                            'store' => 'equals true',
+                        ],
                         'instructions' => __('statamic::messages.form_configure_submission_limit_instructions'),
                     ],
                     'submission_limit_period' => [
@@ -262,6 +293,7 @@ class FormsController extends CpController
                             'month' => __('Per Month'),
                         ],
                         'if' => [
+                            'store' => 'equals true',
                             'submission_limit' => 'not empty',
                         ],
                         'instructions' => __('statamic::messages.form_configure_submission_limit_period_instructions'),

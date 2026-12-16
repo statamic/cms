@@ -58,8 +58,13 @@ export default {
             // Get all default buttons first
             let available = availableButtons();
 
+            // A field that supports only some buttons, such as a rich text Table, lists them as options.
+            // Custom buttons need a full Bard editor, so they are left out too.
+            const only = this.config.options;
+            if (only) available = available.filter((button) => only.includes(button.name));
+
             // Add custom buttons from a project or addon
-            this.$bard.buttonCallbacks.map((callback) => {
+            if (!only) this.$bard.buttonCallbacks.map((callback) => {
                 // Since the developer uses the same callback to add buttons to the field itself, and for the
                 // button configurator, we need to make the button conditional when on the Bard fieldtype,
                 // but not here. Here we want to just show them all, so the user is able to toggle it.

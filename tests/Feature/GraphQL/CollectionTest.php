@@ -3,12 +3,14 @@
 namespace Tests\Feature\GraphQL;
 
 use Facades\Statamic\API\ResourceAuthorizer;
+use Facades\Statamic\CP\LivePreview;
 use Facades\Statamic\Fields\BlueprintRepository;
 use Facades\Tests\Factories\EntryFactory;
 use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\Attributes\Test;
 use Statamic\Facades\Blueprint;
 use Statamic\Facades\Collection;
+use Statamic\Facades\Entry;
 use Statamic\Facades\GraphQL;
 use Statamic\Structures\CollectionStructure;
 use Tests\PreventSavingStacheItemsToDisk;
@@ -277,6 +279,82 @@ GQL;
                                     ],
                                 ],
                             ],
+                        ],
+                    ],
+                ],
+            ]]);
+    }
+
+    #[Test]
+    public function it_only_includes_published_entries_in_the_tree_unless_live_previewing()
+    {
+        Collection::all()->each->delete();
+
+        $collection = Collection::make('pages')->title('Pages')->routes('{parent_uri}/{slug}');
+        $collection->structure((new CollectionStructure)->maxDepth(3))->save();
+
+        EntryFactory::collection('pages')->id('about')->slug('about')->data(['title' => 'About'])->create();
+        EntryFactory::collection('pages')->id('team')->slug('team')->data(['title' => 'Team'])->published(false)->create();
+        EntryFactory::collection('pages')->id('draft')->slug('draft')->data(['title' => 'Draft'])->published(false)->create();
+
+        $collection->structure()->in('en')->tree([
+            ['entry' => 'about', 'children' => [
+                ['entry' => 'team'],
+            ]],
+            ['entry' => 'draft'],
+        ])->save();
+
+        $query = <<<'GQL'
+{
+    collection(handle: "pages") {
+        structure {
+            tree {
+                entry {
+                    id
+                }
+                children {
+                    entry {
+                        id
+                    }
+                }
+            }
+        }
+    }
+}
+GQL;
+
+        ResourceAuthorizer::shouldReceive('isAllowed')->with('graphql', 'collections')->andReturnTrue();
+        ResourceAuthorizer::shouldReceive('allowedSubResources')->with('graphql', 'collections')->andReturn(['pages']);
+        ResourceAuthorizer::makePartial();
+
+        $this
+            ->withoutExceptionHandling()
+            ->post('/graphql', ['query' => $query])
+            ->assertGqlOk()
+            ->assertExactJson(['data' => [
+                'collection' => [
+                    'structure' => [
+                        'tree' => [
+                            ['entry' => ['id' => 'about'], 'children' => []],
+                        ],
+                    ],
+                ],
+            ]]);
+
+        LivePreview::tokenize('test-token', Entry::find('draft'));
+
+        $this
+            ->withoutExceptionHandling()
+            ->post('/graphql?token=test-token', ['query' => $query])
+            ->assertGqlOk()
+            ->assertExactJson(['data' => [
+                'collection' => [
+                    'structure' => [
+                        'tree' => [
+                            ['entry' => ['id' => 'about'], 'children' => [
+                                ['entry' => ['id' => 'team']],
+                            ]],
+                            ['entry' => ['id' => 'draft'], 'children' => []],
                         ],
                     ],
                 ],

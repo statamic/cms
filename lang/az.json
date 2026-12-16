@@ -1025,6 +1025,7 @@
     "Updater": "Yeniləyici",
     "Updates": "Yeniləmələr",
     "Upload": "Yüklə",
+    "upload": "yüklə",
     "Upload failed. The file is larger than is allowed by your server.": "Yükləmə uğursuz oldu. Fayl serveriniz tərəfindən icazə verilən ölçüdən böyükdür.",
     "Upload failed. The file might be larger than is allowed by your server.": "Yükləmə uğursuz oldu. Fayl serveriniz tərəfindən icazə verilən ölçüdən böyük ola bilər.",
     "Upload file": "Faylı yüklə",

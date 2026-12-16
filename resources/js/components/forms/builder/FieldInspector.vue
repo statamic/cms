@@ -10,7 +10,7 @@ import FieldConditionsBuilder from '@/components/field-conditions/Builder.vue';
 import FieldNumber from '@/components/forms/FieldNumber.vue';
 import { categories, categoryColorClasses, collectsValue } from './categories';
 import { LOGIC_KEYS, writeFieldConditions } from '@/composables/forms/field-conditions';
-import { addConfigOverrides } from '@/composables/forms/config-overrides';
+import { addConfigOverrides, removeConfigOverrides } from '@/composables/forms/config-overrides';
 import { expandImportedFields } from '@/composables/forms/suggestable-fields';
 import { KEYS as FIELD_CONDITIONS_KEYS } from '@/components/field-conditions/Constants.js';
 import debounce from '@/util/debounce';
@@ -234,6 +234,7 @@ const getFieldtypeCategoryHandle = (fieldtypeHandle: string) => findFieldtype(fi
 
 const getFieldtypeCategory = (fieldtypeHandle: string) => categories[getFieldtypeCategoryHandle(fieldtypeHandle)] ?? categories.other;
 
+const fieldtypeTitle = computed(() => findFieldtype(field.value.config.type)?.title ?? field.value.config.type);
 const fieldIconClasses = (fieldtypeHandle: string) => `size-4 shrink-0 ${categoryColorClasses[getFieldtypeCategory(fieldtypeHandle)?.color]?.icon}`;
 const findSuggestableField = (handle: string) => suggestableConditionFields.value.find((f) => f.handle === handle);
 
@@ -279,10 +280,10 @@ watch(values, () => {
 
     if (!valuesField) return;
 
-    addConfigOverrides(
-        valuesField,
-        changed.filter((key) => key !== 'handle' && !LOGIC_KEYS.includes(key) && differsFromOrigin(key))
-    );
+    const settings = changed.filter((key) => key !== 'handle' && !LOGIC_KEYS.includes(key));
+
+    addConfigOverrides(valuesField, settings.filter((key) => differsFromOrigin(key)));
+    removeConfigOverrides(valuesField, settings.filter((key) => !differsFromOrigin(key)));
 
     pendingUpdate = { field: valuesField, values: clone(values.value) };
     updatePreview();
@@ -331,11 +332,12 @@ onBeforeUnmount(() => {
 
             <TabContent :name="FieldInspectorTabs.Settings">
                 <div class="space-y-6 pt-8">
-                    <div data-field-settings class="flex items-center gap-2.5">
-                        <div class="size-4">
-                            <Icon :name="field.icon" class="size-4 text-gray-500 dark:text-gray-300" />
+                    <div data-field-settings>
+                        <div class="mb-1.5 flex min-w-0 items-center gap-1.5 text-[13px] text-gray-600 dark:text-gray-400">
+                            <Icon :name="field.icon" class="size-[13px] shrink-0" aria-hidden="true" />
+                            <span class="truncate">{{ __(fieldtypeTitle) }}</span>
                         </div>
-                        <a :href="`#field-${field._id}`" class="inline-flex min-w-0 items-center gap-1.5 text-xl font-medium antialiased">
+                        <a :href="`#field-${field._id}`" class="flex w-fit max-w-full items-center gap-1.5 text-xl font-medium antialiased">
                             <span class="truncate">{{ __(field.config.display) }}</span>
                             <div v-if="showFieldDirection" class="grid *:[grid-area:1/1]">
                                 <Icon name="arrow-up" data-field-direction-up aria-hidden="true" />
@@ -364,11 +366,12 @@ onBeforeUnmount(() => {
 
             <TabContent :name="FieldInspectorTabs.Logic">
                 <div class="space-y-6 pt-8">
-                    <div class="flex items-center gap-2.5">
-                        <div class="size-4">
-                            <Icon :name="field.icon" class="size-4 text-gray-500 dark:text-gray-300" />
+                    <div>
+                        <div class="mb-1.5 flex min-w-0 items-center gap-1.5 text-[13px] text-gray-600 dark:text-gray-400">
+                            <Icon :name="field.icon" class="size-[13px] shrink-0" aria-hidden="true" />
+                            <span class="truncate">{{ __(fieldtypeTitle) }}</span>
                         </div>
-                        <a :href="`#field-${field._id}`" class="inline-flex min-w-0 items-center gap-1.5 text-xl font-medium antialiased">
+                        <a :href="`#field-${field._id}`" class="flex w-fit max-w-full items-center gap-1.5 text-xl font-medium antialiased">
                             <span class="truncate">{{ __(field.config.display) }}</span>
                             <div v-if="showFieldDirection" class="grid *:[grid-area:1/1]">
                                 <Icon name="arrow-up" data-field-direction-up aria-hidden="true" />
@@ -378,6 +381,7 @@ onBeforeUnmount(() => {
                     </div>
 
                     <FieldConditionsBuilder
+                        :key="field._id"
                         :config="field.config"
                         :suggestable-fields="suggestableConditionFields"
                         :allow-custom-conditions="false"
@@ -413,11 +417,12 @@ onBeforeUnmount(() => {
 
             <TabContent :name="FieldInspectorTabs.Validation">
                 <div class="space-y-6 pt-8">
-                    <div data-field-settings class="flex items-center gap-2.5">
-                        <div class="size-4">
-                            <Icon :name="field.icon" class="size-4 text-gray-500 dark:text-gray-300" />
+                    <div data-field-settings>
+                        <div class="mb-1.5 flex min-w-0 items-center gap-1.5 text-[13px] text-gray-600 dark:text-gray-400">
+                            <Icon :name="field.icon" class="size-[13px] shrink-0" aria-hidden="true" />
+                            <span class="truncate">{{ __(fieldtypeTitle) }}</span>
                         </div>
-                        <a :href="`#field-${field._id}`" class="inline-flex min-w-0 items-center gap-1.5 text-xl font-medium antialiased">
+                        <a :href="`#field-${field._id}`" class="flex w-fit max-w-full items-center gap-1.5 text-xl font-medium antialiased">
                             <span class="truncate">{{ __(field.config.display) }}</span>
                             <div v-if="showFieldDirection" class="grid *:[grid-area:1/1]">
                                 <Icon name="arrow-up" data-field-direction-up aria-hidden="true" />
@@ -426,7 +431,7 @@ onBeforeUnmount(() => {
                         </a>
                     </div>
 
-                    <FieldValidationBuilder :config="values" @updated="values.validate = $event" />
+                    <FieldValidationBuilder :key="field._id" :config="values" :show-unique-value-rules="false" @updated="values.validate = $event" />
                 </div>
             </TabContent>
         </Tabs>

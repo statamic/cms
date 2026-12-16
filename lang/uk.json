@@ -1025,6 +1025,7 @@
     "Updater": "Оновлювач",
     "Updates": "Оновлення",
     "Upload": "Завантажити",
+    "upload": "завантажити",
     "Upload failed. The file is larger than is allowed by your server.": "Завантаження не вдалося. Файл більший, ніж дозволяється вашим сервером.",
     "Upload failed. The file might be larger than is allowed by your server.": "Завантаження не вдалося. Файл може бути більшим, ніж дозволяється вашим сервером.",
     "Upload file": "Завантажити файл",

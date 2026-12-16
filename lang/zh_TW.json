@@ -1025,6 +1025,7 @@
     "Updater": "更新工具",
     "Updates": "更新",
     "Upload": "上傳",
+    "upload": "上傳",
     "Upload failed. The file is larger than is allowed by your server.": "上傳失敗。上傳的檔案比伺服器所允許的大小還大。",
     "Upload failed. The file might be larger than is allowed by your server.": "上傳失敗。上傳的檔案可能比伺服器所允許的大小還大。",
     "Upload file": "上傳檔案",

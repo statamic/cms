@@ -43,6 +43,7 @@ class Currency extends FormFieldtype
             'type' => 'float',
             'prepend' => $symbol = Arr::get($extra, 'symbol'),
             'currency_symbol' => $symbol,
+            'currency_code' => Arr::get($extra, 'code'),
             'step' => 1 / (10 ** Arr::get($extra, 'decimals', 2)),
             ...Arr::except($this->config(), ['type', 'currency']),
         ];
