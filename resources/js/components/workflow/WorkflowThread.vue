@@ -17,11 +17,15 @@ const mentionPattern = new RegExp(`(@(?:${mentionable.join('|')}))\\b`);
 const pieces = (text) => text.split(mentionPattern).map((piece, i) => ({ text: piece, mention: i % 2 === 1 }));
 
 // Resolve and Reopen take each other's place, so focus moves across to the one that's left
-const resolveButton = ref(null);
-const reopenButton = ref(null);
+// The thread moves between the open and resolved lists, so look it up again; folded away out of sight, focus goes to the fold instead
 function toggle(resolved) {
+    const scope = el.value?.closest('[data-workflow-threads]');
+    const id = props.thread.id;
     setResolved(props.thread, resolved);
-    nextTick(() => (resolved ? reopenButton : resolveButton).value?.$el?.focus());
+    nextTick(() => {
+        const button = scope?.querySelector(`[data-thread-id="${id}"] [data-resolve-toggle]`);
+        (button?.checkVisibility() ? button : (scope?.querySelector('[data-resolved-summary]') ?? button))?.focus();
+    });
 }
 
 const first = computed(() => props.thread.comments[0]);
@@ -49,6 +53,7 @@ watch(activeThread, (id) => id === props.thread.id && nextTick(() => el.value?.s
     <article
         ref="el"
         data-workflow-thread
+        :data-thread-id="thread.id"
         :data-active="activeThread === thread.id || null"
         @click="light"
         @focusin="light"
@@ -77,7 +82,7 @@ watch(activeThread, (id) => id === props.thread.id && nextTick(() => el.value?.s
                 <p class="truncate text-gray-600 dark:text-gray-400">
                     <span class="font-medium">{{ first.by }}:</span> {{ first.text }}
                 </p>
-                <Button ref="reopenButton" size="xs" variant="ghost" :text="__('Reopen')" @click="toggle(false)" />
+                <Button data-resolve-toggle size="xs" variant="ghost" :text="__('Reopen')" @click="toggle(false)" />
             </div>
         </template>
 
@@ -117,7 +122,7 @@ watch(activeThread, (id) => id === props.thread.id && nextTick(() => el.value?.s
             </ol>
             <div class="mt-3 flex items-start gap-2">
                 <WorkflowCommentBox class="flex-1" :placeholder="__('Reply')" :send-text="__('Reply')" :cancellable="false" @send="reply(thread, $event)" />
-                <Button ref="resolveButton" size="sm" icon="checkmark" variant="ghost" :aria-label="__('Resolve')" v-tooltip="__('Resolve')" @click="toggle(true)" />
+                <Button data-resolve-toggle size="sm" icon="checkmark" variant="ghost" :aria-label="__('Resolve')" v-tooltip="__('Resolve')" @click="toggle(true)" />
             </div>
         </template>
     </article>

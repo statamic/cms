@@ -1,6 +1,6 @@
 <script setup>
 import { computed, nextTick, ref, watch } from 'vue';
-import { Button } from '@ui';
+import { Button, Icon } from '@ui';
 import WorkflowThread from './WorkflowThread.vue';
 import WorkflowCommentBox from './WorkflowCommentBox.vue';
 import { workflow, threadsFor, startThread, focusOn, openCommentsField, activeThread } from './use-workflow.js';
@@ -58,7 +58,7 @@ function newComment(event) {
 </script>
 
 <template>
-    <div class="space-y-3">
+    <div class="space-y-3" data-workflow-threads>
         <div v-if="composing" class="rounded-xl border border-blue-300 bg-white p-3 dark:border-blue-800 dark:bg-gray-900">
             <p v-if="!compact" class="mb-2 text-2xs font-medium text-gray-500 uppercase dark:text-gray-400">
                 {{ composing.path ? __('On :field', { field: composing.label || composing.path }) : __('On the whole entry') }}
@@ -84,8 +84,41 @@ function newComment(event) {
                 @click="showResolved = !showResolved"
             />
         </div>
-        <template v-if="showResolved || (compact && resolved.length)">
+        <template v-if="showResolved">
             <WorkflowThread v-for="thread in resolved" :key="thread.id" :thread="thread" :chat="chat" />
         </template>
+        <!-- In the comments card, resolved threads fold away under one line -->
+        <details v-if="compact && resolved.length" class="c-resolved-threads border-t border-gray-200/80 pt-3 dark:border-white/10">
+            <summary
+                data-resolved-summary
+                class="flex cursor-pointer items-center gap-1.5 rounded-sm text-xs text-gray-500 hover:text-gray-800 focus-visible:text-gray-800 dark:text-gray-400 dark:hover:text-gray-200 dark:focus-visible:text-gray-200"
+            >
+                <Icon name="chevron-right" class="c-resolved-threads-chevron" />
+                {{ __(':count resolved', { count: resolved.length }) }}
+            </summary>
+            <div class="mt-3 space-y-3">
+                <WorkflowThread v-for="thread in resolved" :key="thread.id" :thread="thread" :chat="chat" />
+            </div>
+        </details>
     </div>
 </template>
+
+<style>
+/* Hugs its words, with room after them to match the chevron icon's empty left side, so the ring's even */
+.c-resolved-threads > summary {
+    width: fit-content;
+    padding-inline-end: 4px;
+    list-style: none;
+    &::-webkit-details-marker { display: none; }
+    &:focus-visible { outline-offset: 1px; border-radius: 0.25rem; }
+}
+/* A 12px chevron that turns when open */
+.c-resolved-threads-chevron {
+    width: 0.75rem !important;
+    height: 0.75rem !important;
+    transition: rotate 150ms ease-out;
+}
+.c-resolved-threads[open] .c-resolved-threads-chevron {
+    rotate: 90deg;
+}
+</style>
