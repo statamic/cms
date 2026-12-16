@@ -443,6 +443,15 @@ function comment(event) {
     text-decoration-color: var(--color-yellow-500);
 }
 
+/* The other quotes while one thread's lit up: no wash, and a thin wavy yellow underline */
+::highlight(workflow-comment-dim) {
+    text-decoration: underline wavy var(--color-yellow-400) 1px;
+    text-underline-offset: 3px;
+}
+.dark ::highlight(workflow-comment-dim) {
+    text-decoration-color: var(--color-yellow-600);
+}
+
 /* Quoted words under the pointer: a deeper underline */
 ::highlight(workflow-comment-hover) {
     text-decoration: underline solid var(--color-yellow-500) 2px;

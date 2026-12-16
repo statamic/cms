@@ -331,7 +331,10 @@ export function paintQuotes(root, reference) {
     const missing = painted.ranges.length < threadsFor(reference).filter((t) => t.quote && !t.resolved).length;
     const active = painted.ranges.filter(({ thread }) => thread.id === activeThread.value).map(({ range }) => range);
     const writing = workflow.composing?.quote && quoteRange(workflow.composing.path, workflow.composing.quote, workflow.composing.nth);
-    CSS.highlights.set('workflow-comment', new Highlight(...painted.ranges.map(({ range }) => range)));
+    // While one's lit up, the others fade back to a wavy underline
+    const others = active.length ? painted.ranges.filter(({ thread }) => thread.id !== activeThread.value).map(({ range }) => range) : [];
+    CSS.highlights.set('workflow-comment', new Highlight(...(active.length ? active : painted.ranges.map(({ range }) => range))));
+    CSS.highlights.set('workflow-comment-dim', new Highlight(...others));
     CSS.highlights.set('workflow-comment-active', new Highlight(...active, ...(writing ? [writing] : [])));
     return missing;
 }
