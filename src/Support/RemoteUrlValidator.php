@@ -129,7 +129,7 @@ class RemoteUrlValidator
     protected function assertPublicIp($ip)
     {
         if (! filter_var($ip, FILTER_VALIDATE_IP)) {
-            throw new NonPublicRemoteUrlException('Destination IP is not publicly routable.');
+            throw new InvalidRemoteUrlException('Destination IP is not a valid IP address.');
         }
 
         $packed = inet_pton($ip);
