@@ -2082,6 +2082,20 @@ class SubmitFormTest extends TestCase
     }
 
     #[Test]
+    public function finalizing_listeners_can_add_data_to_the_result()
+    {
+        Event::listen(SubmissionFinalizing::class, function ($event) {
+            $event->with('payment', ['provider' => 'stripe']);
+
+            return redirect('https://checkout.example.com');
+        });
+
+        $result = $this->action()->submit(['name' => 'Test User', 'email' => 'test@example.com']);
+
+        $this->assertEquals(['payment' => ['provider' => 'stripe']], $result->data);
+    }
+
+    #[Test]
     public function it_does_not_finalize_when_a_finalizing_listener_returns_false()
     {
         Event::fake([SubmissionFinalized::class]);

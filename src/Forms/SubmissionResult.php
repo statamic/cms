@@ -11,6 +11,7 @@ readonly class SubmissionResult
         public Submission $submission,
         public ?string $nextPage = null,
         public ?RedirectResponse $redirect = null,
+        public array $data = [],
     ) {
     }
 

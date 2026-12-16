@@ -1730,6 +1730,33 @@ EOT
     }
 
     #[Test]
+    public function it_includes_data_from_finalizing_listeners_in_ajax_responses()
+    {
+        $this->createMultiPageForm();
+
+        $form = Form::find('survey');
+        $form->save();
+
+        $submission = tap($form->makeSubmission()->data(['name' => 'Olaf'])->asPartial())->save();
+        session()->put('form.survey.partial_submission', $submission->id());
+
+        Event::listen(SubmissionFinalizing::class, function ($event) {
+            $event->with('payment', ['provider' => 'stripe'])->with('success', false);
+
+            return redirect('https://checkout.example.com/pay');
+        });
+
+        $this
+            ->postJson('/!/forms/survey', ['_page' => 'page_two', 'email' => 'olaf@example.com'], ['X-Requested-With' => 'XMLHttpRequest'])
+            ->assertOk()
+            ->assertJsonPath('payment', ['provider' => 'stripe'])
+            ->assertJsonPath('success', true)
+            ->assertJsonPath('redirect', 'https://checkout.example.com/pay');
+
+        $form->querySubmissions()->get()->each->delete();
+    }
+
+    #[Test]
     public function it_shows_the_normal_success_and_forgets_the_partial_submission_when_finalizing_is_held_without_a_redirect()
     {
         $this->createMultiPageForm();

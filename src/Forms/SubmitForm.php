@@ -107,14 +107,14 @@ class SubmitForm
 
                 throw_unless($accepted, new SilentFormFailureException);
 
-                $response = SubmissionFinalizing::dispatch($this->submission);
+                $response = event($finalizing = new SubmissionFinalizing($this->submission), [], true);
 
                 $createdAssets->deleteTemporaryFiles();
 
                 if ($response === false || $response instanceof RedirectResponse) {
                     $this->submission->save();
 
-                    return new SubmissionResult($this->submission, redirect: $response ?: null);
+                    return new SubmissionResult($this->submission, redirect: $response ?: null, data: $finalizing->data);
                 }
             }
         } catch (ValidationException|SilentFormFailureException $e) {

@@ -7,8 +7,20 @@ namespace Statamic\Events;
  */
 class SubmissionFinalizing extends Event
 {
+    public array $data = [];
+
     public function __construct(public $submission)
     {
+    }
+
+    /**
+     * Add data to the JSON response of an AJAX submission, eg. to tell the front-end what to do next.
+     */
+    public function with(string $key, mixed $value): static
+    {
+        $this->data[$key] = $value;
+
+        return $this;
     }
 
     /**

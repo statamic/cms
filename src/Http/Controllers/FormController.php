@@ -154,6 +154,7 @@ class FormController extends Controller
 
         if ($wantsJson) {
             return response([
+                ...$result->data,
                 'success' => true,
                 'submission_created' => ! $silentFailure,
                 'submission' => $submission->values(),
