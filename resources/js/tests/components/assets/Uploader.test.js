@@ -40,6 +40,21 @@ test('a file dragenter sets dragging', async () => {
     expect(wrapper.vm.dragging).toBe(true);
 });
 
+test.each([
+    ['onto a child keeps', '.content', true],
+    ['out of the uploader ends', null, false],
+])('a file dragleave %s dragging', (_, relatedSelector, dragging) => {
+    const wrapper = mountUploader();
+    wrapper.element.dispatchEvent(dragEvent('dragenter', ['Files']));
+
+    const event = dragEvent('dragleave', ['Files']);
+    const relatedTarget = relatedSelector ? wrapper.element.querySelector(relatedSelector) : document.body;
+    Object.defineProperty(event, 'relatedTarget', { value: relatedTarget });
+    wrapper.element.dispatchEvent(event);
+
+    expect(wrapper.vm.dragging).toBe(dragging);
+});
+
 test.each([['dragenter'], ['dragover'], ['drop']])('a non-file %s is ignored', (type) => {
     const wrapper = mountUploader();
     const event = dragEvent(type, ['text/plain']);
