@@ -2,6 +2,7 @@
 import { Upload } from 'upload';
 import { nanoid as uniqid } from 'nanoid';
 import { h } from 'vue';
+import { isFileDrag } from './isFileDrag.js';
 
 export default {
     emits: ['updated', 'upload-complete', 'error'],
@@ -94,12 +95,8 @@ export default {
             }
         },
 
-        isFileDrag(e) {
-            return Array.from(e.dataTransfer?.types ?? []).includes('Files');
-        },
-
         dragenter(e) {
-            if (!this.isFileDrag(e)) return;
+            if (!isFileDrag(e)) return;
 
             e.stopPropagation();
             e.preventDefault();
@@ -107,7 +104,7 @@ export default {
         },
 
         dragover(e) {
-            if (!this.isFileDrag(e)) return;
+            if (!isFileDrag(e)) return;
 
             e.stopPropagation();
             e.preventDefault();
@@ -122,7 +119,7 @@ export default {
         },
 
         drop(e, folder = this.path) {
-            if (!this.isFileDrag(e)) return;
+            if (!isFileDrag(e)) return;
 
             e.stopPropagation();
             e.preventDefault();

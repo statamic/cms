@@ -18,7 +18,8 @@
                 class="group/folder pointer-events-auto relative rounded-xl p-1"
                 :class="[
                     moveStateClasses(folder.path),
-                    { 'z-(--z-index-draggable) bg-white ring-2 ring-blue-400 dark:bg-gray-900': dragOverFolder === folder.path },
+                    { 'ring-2 ring-blue-400': dragOverFolder === folder.path },
+                    { 'z-(--z-index-draggable) bg-white dark:bg-gray-900': dragOverFolder === folder.path && draggingFiles },
                 ]"
                 :draggable="true"
                 @dragover="folderDragOver($event, folder)"

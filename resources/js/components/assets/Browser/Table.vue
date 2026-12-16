@@ -18,7 +18,7 @@
                     v-for="(folder, i) in visibleFolders"
                     :key="folder.path"
                     class="pointer-events-auto"
-                    :class="{ 'relative z-(--z-index-draggable)': dragOverFolder === folder.path }"
+                    :class="{ 'relative z-(--z-index-draggable)': dragOverFolder === folder.path && draggingFiles }"
                     :draggable="canMoveFolder(folder)"
                     @dragover="folderDragOver($event, folder)"
                     @dragleave="folderDragLeave"

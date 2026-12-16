@@ -1,4 +1,5 @@
 import { showMultipleAssetDragBadge } from './dragBadge.js';
+import { isFileDrag } from '../isFileDrag.js';
 
 export default {
     props: {
@@ -25,6 +26,7 @@ export default {
             draggingAsset: null,
             draggingFolder: null,
             dragOverFolder: null,
+            draggingFiles: false,
         }
     },
 
@@ -143,12 +145,8 @@ export default {
             }
         },
 
-        isFileDrag(event) {
-            return Array.from(event.dataTransfer?.types ?? []).includes('Files');
-        },
-
         canDropOn(folder, event) {
-            if (this.isFileDrag(event)) return this.canUpload;
+            if (isFileDrag(event)) return this.canUpload;
 
             return this.draggingMovable && folder.path !== this.draggingFolder;
         },
@@ -158,6 +156,7 @@ export default {
 
             event.preventDefault();
             this.dragOverFolder = folder.path;
+            this.draggingFiles = isFileDrag(event);
         },
 
         folderDragLeave(event) {
@@ -167,7 +166,7 @@ export default {
         },
 
         folderDrop(event, folder) {
-            if (!this.isFileDrag(event)) return this.handleFolderDrop(folder);
+            if (!isFileDrag(event)) return this.handleFolderDrop(folder);
 
             this.dragOverFolder = null;
 
