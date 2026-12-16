@@ -61,7 +61,7 @@ watch(activeThread, (id) => id === props.thread.id && nextTick(() => el.value?.s
         :data-resolved="thread.resolved || null"
         class="text-sm"
         :class="[
-            chat ? 'border-t border-gray-200/80 pt-3 first:border-t-0 first:pt-0 dark:border-white/10' : 'rounded-xl border bg-white p-3 dark:bg-gray-900',
+            chat ? '' : 'rounded-xl border bg-white p-3 dark:bg-gray-900',
             thread.resolved ? 'opacity-70' : '',
             chat ? '' : thread.resolved ? 'border-gray-200 dark:border-gray-800' : 'border-amber-300 dark:border-amber-800',
         ]"
@@ -147,4 +147,15 @@ watch(activeThread, (id) => id === props.thread.id && nextTick(() => el.value?.s
 [data-workflow-thread]:first-child > .c-resolve-corner { top: -0.125rem; }
 /* 20px between messages when the person changes, instead of 10px */
 .c-chat > li:has(+ [data-new-person]) { margin-bottom: 1.25rem; }
+/* In the comments card, a full-width grey-300 line between threads, with 20px either side */
+.c-comments-card [data-workflow-thread] {
+    margin-inline: -0.75rem;
+    padding: 1.25rem 0.75rem 0;
+    border-top: 1px solid var(--color-gray-300);
+    &:not(:last-child) { margin-block-end: 1.25rem; }
+    &:first-child { padding-top: 0; border-top: 0; }
+    > .c-resolve-corner { inset-inline-end: calc(0.75rem - 3px); top: calc(1.25rem - 2px); }
+    &:first-child > .c-resolve-corner { top: -0.125rem; }
+}
+.dark .c-comments-card [data-workflow-thread] { border-top-color: var(--color-gray-700); }
 </style>
