@@ -89,8 +89,8 @@ watch(activeThread, (id) => id === props.thread.id && nextTick(() => el.value?.s
         <template v-else>
             <!-- Chat: each comment a grey bubble, as the AI chat's messages are, with its author's name and time above. Your replies sit on the
                  right; the thread's first comment is always on the left. -->
-            <ol v-if="chat" class="space-y-2.5">
-                <li v-for="(comment, i) in thread.comments" :key="comment.id" class="flex items-start gap-1.5" :class="{ 'flex-row-reverse': i > 0 && comment.by === me() }">
+            <ol v-if="chat" class="c-chat space-y-2.5">
+                <li v-for="(comment, i) in thread.comments" :key="comment.id" class="flex items-start gap-1.5" :class="{ 'flex-row-reverse': i > 0 && comment.by === me() }" :data-new-person="i > 0 && comment.by !== thread.comments[i - 1].by || null">
                     <Avatar :user="person(comment.by)" class="size-5 shrink-0 text-[0.5rem]" />
                     <div class="flex max-w-[85%] min-w-0 flex-col" :class="i > 0 && comment.by === me() ? 'items-end' : 'items-start'">
                         <p class="mb-0.5 px-1 text-2xs text-gray-500 dark:text-gray-400">{{ comment.by }} · {{ timeAgo(comment.at) }}</p>
@@ -127,3 +127,8 @@ watch(activeThread, (id) => id === props.thread.id && nextTick(() => el.value?.s
         </template>
     </article>
 </template>
+
+<style>
+/* 20px between messages when the person changes, instead of 10px */
+.c-chat > li:has(+ [data-new-person]) { margin-bottom: 1.25rem; }
+</style>
