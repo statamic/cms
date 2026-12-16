@@ -515,6 +515,10 @@ function comment(event) {
 .c-comment-badge {
     height: 1.5rem;
 }
+/* While one field's comments are open, the other badges go paler, back to normal on hover or focus */
+:root:has([data-workflow-comments-open]) .c-comment-badge:not(.is-empty, [data-workflow-comments-open], :hover, :focus-visible) {
+    background: color-mix(in oklab, var(--color-yellow-100) 40%, white);
+}
 /* The badge by selected text, with a tight contact shadow, above Bard's sticky toolbar */
 .c-comment-badge.is-floating {
     z-index: var(--z-index-draggable);
