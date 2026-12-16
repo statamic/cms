@@ -1,6 +1,7 @@
 <script setup>
 import { computed, onBeforeUnmount, ref, watch } from 'vue';
-import { hoveredQuote, caretQuote } from './use-workflow.js';
+import { Avatar } from '@ui';
+import { hoveredQuote, caretQuote, person } from './use-workflow.js';
 
 // Prototype: a small read-only card under the quoted words being pointed at, or that the text cursor's in, with the thread's first
 // comment. Placed each frame while it shows, as the page can scroll under the cursor.
@@ -29,10 +30,13 @@ onBeforeUnmount(() => cancelAnimationFrame(previewFrame));
             :style="{ left: `${previewAt.left}px`, top: `${previewAt.top}px` }"
             aria-hidden="true"
         >
-            <span class="font-medium">{{ preview.thread.comments[0].by }}</span>
-            <span class="c-quote-preview-text">{{ preview.thread.comments[0].text }}</span>
-            <span v-if="replies(preview.thread)" class="c-quote-preview-more">
-                {{ replies(preview.thread) === 1 ? __('+1 reply') : __('+:count replies', { count: replies(preview.thread) }) }}
+            <Avatar :user="person(preview.thread.comments[0].by)" class="size-5 shrink-0 rounded-full text-[0.5rem]" />
+            <span class="c-quote-preview-body">
+                <span class="c-quote-preview-by font-medium">{{ preview.thread.comments[0].by }}</span>
+                <span class="c-quote-preview-text">{{ preview.thread.comments[0].text }}</span>
+                <span v-if="replies(preview.thread)" class="c-quote-preview-more">
+                    {{ replies(preview.thread) === 1 ? __('+1 reply') : __('+:count replies', { count: replies(preview.thread) }) }}
+                </span>
             </span>
         </div>
     </Teleport>
@@ -44,10 +48,10 @@ onBeforeUnmount(() => cancelAnimationFrame(previewFrame));
     position: fixed;
     z-index: var(--z-index-draggable);
     display: flex;
-    flex-direction: column;
-    gap: 0.125rem;
+    gap: 0.5rem;
     max-width: 18rem;
-    padding: 0.375rem 0.625rem;
+    margin-top: 4px;
+    padding: 0.5rem 0.75rem 0.5rem 0.5rem;
     border: 1px solid var(--color-gray-200);
     border-radius: 0.625rem;
     background: white;
@@ -60,4 +64,20 @@ onBeforeUnmount(() => cancelAnimationFrame(previewFrame));
 .dark .c-quote-preview { border-color: var(--color-gray-700); background: var(--color-gray-850, var(--color-gray-800)); color: var(--color-gray-200); }
 .c-quote-preview-text { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden; }
 .c-quote-preview-more { color: var(--color-gray-500); }
+.c-quote-preview-body { display: flex; flex-direction: column; gap: 0.125rem; min-width: 0; }
+
+/* A point above the avatar, up at the words */
+.c-quote-preview::before {
+    content: '';
+    position: absolute;
+    top: -5px;
+    left: 14px;
+    width: 8px;
+    height: 8px;
+    rotate: 45deg;
+    background: inherit;
+    border-inline-start: 1px solid var(--color-gray-200);
+    border-top: 1px solid var(--color-gray-200);
+}
+.dark .c-quote-preview::before { border-color: var(--color-gray-700); }
 </style>
