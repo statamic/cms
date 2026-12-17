@@ -48,16 +48,19 @@ class DictionaryFieldtypeTest extends FieldtypeTestCase
 
         $this->assertGqlEntryHas('
             undefined { name, iso2 }
-            country { name, iso2 }
-            countries { name, iso2 }
+            country { name, iso2, label, value, key }
+            countries { name, iso2, label, value, key }
             timezone { name, offset }
             timezones { name, offset }
             currency { name, code, symbol }
             currencies { name, code, symbol }
         ', [
             'undefined' => null,
-            'country' => ['name' => 'United States', 'iso2' => 'US'],
-            'countries' => [['name' => 'Australia', 'iso2' => 'AU'], ['name' => 'United States', 'iso2' => 'US']],
+            'country' => ['name' => 'United States', 'iso2' => 'US', 'label' => '🇺🇸 United States', 'value' => 'USA', 'key' => 'USA'],
+            'countries' => [
+                ['name' => 'Australia', 'iso2' => 'AU', 'label' => '🇦🇺 Australia', 'value' => 'AUS', 'key' => 'AUS'],
+                ['name' => 'United States', 'iso2' => 'US', 'label' => '🇺🇸 United States', 'value' => 'USA', 'key' => 'USA'],
+            ],
             'timezone' => ['name' => 'America/New_York', 'offset' => '-04:00'],
             'timezones' => [['name' => 'Australia/Sydney', 'offset' => '+10:00'], ['name' => 'America/New_York', 'offset' => '-04:00']],
             'currency' => ['name' => 'US Dollar', 'code' => 'USD', 'symbol' => '$'],

@@ -33,7 +33,7 @@ class Item extends LabeledValue implements \ArrayAccess
 
     public function offsetGet(mixed $offset): mixed
     {
-        return $this->extra[$offset] ?? '';
+        return $this->toArray()[$offset] ?? '';
     }
 
     public function offsetSet(mixed $offset, mixed $value): void
