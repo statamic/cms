@@ -5,7 +5,6 @@ namespace Tests;
 use Illuminate\Testing\Assert as IlluminateAssert;
 use Illuminate\Testing\TestResponse;
 use PHPUnit\Framework\Assert;
-use Statamic\Facades\Config;
 use Statamic\Facades\Site;
 use Statamic\Facades\URL;
 use Statamic\Http\Middleware\CP\AuthenticateSession;
@@ -166,7 +165,7 @@ YAML);
     {
         Site::setSites($sites);
 
-        Config::set('statamic.system.multisite', Site::hasMultiple());
+        config(['statamic.system.multisite' => Site::hasMultiple()]);
 
         URL::clearUrlCache();
     }
@@ -175,7 +174,7 @@ YAML);
     {
         Site::setSiteValue($site, $key, $value);
 
-        Config::set('statamic.system.multisite', Site::hasMultiple());
+        config(['statamic.system.multisite' => Site::hasMultiple()]);
 
         URL::clearUrlCache();
     }

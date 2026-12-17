@@ -12,7 +12,6 @@ use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
 use Statamic\Console\Commands\StarterKitInstall as InstallCommand;
 use Statamic\Facades\Blink;
-use Statamic\Facades\Config;
 use Statamic\Facades\Path;
 use Statamic\Facades\Search;
 use Statamic\Facades\YAML;
@@ -647,7 +646,7 @@ EOT;
     #[Test]
     public function it_installs_paid_starter_kit_with_valid_license_key()
     {
-        Config::set('statamic.system.license_key', 'site-key');
+        config(['statamic.system.license_key' => 'site-key']);
 
         $this->assertFileDoesNotExist($this->kitVendorPath());
         $this->assertComposerJsonDoesntHave('repositories');
@@ -675,7 +674,7 @@ EOT;
     #[Test]
     public function it_sends_the_statamic_user_agent_to_the_outpost()
     {
-        Config::set('statamic.system.license_key', 'site-key');
+        config(['statamic.system.license_key' => 'site-key']);
 
         $this->installCoolRunnings([], [
             'outpost.*/v3/starter-kits/statamic/cool-runnings' => Http::response(['data' => [
@@ -701,7 +700,7 @@ EOT;
     #[Test]
     public function it_doesnt_install_paid_starter_kit_with_invalid_license_key()
     {
-        Config::set('statamic.system.license_key', 'site-key');
+        config(['statamic.system.license_key' => 'site-key']);
 
         $this->assertFileDoesNotExist($this->kitVendorPath());
         $this->assertComposerJsonDoesntHave('repositories');

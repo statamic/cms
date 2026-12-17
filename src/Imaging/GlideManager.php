@@ -7,7 +7,6 @@ use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Storage;
 use League\Glide\ServerFactory;
 use Statamic\Events\GlideAssetCacheCleared;
-use Statamic\Facades\Config;
 use Statamic\Facades\Image;
 use Statamic\Facades\Path;
 use Statamic\Facades\URL;
@@ -30,7 +29,7 @@ class GlideManager
             'source' => base_path(), // this gets overridden on the fly by the image generator
             'cache' => $this->cacheDisk()->getDriver(),
             'response' => new LaravelResponseFactory(app('request')),
-            'driver' => Config::get('statamic.assets.image_manipulation.driver'),
+            'driver' => config('statamic.assets.image_manipulation.driver'),
             'cache_with_file_extensions' => true,
             'presets' => Image::manipulationPresets(),
             'watermarks' => public_path(),
@@ -50,7 +49,7 @@ class GlideManager
 
     private function wantsCustomFilesystem()
     {
-        $cache = Config::get('statamic.assets.image_manipulation.cache');
+        $cache = config('statamic.assets.image_manipulation.cache');
 
         return is_string($cache) && $cache !== 'hybrid';
     }
@@ -66,15 +65,15 @@ class GlideManager
             'root' => $root,
             'visibility' => 'public',
             'permissions' => [
-                'file' => ['public' => Config::get('statamic.assets.image_manipulation.permissions.file', 0644)],
-                'dir' => ['public' => Config::get('statamic.assets.image_manipulation.permissions.directory', 0755)],
+                'file' => ['public' => config('statamic.assets.image_manipulation.permissions.file', 0644)],
+                'dir' => ['public' => config('statamic.assets.image_manipulation.permissions.directory', 0755)],
             ],
         ]);
     }
 
     private function customCacheFilesystem()
     {
-        return Storage::disk(Config::get('statamic.assets.image_manipulation.cache'));
+        return Storage::disk(config('statamic.assets.image_manipulation.cache'));
     }
 
     /**
@@ -85,13 +84,13 @@ class GlideManager
     private function cachePath()
     {
         return ($this->shouldServeDirectly() || $this->isUsingHybridCaching())
-            ? Config::get('statamic.assets.image_manipulation.cache_path')
+            ? config('statamic.assets.image_manipulation.cache_path')
             : storage_path('statamic/glide');
     }
 
     public function shouldServeDirectly()
     {
-        $cache = Config::get('statamic.assets.image_manipulation.cache');
+        $cache = config('statamic.assets.image_manipulation.cache');
 
         return $cache === true || $this->wantsCustomFilesystem();
     }
@@ -103,18 +102,18 @@ class GlideManager
 
     public function isUsingHybridCaching()
     {
-        return Config::get('statamic.assets.image_manipulation.cache') === 'hybrid';
+        return config('statamic.assets.image_manipulation.cache') === 'hybrid';
     }
 
     public function route()
     {
-        return Config::get('statamic.assets.image_manipulation.route');
+        return config('statamic.assets.image_manipulation.route');
     }
 
     public function cachePathIsServedByRoute()
     {
         $publicPath = Path::tidy(public_path());
-        $cachePath = Path::tidy(Config::get('statamic.assets.image_manipulation.cache_path'));
+        $cachePath = Path::tidy(config('statamic.assets.image_manipulation.cache_path'));
 
         if (! Str::startsWith($cachePath, $publicPath)) {
             return false;

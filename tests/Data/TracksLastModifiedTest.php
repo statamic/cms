@@ -135,7 +135,7 @@ class TracksLastModifiedTest extends TestCase
         $this->assertFalse($this->entry->has('updated_at'));
         $this->assertFalse($this->entry->has('updated_by'));
 
-        Facades\Config::set('statamic.system.track_last_update', false);
+        config(['statamic.system.track_last_update' => false]);
 
         $this->entry->updateLastModified($this->user)->save();
         $this->entry->touch($this->user);

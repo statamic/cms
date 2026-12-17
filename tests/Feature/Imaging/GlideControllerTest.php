@@ -4,7 +4,6 @@ namespace Tests\Feature\Imaging;
 
 use League\Glide\Signatures\SignatureFactory;
 use PHPUnit\Framework\Attributes\Test;
-use Statamic\Facades\Config;
 use Statamic\Imaging\ImageGenerator;
 use Tests\TestCase;
 
@@ -31,7 +30,7 @@ class GlideControllerTest extends TestCase
 
     private function signedParams(array $params)
     {
-        return SignatureFactory::create(Config::getAppKey())->addSignature('/img/foo.jpg', $params);
+        return SignatureFactory::create(config('app.key'))->addSignature('/img/foo.jpg', $params);
     }
 
     #[Test]

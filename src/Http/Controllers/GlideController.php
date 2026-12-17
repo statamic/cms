@@ -13,7 +13,6 @@ use Statamic\Exceptions\InvalidRemoteUrlException;
 use Statamic\Exceptions\NotFoundHttpException;
 use Statamic\Facades\Asset;
 use Statamic\Facades\AssetContainer;
-use Statamic\Facades\Config;
 use Statamic\Facades\Glide;
 use Statamic\Facades\Site;
 use Statamic\Imaging\ImageGenerator;
@@ -62,7 +61,7 @@ class GlideController extends Controller
 
         // If the auto crop setting is enabled, we will attempt to resolve an asset from the
         // given path in order to get its focal point. A little overhead for convenience.
-        if (Config::get('statamic.assets.auto_crop')) {
+        if (config('statamic.assets.auto_crop')) {
             if ($asset = Asset::find(Str::ensureLeft($path, '/'))) {
                 return $this->createResponse($this->generateBy('asset', $asset));
             }
@@ -214,14 +213,14 @@ class GlideController extends Controller
     private function validateSignature()
     {
         // If secure images aren't enabled, don't bother validating the signature.
-        if (! Config::get('statamic.assets.image_manipulation.secure')) {
+        if (! config('statamic.assets.image_manipulation.secure')) {
             return;
         }
 
         $path = Str::after($this->request->url(), Site::current()->absoluteUrl());
 
         try {
-            SignatureFactory::create(Config::getAppKey())->validateRequest($path, $this->request->query->all());
+            SignatureFactory::create(config('app.key'))->validateRequest($path, $this->request->query->all());
         } catch (SignatureException $e) {
             abort(400, $e->getMessage());
         }

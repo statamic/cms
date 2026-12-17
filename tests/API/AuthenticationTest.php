@@ -17,8 +17,8 @@ class AuthenticationTest extends TestCase
     {
         parent::setUp();
 
-        Facades\Config::set('statamic.api.enabled', true);
-        Facades\Config::set('statamic.api.resources.collections', true);
+        config(['statamic.api.enabled' => true]);
+        config(['statamic.api.resources.collections' => true]);
 
         $this->collection = Facades\Collection::make('articles')->save();
     }
@@ -26,7 +26,7 @@ class AuthenticationTest extends TestCase
     #[Test]
     public function it_can_authenticate_using_auth_token()
     {
-        Facades\Config::set('statamic.api.auth_token', 'foobar');
+        config(['statamic.api.auth_token' => 'foobar']);
 
         $this
             ->withToken('foobar')
@@ -37,7 +37,7 @@ class AuthenticationTest extends TestCase
     #[Test]
     public function it_cant_authenticate_with_invalid_auth_token()
     {
-        Facades\Config::set('statamic.api.auth_token', 'foobar');
+        config(['statamic.api.auth_token' => 'foobar']);
 
         $this
             ->withToken('invalid')
@@ -50,7 +50,7 @@ class AuthenticationTest extends TestCase
     #[Test]
     public function it_cant_authenticate_without_auth_token()
     {
-        Facades\Config::set('statamic.api.auth_token', 'foobar');
+        config(['statamic.api.auth_token' => 'foobar']);
 
         $this
             ->getJson('/api/collections/articles/entries')
@@ -62,8 +62,8 @@ class AuthenticationTest extends TestCase
     #[Test]
     public function it_returns_the_same_json_response_when_debug_mode_is_enabled()
     {
-        Facades\Config::set('app.debug', true);
-        Facades\Config::set('statamic.api.auth_token', 'foobar');
+        config(['app.debug' => true]);
+        config(['statamic.api.auth_token' => 'foobar']);
 
         $this
             ->getJson('/api/collections/articles/entries')
@@ -75,7 +75,7 @@ class AuthenticationTest extends TestCase
     #[Test]
     public function it_returns_json_even_when_html_is_requested()
     {
-        Facades\Config::set('statamic.api.auth_token', 'foobar');
+        config(['statamic.api.auth_token' => 'foobar']);
 
         $this
             ->withHeader('Accept', 'text/html')
@@ -89,7 +89,7 @@ class AuthenticationTest extends TestCase
     #[Test]
     public function authentication_only_required_when_auth_token_is_set()
     {
-        Facades\Config::set('statamic.api.auth_token', null);
+        config(['statamic.api.auth_token' => null]);
 
         $this
             ->getJson($url = '/api/collections/articles/entries')

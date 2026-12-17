@@ -10,10 +10,10 @@ use Statamic\Contracts\Assets\Asset as AssetContract;
 use Statamic\Contracts\Data\Augmentable;
 use Statamic\Facades\Asset;
 use Statamic\Facades\Compare;
-use Statamic\Facades\Config;
 use Statamic\Facades\Glide as GlideManager;
 use Statamic\Facades\Image;
 use Statamic\Facades\Path;
+use Statamic\Facades\Site;
 use Statamic\Facades\URL;
 use Statamic\Imaging\AssetNotFoundException;
 use Statamic\Imaging\ImageGenerator;
@@ -306,7 +306,7 @@ class Glide extends Tags
         // In a subfolder installation, the subfolder will likely be passed in
         // with the path. We don't want it in there, so we'll strip it out.
         // We'll need it to have a leading slash to be treated as a URL.
-        $item = Str::ensureLeft(Str::removeLeft($item, Config::getSiteUrl()), '/');
+        $item = Str::ensureLeft(Str::removeLeft($item, Site::current()->url()), '/');
 
         // In order for auto focal cropping to happen, we need to provide an
         // actual asset instance to the manipulator instead of just a URL.

@@ -22,7 +22,6 @@ use Statamic\Contracts\Assets\Asset as AssetContract;
 use Statamic\Contracts\Imaging\UrlBuilder;
 use Statamic\Facades\Asset;
 use Statamic\Facades\AssetContainer;
-use Statamic\Facades\Config;
 use Statamic\Facades\File;
 use Statamic\Facades\Glide;
 use Statamic\Facades\Path;
@@ -449,7 +448,7 @@ class GlideTest extends TestCase
         $this->assertNotContains('img/asset/{container}/{path?}', $uris->all());
         $this->assertNotContains('img/http/{url}/{filename?}', $uris->all());
 
-        $signedUrl = (new GlideUrlBuilder(['key' => Config::getAppKey(), 'route' => '/img']))->build($asset, ['w' => 100]);
+        $signedUrl = (new GlideUrlBuilder(['key' => config('app.key'), 'route' => '/img']))->build($asset, ['w' => 100]);
 
         $this->get($signedUrl)->assertNotFound();
     }

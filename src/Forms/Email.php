@@ -10,10 +10,10 @@ use Illuminate\Support\Facades\Storage;
 use Statamic\Contracts\Forms\Submission;
 use Statamic\Facades\Antlers;
 use Statamic\Facades\Blueprint;
-use Statamic\Facades\Config;
 use Statamic\Facades\Form;
 use Statamic\Facades\GlobalSet;
 use Statamic\Facades\Parse;
+use Statamic\Facades\Site as Sites;
 use Statamic\Fieldtypes\AutocompleteEditor;
 use Statamic\Fieldtypes\AutocompleteEditor\Mentions;
 use Statamic\Forms\Fields\FormField;
@@ -236,7 +236,7 @@ class Email extends Mailable
             'email_config' => $emailConfig,
             'config' => Cascade::config(),
             'fields' => $fields,
-            'site_url' => Config::getSiteUrl(),
+            'site_url' => Sites::current()->url(),
             'date' => now(),
             'now' => now(),
             'today' => now(),

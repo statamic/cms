@@ -35,7 +35,7 @@ class ConfigTest extends TestCase
         Facades\Entry::make()->collection('pages')->id('about')->slug('about')->save();
         Facades\Entry::make()->collection('articles')->id('dance')->slug('dance')->save();
 
-        Facades\Config::set('statamic.api.resources.collections', true);
+        config(['statamic.api.resources.collections' => true]);
 
         $this->assertEndpointSuccessful('/api/collections');
         $this->assertEndpointSuccessful('/api/collections/pages');
@@ -56,7 +56,7 @@ class ConfigTest extends TestCase
         Facades\Entry::make()->collection('pages')->id('about')->slug('about')->save();
         Facades\Entry::make()->collection('articles')->id('dance')->slug('dance')->save();
 
-        Facades\Config::set('statamic.api.resources.collections', false);
+        config(['statamic.api.resources.collections' => false]);
 
         $this->assertEndpointNotFound('/api/collections');
         $this->assertEndpointNotFound('/api/collections/pages');
@@ -80,7 +80,7 @@ class ConfigTest extends TestCase
         Facades\Entry::make()->collection('pages')->id('about')->slug('about')->save();
         Facades\Entry::make()->collection('articles')->id('dance')->slug('dance')->save();
 
-        Facades\Config::set('statamic.api.resources.collections', null);
+        config(['statamic.api.resources.collections' => null]);
 
         $this->assertEndpointNotFound('/api/collections/pages/tree');
         $this->assertEndpointNotFound('/api/collections/pages/entries');
@@ -103,7 +103,7 @@ class ConfigTest extends TestCase
         Facades\Entry::make()->collection('pages')->id('about')->slug('about')->save();
         Facades\Entry::make()->collection('articles')->id('dance')->slug('dance')->save();
 
-        Facades\Config::set('statamic.api.resources.collections', 'we only want arrays or booleans');
+        config(['statamic.api.resources.collections' => 'we only want arrays or booleans']);
 
         $this->assertEndpointNotFound('/api/collections/pages/tree');
         $this->assertEndpointNotFound('/api/collections/pages/entries');
@@ -121,7 +121,7 @@ class ConfigTest extends TestCase
         Facades\Entry::make()->collection('pages')->id('about')->slug('about')->save();
         Facades\Entry::make()->collection('articles')->id('dance')->slug('dance')->save();
 
-        Facades\Config::set('statamic.api.resources.collections', ['pages']);
+        config(['statamic.api.resources.collections' => ['pages']]);
 
         $this->assertEndpointSuccessful('/api/collections');
         $this->assertEndpointSuccessful('/api/collections/pages');
@@ -140,7 +140,7 @@ class ConfigTest extends TestCase
         $this->makeNav('footer')->save();
         $this->makeNav('docs')->save();
 
-        Facades\Config::set('statamic.api.resources.navs', true);
+        config(['statamic.api.resources.navs' => true]);
 
         $this->assertEndpointSuccessful('/api/navs');
         $this->assertEndpointSuccessful('/api/navs/footer');
@@ -155,7 +155,7 @@ class ConfigTest extends TestCase
         $this->makeNav('footer')->save();
         $this->makeNav('docs')->save();
 
-        Facades\Config::set('statamic.api.resources.navs', false);
+        config(['statamic.api.resources.navs' => false]);
 
         $this->assertEndpointNotFound('/api/navs');
         $this->assertEndpointNotFound('/api/navs/footer');
@@ -169,7 +169,7 @@ class ConfigTest extends TestCase
         $this->makeNav('footer')->save();
         $this->makeNav('docs')->save();
 
-        Facades\Config::set('statamic.api.resources.navs', ['footer']);
+        config(['statamic.api.resources.navs' => ['footer']]);
 
         $this->assertEndpointSuccessful('/api/navs');
         $this->assertEndpointSuccessful('/api/navs/footer');
@@ -186,7 +186,7 @@ class ConfigTest extends TestCase
         Facades\Term::make()->taxonomy('topics')->inDefaultLocale()->slug('dance')->data([])->save();
         Facades\Term::make()->taxonomy('colours')->inDefaultLocale()->slug('red')->data([])->save();
 
-        Facades\Config::set('statamic.api.resources.taxonomies', true);
+        config(['statamic.api.resources.taxonomies' => true]);
 
         $this->assertEndpointSuccessful('/api/taxonomies');
         $this->assertEndpointSuccessful('/api/taxonomies/topics');
@@ -206,7 +206,7 @@ class ConfigTest extends TestCase
         Facades\Term::make()->taxonomy('topics')->inDefaultLocale()->slug('dance')->data([])->save();
         Facades\Term::make()->taxonomy('colours')->inDefaultLocale()->slug('red')->data([])->save();
 
-        Facades\Config::set('statamic.api.resources.taxonomies', false);
+        config(['statamic.api.resources.taxonomies' => false]);
 
         $this->assertEndpointNotFound('/api/taxonomies');
         $this->assertEndpointNotFound('/api/taxonomies/topics');
@@ -225,7 +225,7 @@ class ConfigTest extends TestCase
         Facades\Term::make()->taxonomy('topics')->inDefaultLocale()->slug('dance')->data([])->save();
         Facades\Term::make()->taxonomy('colours')->inDefaultLocale()->slug('red')->data([])->save();
 
-        Facades\Config::set('statamic.api.resources.taxonomies', ['topics']);
+        config(['statamic.api.resources.taxonomies' => ['topics']]);
 
         $this->assertEndpointSuccessful('/api/taxonomies');
         $this->assertEndpointSuccessful('/api/taxonomies/topics');
@@ -243,7 +243,7 @@ class ConfigTest extends TestCase
         $this->makeGlobalSet('settings')->save();
         $this->makeGlobalSet('social')->save();
 
-        Facades\Config::set('statamic.api.resources.globals', true);
+        config(['statamic.api.resources.globals' => true]);
 
         $this->assertEndpointSuccessful('/api/globals');
         $this->assertEndpointDataCount('/api/globals', 2);
@@ -258,7 +258,7 @@ class ConfigTest extends TestCase
         $this->makeGlobalSet('settings')->save();
         $this->makeGlobalSet('social')->save();
 
-        Facades\Config::set('statamic.api.resources.globals', false);
+        config(['statamic.api.resources.globals' => false]);
 
         $this->assertEndpointNotFound('/api/globals');
         $this->assertEndpointNotFound('/api/globals/settings');
@@ -271,7 +271,7 @@ class ConfigTest extends TestCase
         $this->makeGlobalSet('settings')->save();
         $this->makeGlobalSet('social')->save();
 
-        Facades\Config::set('statamic.api.resources.globals', ['social']);
+        config(['statamic.api.resources.globals' => ['social']]);
 
         $this->assertEndpointSuccessful('/api/globals');
         $this->assertEndpointDataCount('/api/globals', 1);
@@ -287,7 +287,7 @@ class ConfigTest extends TestCase
         Facades\AssetContainer::make('main')->disk('test')->save();
         Facades\AssetContainer::make('avatars')->disk('test')->save();
 
-        Facades\Config::set('statamic.api.resources.assets', true);
+        config(['statamic.api.resources.assets' => true]);
 
         $this->assertEndpointSuccessful('/api/asset-containers');
         $this->assertEndpointSuccessful('/api/asset-containers/main');
@@ -305,7 +305,7 @@ class ConfigTest extends TestCase
         Facades\AssetContainer::make('main')->disk('test')->save();
         Facades\AssetContainer::make('avatars')->disk('test')->save();
 
-        Facades\Config::set('statamic.api.resources.assets', false);
+        config(['statamic.api.resources.assets' => false]);
 
         $this->assertEndpointNotFound('/api/asset-containers');
         $this->assertEndpointNotFound('/api/asset-containers/main');
@@ -322,7 +322,7 @@ class ConfigTest extends TestCase
         Facades\AssetContainer::make('main')->disk('test')->save();
         Facades\AssetContainer::make('avatars')->disk('test')->save();
 
-        Facades\Config::set('statamic.api.resources.assets', ['avatars']);
+        config(['statamic.api.resources.assets' => ['avatars']]);
 
         $this->assertEndpointSuccessful('/api/asset-containers');
         $this->assertEndpointNotFound('/api/asset-containers/main');
@@ -340,7 +340,7 @@ class ConfigTest extends TestCase
         Facades\Form::make('contact')->save();
         Facades\Form::make('survey')->save();
 
-        Facades\Config::set('statamic.api.resources.forms', true);
+        config(['statamic.api.resources.forms' => true]);
 
         $this->assertEndpointSuccessful('/api/forms');
         $this->assertEndpointDataCount('/api/forms', 2);
@@ -355,7 +355,7 @@ class ConfigTest extends TestCase
         Facades\Form::make('contact')->save();
         Facades\Form::make('survey')->save();
 
-        Facades\Config::set('statamic.api.resources.forms', false);
+        config(['statamic.api.resources.forms' => false]);
 
         $this->assertEndpointNotFound('/api/forms');
         $this->assertEndpointNotFound('/api/forms/contact');
@@ -368,7 +368,7 @@ class ConfigTest extends TestCase
         Facades\Form::make('contact')->save();
         Facades\Form::make('survey')->save();
 
-        Facades\Config::set('statamic.api.resources.forms', ['survey']);
+        config(['statamic.api.resources.forms' => ['survey']]);
 
         $this->assertEndpointSuccessful('/api/forms');
         $this->assertEndpointDataCount('/api/forms', 1);
@@ -381,7 +381,7 @@ class ConfigTest extends TestCase
     #[Test]
     public function config_can_enable_sites()
     {
-        Facades\Config::set('statamic.api.resources.sites', true);
+        config(['statamic.api.resources.sites' => true]);
 
         $this->assertEndpointSuccessful('/api/sites');
         $this->assertEndpointDataCount('/api/sites', 1);
@@ -390,7 +390,7 @@ class ConfigTest extends TestCase
     #[Test]
     public function config_can_disable_sites()
     {
-        Facades\Config::set('statamic.api.resources.sites', false);
+        config(['statamic.api.resources.sites' => false]);
 
         $this->assertEndpointNotFound('/api/sites');
     }
@@ -400,7 +400,7 @@ class ConfigTest extends TestCase
     {
         Facades\User::make()->id('one')->save();
 
-        Facades\Config::set('statamic.api.resources.users', true);
+        config(['statamic.api.resources.users' => true]);
 
         $this->assertEndpointSuccessful('/api/users');
         $this->assertEndpointDataCount('/api/users', 1);
@@ -413,7 +413,7 @@ class ConfigTest extends TestCase
     {
         Facades\User::make()->id('one')->save();
 
-        Facades\Config::set('statamic.api.resources.users', false);
+        config(['statamic.api.resources.users' => false]);
 
         $this->assertEndpointNotFound('/api/users');
         $this->assertEndpointNotFound('/api/users/one');
@@ -431,8 +431,8 @@ class ConfigTest extends TestCase
         Facades\Entry::make()->collection('pages')->id('about')->slug('about')->data(['topics' => 'dance'])->save();
         Facades\Entry::make()->collection('articles')->id('dance')->slug('dance')->data(['topics' => 'dance', 'colours' => 'red'])->save();
 
-        Facades\Config::set('statamic.api.resources.taxonomies', true);
-        Facades\Config::set('statamic.api.resources.collections', true);
+        config(['statamic.api.resources.taxonomies' => true]);
+        config(['statamic.api.resources.collections' => true]);
 
         $this->assertEndpointSuccessful('/api/taxonomies/topics/terms/dance/entries');
         $this->assertEndpointDataCount('/api/taxonomies/topics/terms/dance/entries', 2);
@@ -452,8 +452,8 @@ class ConfigTest extends TestCase
         Facades\Entry::make()->collection('pages')->id('about')->slug('about')->data(['topics' => 'dance'])->save();
         Facades\Entry::make()->collection('articles')->id('dance')->slug('dance')->data(['topics' => 'dance', 'colours' => 'red'])->save();
 
-        Facades\Config::set('statamic.api.resources.taxonomies', false);
-        Facades\Config::set('statamic.api.resources.collections', true);
+        config(['statamic.api.resources.taxonomies' => false]);
+        config(['statamic.api.resources.collections' => true]);
 
         $this->assertEndpointNotFound('/api/taxonomies/topics/terms/dance/entries');
         $this->assertEndpointNotFound('/api/taxonomies/colours/terms/red/entries');
@@ -471,8 +471,8 @@ class ConfigTest extends TestCase
         Facades\Entry::make()->collection('pages')->id('about')->slug('about')->data(['topics' => 'dance'])->save();
         Facades\Entry::make()->collection('articles')->id('dance')->slug('dance')->data(['topics' => 'dance', 'colours' => 'red'])->save();
 
-        Facades\Config::set('statamic.api.resources.taxonomies', ['topics']);
-        Facades\Config::set('statamic.api.resources.collections', ['pages']);
+        config(['statamic.api.resources.taxonomies' => ['topics']]);
+        config(['statamic.api.resources.collections' => ['pages']]);
 
         $this->assertEndpointSuccessful('/api/taxonomies/topics/terms/dance/entries');
         $this->assertEndpointDataCount('/api/taxonomies/topics/terms/dance/entries', 1);

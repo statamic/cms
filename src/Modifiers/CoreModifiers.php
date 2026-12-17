@@ -14,7 +14,6 @@ use Statamic\Contracts\Data\Augmentable;
 use Statamic\Facades\Antlers;
 use Statamic\Facades\Asset;
 use Statamic\Facades\Compare;
-use Statamic\Facades\Config;
 use Statamic\Facades\Data;
 use Statamic\Facades\File;
 use Statamic\Facades\Markdown;
@@ -2323,7 +2322,7 @@ class CoreModifiers extends Modifier
 
         $double_encode = (bool) Arr::get($params, 0, false);
 
-        return htmlspecialchars($value, ENT_QUOTES, Config::get('statamic.system.charset', 'UTF-8'), $double_encode);
+        return htmlspecialchars($value, ENT_QUOTES, config('statamic.system.charset', 'UTF-8'), $double_encode);
     }
 
     /**
@@ -2491,7 +2490,7 @@ class CoreModifiers extends Modifier
      */
     public function slugify($value)
     {
-        return Stringy::slugify($value, '-', Config::getShortLocale());
+        return Stringy::slugify($value, '-', Site::current()->shortLocale());
     }
 
     /**

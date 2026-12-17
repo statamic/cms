@@ -8,7 +8,6 @@ use Illuminate\Support\Facades\Queue;
 use PHPUnit\Framework\Attributes\Test;
 use Statamic\Console\Processes\Git as GitProcess;
 use Statamic\Console\Processes\Process;
-use Statamic\Facades\Config;
 use Statamic\Facades\Git;
 use Statamic\Facades\Path;
 use Statamic\Facades\User;
@@ -37,13 +36,13 @@ class GitTest extends TestCase
 
         $defaultConfig = include __DIR__.'/../../config/git.php';
 
-        Config::set('statamic.git', $defaultConfig);
-        Config::set('statamic.git.enabled', true);
-        Config::set('statamic.git.paths', [
+        config(['statamic.git' => $defaultConfig]);
+        config(['statamic.git.enabled' => true]);
+        config(['statamic.git.paths' => [
             'content/collections', // Relative path.
             'content/taxonomies', // Relative path.
             $this->basePath('temp/assets'), // Absolute path.
-        ]);
+        ]]);
     }
 
     public function tearDown(): void
@@ -59,7 +58,7 @@ class GitTest extends TestCase
     #[Test]
     public function it_wont_run_if_git_integration_is_not_enabled()
     {
-        Config::set('statamic.git.enabled', false);
+        config(['statamic.git.enabled' => false]);
 
         $this->expectExceptionMessage('Statamic Git integration is disabled.');
 
@@ -112,11 +111,11 @@ EOT;
     {
         $notARepoPath = Path::resolve(base_path('../../../../..'));
 
-        Config::set('statamic.git.paths', [
+        config(['statamic.git.paths' => [
             'content/collections',
             'content/taxonomies',
             $notARepoPath,
-        ]);
+        ]]);
 
         $this->files->put(base_path('content/collections/pages.yaml'), 'title: Pages Title Changed');
         $this->files->put(base_path('content/taxonomies/tags.yaml'), 'title: Added Tags');
@@ -149,9 +148,9 @@ EOT;
 
         $this->files->put($externalPath.'/statement.txt', 'Change statement.');
 
-        Config::set('statamic.git.paths', [
+        config(['statamic.git.paths' => [
             $symlinkPath,
-        ]);
+        ]]);
 
         $status = Git::statuses()->get(Path::resolve(base_path('content')));
 
@@ -193,7 +192,7 @@ EOT;
         $this->assertEquals('Chewy', Git::gitUserName());
         $this->assertEquals('chew@bacca.com', Git::gitUserEmail());
 
-        Config::set('statamic.git.use_authenticated', false);
+        config(['statamic.git.use_authenticated' => false]);
 
         $this->assertEquals('Spock', Git::gitUserName());
         $this->assertEquals('spock@example.com', Git::gitUserEmail());
@@ -238,8 +237,8 @@ EOT;
     #[Test]
     public function it_shell_escapes_git_user_name_and_email()
     {
-        Config::set('statamic.git.user.name', 'Jimmy"; echo "deleting all your files now"; #');
-        Config::set('statamic.git.user.email', 'jimmy@haxor.org"; echo "deleting all your files now"; #');
+        config(['statamic.git.user.name' => 'Jimmy"; echo "deleting all your files now"; #']);
+        config(['statamic.git.user.email' => 'jimmy@haxor.org"; echo "deleting all your files now"; #']);
 
         $this->files->put(base_path('content/collections/pages.yaml'), 'title: Pages Title Changed');
 
@@ -291,9 +290,9 @@ EOT;
     #[Test]
     public function it_commits_with_spaces_in_explicitly_configured_paths()
     {
-        Config::set('statamic.git.paths', [
+        config(['statamic.git.paths' => [
             'content/path with spaces',
-        ]);
+        ]]);
 
         $this->files->makeDirectory(base_path('content/path with spaces'));
         $this->files->put(base_path('content/path with spaces/file.yaml'), 'title: File with spaces in path!');
@@ -344,9 +343,9 @@ EOT;
 
         $this->files->put($logFile = $this->basePath('temp/log.txt'), '');
 
-        Config::set('statamic.git.commands', [
+        config(['statamic.git.commands' => [
             'echo "{{ name }} committed." >> '.$logFile,
-        ]);
+        ]]);
 
         Git::commit();
 
@@ -366,11 +365,11 @@ EOT;
 
         $this->files->put($logFile = $this->basePath('temp/log.txt'), '');
 
-        Config::set('statamic.git.binary', 'the custom git binary');
+        config(['statamic.git.binary' => 'the custom git binary']);
 
-        Config::set('statamic.git.commands', [
+        config(['statamic.git.commands' => [
             'echo "{{ name }} committed using {{ git }}." >> '.$logFile,
-        ]);
+        ]]);
 
         Git::partialMock()
             ->shouldReceive('groupTrackedContentPathsByRepo')
@@ -520,7 +519,7 @@ EOT;
         Git::shouldReceive('push')->never();
         Git::makePartial();
 
-        Config::set('statamic.git.push', true);
+        config(['statamic.git.push' => true]);
 
         Git::commit();
     }
@@ -531,7 +530,7 @@ EOT;
         Git::shouldReceive('push')->once();
         Git::makePartial();
 
-        Config::set('statamic.git.push', true);
+        config(['statamic.git.push' => true]);
 
         $this->files->put(base_path('content/collections/pages.yaml'), 'title: Pages Title Changed');
 

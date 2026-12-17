@@ -30,7 +30,7 @@ class APITest extends TestCase
     #[Test]
     public function it_queries_sites()
     {
-        Facades\Config::set('statamic.api.resources.sites', true);
+        config(['statamic.api.resources.sites' => true]);
 
         $this->setSites([
             'en' => ['name' => 'English', 'locale' => 'en_US', 'url' => 'http://test.com/'],
@@ -60,7 +60,7 @@ class APITest extends TestCase
     #[Test]
     public function it_queries_collection_metadata()
     {
-        Facades\Config::set('statamic.api.resources.collections', true);
+        config(['statamic.api.resources.collections' => true]);
 
         Facades\Collection::make('pages')->title('Pages')->structureContents(['root' => true, 'max_depth' => 3])->mount('home')->save();
         Facades\Entry::make()->collection('pages')->id('home')->slug('home')->published(true)->save();
@@ -107,7 +107,7 @@ class APITest extends TestCase
     #[Test]
     public function it_only_queries_allowed_collections()
     {
-        Facades\Config::set('statamic.api.resources.collections', ['articles']);
+        config(['statamic.api.resources.collections' => ['articles']]);
 
         Facades\Collection::make('pages')->save();
         Facades\Collection::make('articles')->title('Articles')->save();
@@ -125,7 +125,7 @@ class APITest extends TestCase
     #[Test]
     public function it_queries_taxonomy_metadata()
     {
-        Facades\Config::set('statamic.api.resources.taxonomies', true);
+        config(['statamic.api.resources.taxonomies' => true]);
 
         Facades\Taxonomy::make('topics')->title('Topics')->save();
         Facades\Taxonomy::make('tags')->title('Tags')->save();
@@ -159,7 +159,7 @@ class APITest extends TestCase
     #[Test]
     public function it_only_queries_allowed_taxonomies()
     {
-        Facades\Config::set('statamic.api.resources.taxonomies', ['tags']);
+        config(['statamic.api.resources.taxonomies' => ['tags']]);
 
         Facades\Taxonomy::make('topics')->save();
         Facades\Taxonomy::make('tags')->title('Tags')->save();
@@ -177,7 +177,7 @@ class APITest extends TestCase
     #[Test]
     public function it_queries_nav_metadata()
     {
-        Facades\Config::set('statamic.api.resources.navs', true);
+        config(['statamic.api.resources.navs' => true]);
 
         Facades\Nav::make('footer')->title('Footer')->maxDepth(2)->expectsRoot(false)->save();
         Facades\Nav::make('docs')->title('Docs')->save();
@@ -217,7 +217,7 @@ class APITest extends TestCase
     #[Test]
     public function it_only_queries_allowed_navs()
     {
-        Facades\Config::set('statamic.api.resources.navs', ['footer']);
+        config(['statamic.api.resources.navs' => ['footer']]);
 
         Facades\Nav::make('footer')->save();
         Facades\Nav::make('docs')->save();
@@ -235,7 +235,7 @@ class APITest extends TestCase
     #[Test]
     public function it_queries_asset_container_metadata()
     {
-        Facades\Config::set('statamic.api.resources.assets', true);
+        config(['statamic.api.resources.assets' => true]);
 
         Facades\AssetContainer::make('main')->title('Main')->save();
         Facades\AssetContainer::make('avatars')->title('Avatars')->save();
@@ -269,7 +269,7 @@ class APITest extends TestCase
     #[Test]
     public function it_only_queries_allowed_asset_containers()
     {
-        Facades\Config::set('statamic.api.resources.assets', ['avatars']);
+        config(['statamic.api.resources.assets' => ['avatars']]);
 
         Facades\AssetContainer::make('main')->save();
         Facades\AssetContainer::make('avatars')->title('Avatars')->save();
@@ -287,7 +287,7 @@ class APITest extends TestCase
     #[Test]
     public function it_queries_form_sections()
     {
-        Facades\Config::set('statamic.api.resources.forms', true);
+        config(['statamic.api.resources.forms' => true]);
 
         Facades\Form::make('contact')->title('Contact Us')->formFields([
             'sections' => [
@@ -334,7 +334,7 @@ class APITest extends TestCase
     #[Test]
     public function it_expands_imported_fieldset_sections_in_form_sections_and_pages()
     {
-        Facades\Config::set('statamic.api.resources.forms', true);
+        config(['statamic.api.resources.forms' => true]);
 
         Facades\Fieldset::make('address')->setContents([
             'sections' => [
@@ -410,7 +410,7 @@ class APITest extends TestCase
     {
         Composer::shouldReceive('isInstalled')->with('statamic/forms-pro')->andReturn(true);
 
-        Facades\Config::set('statamic.api.resources.forms', true);
+        config(['statamic.api.resources.forms' => true]);
 
         Facades\Form::make('contact')->title('Contact Us')->formFields([
             'pages' => [
@@ -482,7 +482,7 @@ class APITest extends TestCase
         Composer::shouldReceive('isInstalled')->with('statamic/forms-pro')->andReturn(true);
         Carbon::setTestNow('2026-07-06 12:00:00');
 
-        Facades\Config::set('statamic.api.resources.forms', true);
+        config(['statamic.api.resources.forms' => true]);
 
         Facades\Form::make('contact')->save();
         Facades\Form::make('members')->data(['require_login' => true, 'require_login_message' => 'Members only.'])->save();
@@ -529,7 +529,7 @@ class APITest extends TestCase
     #[Test]
     public function it_selects_entry_fields()
     {
-        Facades\Config::set('statamic.api.resources.collections', true);
+        config(['statamic.api.resources.collections' => true]);
 
         Facades\Collection::make('pages')->save();
         Facades\Entry::make()->collection('pages')->id('about')->slug('about')->published(true)->data(['title' => 'About'])->save();
@@ -566,7 +566,7 @@ class APITest extends TestCase
     #[Test]
     public function it_selects_asset_fields()
     {
-        Facades\Config::set('statamic.api.resources.assets', true);
+        config(['statamic.api.resources.assets' => true]);
 
         config(['filesystems.disks.test' => [
             'driver' => 'local',
@@ -603,7 +603,7 @@ class APITest extends TestCase
     #[Test]
     public function it_filters_entries_by_site_query_param()
     {
-        Facades\Config::set('statamic.api.resources.collections', true);
+        config(['statamic.api.resources.collections' => true]);
 
         $this->setSites([
             'en' => ['name' => 'English', 'locale' => 'en_US', 'url' => 'http://localhost/'],
@@ -635,7 +635,7 @@ class APITest extends TestCase
     #[Test]
     public function it_filters_terms_by_site_query_param()
     {
-        Facades\Config::set('statamic.api.resources.taxonomies', true);
+        config(['statamic.api.resources.taxonomies' => true]);
 
         $this->setSites([
             'en' => ['name' => 'English', 'locale' => 'en_US', 'url' => 'http://localhost/'],
@@ -681,7 +681,7 @@ class APITest extends TestCase
     #[DataProvider('entryNotFoundProvider')]
     public function it_handles_not_found_entries($url, $requestShouldSucceed)
     {
-        Facades\Config::set('statamic.api.resources.collections', true);
+        config(['statamic.api.resources.collections' => true]);
 
         Facades\Collection::make('pages')->save();
         Facades\Collection::make('articles')->save();
@@ -707,7 +707,7 @@ class APITest extends TestCase
     #[Test]
     public function it_resolves_entries_by_slug()
     {
-        Facades\Config::set('statamic.api.resources.collections', true);
+        config(['statamic.api.resources.collections' => true]);
 
         Facades\Collection::make('pages')->save();
         Facades\Entry::make()->collection('pages')->id('123')->slug('about')->published(true)->data(['title' => 'About'])->save();
@@ -722,7 +722,7 @@ class APITest extends TestCase
     #[Test]
     public function it_prefers_entry_id_over_slug()
     {
-        Facades\Config::set('statamic.api.resources.collections', true);
+        config(['statamic.api.resources.collections' => true]);
 
         Facades\Collection::make('pages')->save();
         Facades\Entry::make()->collection('pages')->id('about')->slug('about-page')->published(true)->data(['title' => 'By ID'])->save();
@@ -738,7 +738,7 @@ class APITest extends TestCase
     #[Test]
     public function it_resolves_duplicate_slugs_to_the_first_collection_site()
     {
-        Facades\Config::set('statamic.api.resources.collections', true);
+        config(['statamic.api.resources.collections' => true]);
 
         $this->setSites([
             'en' => ['name' => 'English', 'locale' => 'en_US', 'url' => 'http://localhost/'],
@@ -771,7 +771,7 @@ class APITest extends TestCase
     #[DataProvider('exampleFiltersProvider')]
     public function it_cannot_filter_entries_by_default($filter)
     {
-        Facades\Config::set('statamic.api.resources.collections', true);
+        config(['statamic.api.resources.collections' => true]);
 
         Facades\Collection::make('pages')->save();
 
@@ -791,7 +791,7 @@ class APITest extends TestCase
     #[Test]
     public function it_filters_published_entries_by_default()
     {
-        Facades\Config::set('statamic.api.resources.collections', true);
+        config(['statamic.api.resources.collections' => true]);
 
         Facades\Collection::make('pages')->save();
 
@@ -808,7 +808,7 @@ class APITest extends TestCase
     #[Test]
     public function it_filters_out_future_entries_from_future_private_collection()
     {
-        Facades\Config::set('statamic.api.resources.collections', true);
+        config(['statamic.api.resources.collections' => true]);
 
         Facades\Collection::make('test')->dated(true)
             ->pastDateBehavior('public')
@@ -828,7 +828,7 @@ class APITest extends TestCase
     #[Test]
     public function it_filters_out_past_entries_from_past_private_collection()
     {
-        Facades\Config::set('statamic.api.resources.collections', true);
+        config(['statamic.api.resources.collections' => true]);
 
         Facades\Collection::make('test')->dated(true)
             ->pastDateBehavior('private')
@@ -850,9 +850,9 @@ class APITest extends TestCase
     {
         app('statamic.scopes')['test_scope'] = TestScope::class;
 
-        Facades\Config::set('statamic.api.resources.collections.pages', [
+        config(['statamic.api.resources.collections.pages' => [
             'allowed_query_scopes' => ['test_scope'],
-        ]);
+        ]]);
 
         Facades\Collection::make('pages')->save();
 
@@ -867,9 +867,9 @@ class APITest extends TestCase
     #[Test]
     public function it_can_filter_collection_entries_when_configuration_allows_for_it()
     {
-        Facades\Config::set('statamic.api.resources.collections.pages', [
+        config(['statamic.api.resources.collections.pages' => [
             'allowed_filters' => ['status', 'published'],
-        ]);
+        ]]);
 
         Facades\Collection::make('pages')->save();
 
@@ -887,9 +887,9 @@ class APITest extends TestCase
     #[Test]
     public function it_filters_published_entries_in_collection_tree_route_by_default()
     {
-        Facades\Config::set('statamic.api.resources.collections.pages', [
+        config(['statamic.api.resources.collections.pages' => [
             'allowed_filters' => ['status', 'published'],
-        ]);
+        ]]);
 
         Facades\Collection::make('pages')->structureContents(['root' => true])->save();
 
@@ -913,10 +913,10 @@ class APITest extends TestCase
     #[Test]
     public function it_filters_published_entries_on_term_entries_route_by_default()
     {
-        Facades\Config::set('statamic.api.resources.taxonomies', true);
-        Facades\Config::set('statamic.api.resources.collections.pages', [
+        config(['statamic.api.resources.taxonomies' => true]);
+        config(['statamic.api.resources.collections.pages' => [
             'allowed_filters' => ['status', 'published'],
-        ]);
+        ]]);
 
         Facades\Taxonomy::make('topics')->save();
 
@@ -938,7 +938,7 @@ class APITest extends TestCase
     #[Test]
     public function it_filters_published_entries_in_nav_route_by_default()
     {
-        Facades\Config::set('statamic.api.resources.navs', true);
+        config(['statamic.api.resources.navs' => true]);
 
         Facades\Collection::make('pages')->save();
 
@@ -961,7 +961,7 @@ class APITest extends TestCase
     #[Test]
     public function it_gets_origin_id_in_nav_route_when_an_item_is_not_linked_to_an_entry()
     {
-        Facades\Config::set('statamic.api.resources.navs', true);
+        config(['statamic.api.resources.navs' => true]);
 
         Facades\Collection::make('pages')->save();
 
@@ -984,9 +984,9 @@ class APITest extends TestCase
     #[Test]
     public function it_filters_by_taxonomy_terms()
     {
-        Facades\Config::set('statamic.api.resources.collections.test', [
+        config(['statamic.api.resources.collections.test' => [
             'allowed_filters' => ['taxonomy:tags', 'taxonomy:categories'],
-        ]);
+        ]]);
 
         $this->makeTaxonomy('tags')->save();
         $this->makeTaxonomy('categories')->save();
@@ -1029,8 +1029,8 @@ class APITest extends TestCase
     #[Test]
     public function it_excludes_keys()
     {
-        Facades\Config::set('statamic.api.resources.collections', true);
-        Facades\Config::set('statamic.api.cache', false);
+        config(['statamic.api.resources.collections' => true]);
+        config(['statamic.api.cache' => false]);
 
         Facades\Collection::make('pages')->save();
 
@@ -1049,7 +1049,7 @@ class APITest extends TestCase
             ->assertJsonPath('data.api_url', $apiUrl)
             ->assertJsonPath('data.edit_url', $editUrl);
 
-        Facades\Config::set('statamic.api.excluded_keys', ['api_url', 'edit_url']);
+        config(['statamic.api.excluded_keys' => ['api_url', 'edit_url']]);
 
         $this
             ->get('/api/collections/pages/entries')
@@ -1065,10 +1065,10 @@ class APITest extends TestCase
     #[Test]
     public function next_prev_link_include_original_query_params()
     {
-        Facades\Config::set('statamic.api.cache', false);
-        Facades\Config::set('statamic.api.resources.collections.pages', [
+        config(['statamic.api.cache' => false]);
+        config(['statamic.api.resources.collections.pages' => [
             'allowed_filters' => ['published'],
-        ]);
+        ]]);
 
         Facades\Collection::make('pages')->save();
 
@@ -1085,7 +1085,7 @@ class APITest extends TestCase
     #[Test]
     public function relationships_are_shallow_augmented()
     {
-        Facades\Config::set('statamic.api.resources.collections', true);
+        config(['statamic.api.resources.collections' => true]);
 
         // use two collections just so the related entries dont show up in the listing.
         Facades\Collection::make('pages')->save();
@@ -1137,8 +1137,8 @@ class APITest extends TestCase
     #[Test]
     public function can_view_entries_when_cp_route_is_empty()
     {
-        Facades\Config::set('statamic.cp.route', '');
-        Facades\Config::set('statamic.api.resources.collections', true);
+        config(['statamic.cp.route' => '']);
+        config(['statamic.api.resources.collections' => true]);
 
         Facades\Collection::make('pages')->save();
         Facades\Entry::make()->collection('pages')->id('home')->data(['title' => 'Home'])->save();
@@ -1154,9 +1154,9 @@ class APITest extends TestCase
     #[DataProvider('userPasswordFilterProvider')]
     public function it_never_allows_filtering_users_by_password($filter)
     {
-        Facades\Config::set('statamic.api.resources.users', [
+        config(['statamic.api.resources.users' => [
             'allowed_filters' => ['password', 'password_hash'],
-        ]);
+        ]]);
 
         User::make()->id('one')->email('one@domain.com')->passwordHash('abc')->save();
         User::make()->id('two')->email('two@domain.com')->passwordHash('def')->save();
@@ -1173,7 +1173,7 @@ class APITest extends TestCase
     #[Test]
     public function it_replaces_entries_using_live_preview_token()
     {
-        Facades\Config::set('statamic.api.resources.collections', true);
+        config(['statamic.api.resources.collections' => true]);
         Facades\Collection::make('pages')->save();
         Facades\Entry::make()->collection('pages')->id('dance')->set('title', 'Dance')->slug('dance')->save();
 
@@ -1197,7 +1197,7 @@ class APITest extends TestCase
     #[Test]
     public function live_preview_token_bypasses_entry_status_check()
     {
-        Facades\Config::set('statamic.api.resources.collections', true);
+        config(['statamic.api.resources.collections' => true]);
         Facades\Collection::make('pages')->save();
         $entry = tap(Facades\Entry::make()->collection('pages')->id('dance')->published(false)->set('title', 'Dance')->slug('dance'))->save();
 
@@ -1217,7 +1217,7 @@ class APITest extends TestCase
     #[Test]
     public function non_live_preview_tokens_doesnt_bypass_entry_status_check()
     {
-        Facades\Config::set('statamic.api.resources.collections', true);
+        config(['statamic.api.resources.collections' => true]);
         Facades\Collection::make('pages')->save();
         $entry = tap(Facades\Entry::make()->collection('pages')->id('dance')->published(false)->set('title', 'Dance')->slug('dance'))->save();
 
@@ -1235,7 +1235,7 @@ class APITest extends TestCase
     #[Test]
     public function live_preview_token_for_different_entry_doesnt_bypass_status_check()
     {
-        Facades\Config::set('statamic.api.resources.collections', true);
+        config(['statamic.api.resources.collections' => true]);
         Facades\Collection::make('pages')->save();
         tap(Facades\Entry::make()->collection('pages')->id('dance')->published(false)->set('title', 'Dance')->slug('dance'))->save();
         $otherEntry = tap(Facades\Entry::make()->collection('pages')->id('sing')->published(true)->set('title', 'Sing')->slug('sing'))->save();
@@ -1250,7 +1250,7 @@ class APITest extends TestCase
     #[Test]
     public function it_replaces_terms_using_live_preview_token()
     {
-        Facades\Config::set('statamic.api.resources.taxonomies', true);
+        config(['statamic.api.resources.taxonomies' => true]);
         Facades\Taxonomy::make('topics')->save();
         Facades\Term::make()->taxonomy('topics')->inDefaultLocale()->slug('dance')->data(['title' => 'Dance'])->save();
 
@@ -1287,7 +1287,7 @@ class APITest extends TestCase
     #[DataProvider('termNotFoundProvider')]
     public function it_handles_not_found_terms($url, $requestShouldSucceed)
     {
-        Facades\Config::set('statamic.api.resources.taxonomies', true);
+        config(['statamic.api.resources.taxonomies' => true]);
 
         Facades\Taxonomy::make('tags')->save();
         Facades\Taxonomy::make('categories')->save();
@@ -1313,8 +1313,8 @@ class APITest extends TestCase
     #[Test]
     public function can_view_terms_when_cp_route_is_empty()
     {
-        Facades\Config::set('statamic.cp.route', '');
-        Facades\Config::set('statamic.api.resources.taxonomies', true);
+        config(['statamic.cp.route' => '']);
+        config(['statamic.api.resources.taxonomies' => true]);
 
         Facades\Taxonomy::make('topics')->save();
         Facades\Term::make()->taxonomy('topics')->inDefaultLocale()->slug('dance')->data(['title' => 'Dance'])->save();
@@ -1329,10 +1329,10 @@ class APITest extends TestCase
     #[Test]
     public function it_never_allows_filtering_collection_entries_by_collection()
     {
-        Facades\Config::set('statamic.api.resources.collections', [
+        config(['statamic.api.resources.collections' => [
             'blog' => ['enabled' => true, 'allowed_filters' => ['collection']],
             'secret' => false,
-        ]);
+        ]]);
 
         $this->makeCollection('blog')->save();
         $this->makeCollection('secret')->save();
@@ -1349,10 +1349,10 @@ class APITest extends TestCase
     #[Test]
     public function it_never_allows_filtering_collection_entries_by_collections()
     {
-        Facades\Config::set('statamic.api.resources.collections', [
+        config(['statamic.api.resources.collections' => [
             'blog' => ['enabled' => true, 'allowed_filters' => ['collections']],
             'secret' => false,
-        ]);
+        ]]);
 
         $this->makeCollection('blog')->save();
         $this->makeCollection('secret')->save();
@@ -1369,11 +1369,11 @@ class APITest extends TestCase
     #[Test]
     public function it_never_allows_filtering_term_entries_by_collection()
     {
-        Facades\Config::set('statamic.api.resources.taxonomies', true);
-        Facades\Config::set('statamic.api.resources.collections', [
+        config(['statamic.api.resources.taxonomies' => true]);
+        config(['statamic.api.resources.collections' => [
             'blog' => ['enabled' => true, 'allowed_filters' => ['collection']],
             'secret' => false,
-        ]);
+        ]]);
 
         $this->makeTaxonomy('topics')->save();
         $this->makeTerm('topics', 'dance')->save();
@@ -1392,10 +1392,10 @@ class APITest extends TestCase
     #[Test]
     public function it_never_allows_filtering_terms_by_taxonomy()
     {
-        Facades\Config::set('statamic.api.resources.taxonomies', [
+        config(['statamic.api.resources.taxonomies' => [
             'tags' => ['enabled' => true, 'allowed_filters' => ['taxonomy:is']],
             'secret' => false,
-        ]);
+        ]]);
 
         $this->makeTaxonomy('tags')->save();
         $this->makeTaxonomy('secret')->save();
