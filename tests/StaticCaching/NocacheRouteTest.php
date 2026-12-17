@@ -183,9 +183,21 @@ class NocacheRouteTest extends TestCase
     #[Test]
     public function it_ignores_a_query_string_url_when_the_body_has_one()
     {
+        $this->createPage('test', ['with' => ['title' => 'Test']]);
+
+        $session = new Session('http://localhost/test');
+        $region = $session->pushRegion('Hello {{ title }}', [], 'antlers.html');
+        $session->write();
+
         $this
             ->postJson('/!/nocache?url[]=http://localhost/other', ['url' => 'http://localhost/test'])
-            ->assertOk();
+            ->assertOk()
+            ->assertExactJson([
+                'csrf' => csrf_token(),
+                'regions' => [
+                    $region->key() => 'Hello Test',
+                ],
+            ]);
     }
 
     /**
