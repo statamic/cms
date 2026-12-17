@@ -14,7 +14,9 @@ class AssetsMeta extends Command
 {
     use RunsInPlease;
 
-    protected $signature = 'statamic:assets:meta { container? : Handle of a container }';
+    protected $signature = 'statamic:assets:meta
+        { container? : Handle of a container }
+        { --folder= : Only generate metadata for assets in this folder (and its subfolders). Requires a container }';
 
     protected $description = 'Generate asset metadata files';
 
@@ -45,6 +47,12 @@ class AssetsMeta extends Command
      */
     protected function getAssets()
     {
+        $folder = $this->option('folder');
+
+        if ($folder && ! $this->argument('container')) {
+            throw new \InvalidArgumentException('The --folder option requires a container');
+        }
+
         if (! $container = $this->argument('container')) {
             return Asset::all();
         }
@@ -53,6 +61,6 @@ class AssetsMeta extends Command
             throw new \InvalidArgumentException('Invalid container');
         }
 
-        return $container->assets();
+        return $folder ? $container->assets(trim($folder, '/') ?: '/', true) : $container->assets();
     }
 }
