@@ -98,39 +98,42 @@ onMounted(() => {
 
 <template>
     <div class="relative">
-        <textarea
-            ref="input"
-            data-workflow-comment-box
-            v-model="text"
-            rows="1"
-            class="field-sizing-content block max-h-40 min-h-9 w-full resize-none rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm text-gray-900 shadow-ui-sm placeholder:text-gray-500 focus:outline-2 focus:outline-blue-400 dark:border-gray-700 dark:bg-gray-900 dark:text-white"
-            :placeholder="placeholder"
-            :aria-label="placeholder"
-            role="combobox"
-            :aria-expanded="!!(mention && matches.length)"
-            aria-autocomplete="list"
-            :autofocus="autofocus"
-            @input="findMention"
-            @click="findMention"
-            @keydown="keydown"
-        />
-        <ul
-            v-if="mention && matches.length"
-            role="listbox"
-            class="absolute start-0 top-full z-(--z-index-above) mt-1 min-w-40 rounded-lg border border-gray-200 bg-white p-1 text-sm shadow-lg dark:border-gray-700 dark:bg-gray-900"
-        >
-            <li
-                v-for="(name, i) in matches"
-                :key="name"
-                role="option"
-                :aria-selected="i === highlighted"
-                class="cursor-pointer rounded-md px-2 py-1"
-                :class="i === highlighted ? 'bg-gray-100 dark:bg-gray-800' : ''"
-                @mousedown.prevent="pick(name)"
+        <!-- The @mention list sits against the text box, not the buttons below it -->
+        <div class="relative">
+            <textarea
+                ref="input"
+                data-workflow-comment-box
+                v-model="text"
+                rows="1"
+                class="field-sizing-content block max-h-40 min-h-9 w-full resize-none rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm text-gray-900 shadow-ui-sm placeholder:text-gray-500 focus:outline-2 focus:outline-blue-400 dark:border-gray-700 dark:bg-gray-900 dark:text-white"
+                :placeholder="placeholder"
+                :aria-label="placeholder"
+                role="combobox"
+                :aria-expanded="!!(mention && matches.length)"
+                aria-autocomplete="list"
+                :autofocus="autofocus"
+                @input="findMention"
+                @click="findMention"
+                @keydown="keydown"
+            />
+            <ul
+                v-if="mention && matches.length"
+                role="listbox"
+                class="absolute start-0 top-full z-(--z-index-above) mt-1 min-w-40 rounded-lg border border-gray-200 bg-white p-1 text-sm shadow-lg dark:border-gray-700 dark:bg-gray-900"
             >
-                @{{ name }}
-            </li>
-        </ul>
+                <li
+                    v-for="(name, i) in matches"
+                    :key="name"
+                    role="option"
+                    :aria-selected="i === highlighted"
+                    class="cursor-pointer rounded-md px-2 py-1"
+                    :class="i === highlighted ? 'bg-gray-100 dark:bg-gray-800' : ''"
+                    @mousedown.prevent="pick(name)"
+                >
+                    @{{ name }}
+                </li>
+            </ul>
+        </div>
         <div v-if="cancellable || text.trim()" class="mt-2 flex justify-end gap-2">
             <Button v-if="cancellable" size="xs" variant="ghost" :text="__('Cancel')" @click="emit('cancel')" />
             <Button size="xs" variant="primary" :text="sendText" :disabled="!text.trim() || text.trim() === initial" @click="send" />
