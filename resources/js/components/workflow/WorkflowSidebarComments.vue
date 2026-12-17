@@ -202,7 +202,8 @@ div:has(> aside > [data-workflow-sidebar]) {
     --notch-y: 21px;
     top: 0;
     bottom: anchor(bottom);
-    left: calc(anchor(--workflow-comment-button right) + 0.75rem);
+    /* From the badge's left edge, so the card stays put as the count changes its width */
+    left: calc(anchor(--workflow-comment-button left) + 3.75rem);
     width: anchor-size(--workflow-sidebar width);
     pointer-events: none;
 }

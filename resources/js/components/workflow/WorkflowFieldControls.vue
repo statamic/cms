@@ -513,6 +513,8 @@ function comment(event) {
 }
 .c-comment-badge {
     height: 1.5rem;
+    /* Same-width digits, so the badge doesn't change size as its count does */
+    font-variant-numeric: tabular-nums;
 }
 /* While one field's comments are open, the other badges go paler, back to normal on hover or focus */
 :root:has([data-workflow-comments-open]) .c-comment-badge:not(.is-empty, [data-workflow-comments-open], :hover, :focus-visible) {
