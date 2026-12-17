@@ -39,12 +39,16 @@ export const workflow = reactive({
     composing: null,
 });
 
-watch(
-    workflow,
-    ({ role, reviews, suggestions, threads, activity }) =>
-        localStorage.setItem(storageKey, JSON.stringify({ role, reviews, suggestions, threads, activity })),
-    { deep: true },
-);
+// Saved once things go quiet, rather than the whole state turned to JSON on every change, such as each keystroke of a suggestion
+let saveTimer = 0;
+const save = () => {
+    clearTimeout(saveTimer);
+    saveTimer = 0;
+    const { role, reviews, suggestions, threads, activity } = workflow;
+    localStorage.setItem(storageKey, JSON.stringify({ role, reviews, suggestions, threads, activity }));
+};
+watch(workflow, () => saveTimer || (saveTimer = setTimeout(save, 400)), { deep: true });
+window.addEventListener('pagehide', () => saveTimer && save());
 
 
 export const me = () => people[workflow.role];
