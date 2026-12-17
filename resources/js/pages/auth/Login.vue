@@ -12,6 +12,7 @@ defineOptions({ layout: Outside });
 const props = defineProps([
     'errors',
     'emailLoginEnabled',
+    'passkeysEnabled',
     'passkeyOptionsUrl',
     'passkeyVerifyUrl',
     'oauthEnabled',
@@ -51,7 +52,7 @@ const submit = () => {
 const passkey = usePasskey();
 
 const showPasskeyLogin = computed(() => {
-    return props.emailLoginEnabled && passkey.supported;
+    return props.passkeysEnabled && props.emailLoginEnabled && passkey.supported;
 })
 
 const emailAutocomplete = computed(() => {
