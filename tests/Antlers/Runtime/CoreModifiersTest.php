@@ -426,6 +426,21 @@ EOT;
         $this->assertSame("# HEADING\nPARAGRAPH {{ FOO }}", $this->renderString('{{ test | raw | upper }}', $vars));
     }
 
+    public function test_to_json_modifier_encodes_parsed_value_on_antlers_enabled_field()
+    {
+        $fieldtype = FieldtypeRepository::find('markdown');
+        $fieldtype->setField(new Field('test', ['antlers' => true]));
+
+        $value = new Value("# heading\nparagraph {{ foo }}", 'test', $fieldtype);
+
+        $vars = [
+            'test' => $value,
+            'foo' => 'bar',
+        ];
+
+        $this->assertSame('"<h1>heading<\/h1>\n<p>paragraph bar<\/p>\n"', $this->renderString('{{ test | to_json }}', $vars));
+    }
+
     public function test_explode_on_tag_pairs()
     {
         // Issue: https://github.com/statamic/cms/issues/4979

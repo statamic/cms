@@ -2,9 +2,10 @@
 
 namespace Statamic\View\Antlers;
 
+use JsonSerializable;
 use Statamic\Contracts\View\Antlers\Parser;
 
-class AntlersString
+class AntlersString implements JsonSerializable
 {
     protected $string;
     protected $parser;
@@ -28,5 +29,10 @@ class AntlersString
         return $this->injectExtractions
             ? $this->parser->injectNoparse($this->string)
             : $this->string;
+    }
+
+    public function jsonSerialize(): string
+    {
+        return (string) $this;
     }
 }
