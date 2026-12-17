@@ -59,7 +59,13 @@ export function focusAfterResolve(fold, next) {
     // A blue ring pulses out of the tick twice, to show where focus went; a layer that only scales and fades, so it runs off the main thread
     if (!next || still()) return;
     const ring = Object.assign(document.createElement('span'), { className: 'c-tick-ring' });
-    next.append(ring);
+    // Drawn on the card over the tick, rather than inside the list, which would clip it at the top
+    const card = next.closest('.c-comments-card');
+    if (card) {
+        const t = next.getBoundingClientRect(), c = card.getBoundingClientRect();
+        Object.assign(ring.style, { inset: 'auto', zIndex: 2, top: `${t.top - c.top - card.clientTop}px`, left: `${t.left - c.left - card.clientLeft}px`, width: `${t.width}px`, height: `${t.height}px` });
+        card.append(ring);
+    } else next.append(ring);
     ring.animate([{ scale: 1, opacity: 1 }, { scale: 1.7, opacity: 0 }], { duration: 1000, easing: 'ease-out', iterations: 2 }).finished.then(() => ring.remove());
 }
 
