@@ -9,6 +9,7 @@ export default {
                     handle = handle.substr(0, handle.length - 1); // Remove the trailing underscore.
                     const config = this.config.fields.find((f) => f.handle === handle);
                     if (!config) return false;
+                    if (this.hiddenFields[`${this.previewPath}.${handle}`]?.omitValue) return false;
                     return config.replicator_preview === undefined ? this.showFieldPreviews : config.replicator_preview;
                 })
                 .map(([handle, value]) => value)
@@ -24,6 +25,7 @@ export default {
 
                     return escapeHtml(JSON.stringify(value));
                 })
+                .filter((html) => html && html.trim() !== '')
                 .join(' / ');
         },
     },

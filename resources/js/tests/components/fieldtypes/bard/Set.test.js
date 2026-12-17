@@ -3,12 +3,13 @@ import { afterEach, expect, test, vi } from 'vitest';
 import * as Globals from '@/bootstrap/globals';
 import Set from '@/components/fieldtypes/bard/Set.vue';
 import { Set as SetNode } from '@/components/fieldtypes/bard/Set.js';
+import PreviewHtml from '@/components/fieldtypes/replicator/PreviewHtml.js';
 import { containerContextKey } from '@/components/ui/Publish/Container.vue';
 
 Object.keys(Globals).forEach((fn) => (window[fn] = Globals[fn]));
 window.Statamic = { $fieldActions: { get: () => [] } };
 
-function mountSet() {
+function mountSet({ fields = [], previews = {}, hiddenFields = {} } = {}) {
     return mount(Set, {
         shallow: true,
         props: {
@@ -22,7 +23,7 @@ function mountSet() {
                         meta: { existing: {} },
                         collapsed: [],
                         setIndexes: { 'set-1': 0 },
-                        config: { previews: false },
+                        config: { previews: true },
                         name: 'content',
                         handle: 'content',
                         fieldPathPrefix: null,
@@ -38,11 +39,12 @@ function mountSet() {
         global: {
             stubs: { NodeViewWrapper: { template: '<div><slot /></div>' } },
             provide: {
-                bard: { setConfigs: [{ handle: 'my_set', fields: [] }], isReadOnly: false, hasBeenFocused: false },
+                bard: { setConfigs: [{ handle: 'my_set', fields }], isReadOnly: false, hasBeenFocused: false },
                 bardSets: [],
                 [containerContextKey]: {
                     values: { value: {} },
-                    previews: { value: {} },
+                    previews: { value: previews },
+                    hiddenFields: { value: hiddenFields },
                     setFieldValue: vi.fn(),
                     setFieldMeta: vi.fn(),
                 },
@@ -119,4 +121,36 @@ test('pasting a copied set keeps html characters in its values', () => {
     element.textContent = json;
 
     expect(SetNode.config.parseHTML()[0].getAttrs(element)).toEqual(attrs);
+});
+
+test('the preview leaves out fields whose conditions fail', () => {
+    const wrapper = mountSet({
+        fields: [{ handle: 'layout' }, { handle: 'size' }, { handle: 'height' }],
+        previews: { content: [{ attrs: { values: { layout_: 'carousel', size_: 'xl', height_: 'lg' } } }] },
+        hiddenFields: {
+            'content.0.attrs.values.size': { hidden: true, omitValue: true },
+            'content.0.attrs.values.height': { hidden: false, omitValue: false },
+        },
+    });
+
+    expect(wrapper.vm.previewText).toBe('carousel / lg');
+});
+
+test('the preview keeps fields hidden by a revealer', () => {
+    const wrapper = mountSet({
+        fields: [{ handle: 'layout' }, { handle: 'size' }],
+        previews: { content: [{ attrs: { values: { layout_: 'gallery', size_: 'xl' } } }] },
+        hiddenFields: { 'content.0.attrs.values.size': { hidden: true, omitValue: false } },
+    });
+
+    expect(wrapper.vm.previewText).toBe('gallery / xl');
+});
+
+test('the preview has no separators for empty html previews', () => {
+    const wrapper = mountSet({
+        fields: [{ handle: 'title' }, { handle: 'image' }, { handle: 'caption' }],
+        previews: { content: [{ attrs: { values: { title_: 'One', image_: new PreviewHtml(''), caption_: 'Two' } } }] },
+    });
+
+    expect(wrapper.vm.previewText).toBe('One / Two');
 });
