@@ -112,7 +112,7 @@ abstract class FormFieldtype implements Arrayable
             return $fallback;
         }
 
-        $defaults = Blink::once('form-config-field-defaults-'.$this->configCacheKey(), function () {
+        $defaults = Blink::once('form-config-field-defaults-'.$this->configBlinkKey(), function () {
             return $this->configFields()->all()->map->defaultValue()->all();
         });
 
@@ -125,7 +125,7 @@ abstract class FormFieldtype implements Arrayable
 
     public function configFields(): Fields
     {
-        if ($cached = Blink::get($blink = 'form-config-fields-'.$this->configCacheKey())) {
+        if ($cached = Blink::get($blink = 'form-config-fields-'.$this->configBlinkKey())) {
             return $cached;
         }
 
@@ -147,7 +147,7 @@ abstract class FormFieldtype implements Arrayable
         return $this->configFields;
     }
 
-    protected function configCacheKey(): string
+    protected function configBlinkKey(): string
     {
         return $this->handle();
     }

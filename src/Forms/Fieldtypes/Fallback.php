@@ -47,11 +47,11 @@ class Fallback extends FormFieldtype
         return $this->wrappedFieldtype?->title() ?? parent::title();
     }
 
-    protected function configCacheKey(): string
+    protected function configBlinkKey(): string
     {
         return $this->wrappedFieldtype
-            ? 'fallback-'.$this->wrappedFieldtype->handle()
-            : parent::configCacheKey();
+            ? 'fallback:'.get_class($this->wrappedFieldtype)
+            : parent::configBlinkKey();
     }
 
     public function icon(): string
