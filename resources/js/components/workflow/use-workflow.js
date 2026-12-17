@@ -114,9 +114,7 @@ function readSelection() {
     if (dragging) return;
 
     const field = active?.closest?.('[data-workflow-field]');
-    if (!field) return (selection.value = null);
-    const box = field.getBoundingClientRect();
-    const at = (x, y) => ({ x: x - box.left, y: y - box.top });
+    if (!field) return selection.value && (selection.value = null);
 
     let quote;
     let rects;
@@ -135,7 +133,10 @@ function readSelection() {
         const editor = quote && active.closest('[contenteditable="true"]');
         nth = editor ? Math.max(0, quoteRanges(editor, quote).findIndex((r) => r.compareBoundaryPoints(Range.START_TO_START, range) >= 0)) : 0;
     }
-    if (!quote || !rects.length) return (selection.value = null);
+    // Measured only once there's a selection, as this runs on every move of the text cursor
+    if (!quote || !rects.length) return selection.value && (selection.value = null);
+    const box = field.getBoundingClientRect();
+    const at = (x, y) => ({ x: x - box.left, y: y - box.top });
 
     const last = rects.at(-1);
     selection.value = { path: field.dataset.workflowField, label: field.dataset.workflowLabel, input: markRaw(active), quote, nth, end: at(last.right, last.top) };
