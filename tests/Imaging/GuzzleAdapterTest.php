@@ -47,6 +47,22 @@ class GuzzleAdapterTest extends TestCase
     }
 
     #[Test]
+    public function it_pins_an_ipv6_literal_host()
+    {
+        $client = Mockery::mock(ClientInterface::class);
+        $client->shouldReceive('request')->once()->andReturnUsing(function ($method, $url, $options) {
+            $this->assertSame('http://[2606:4700::1111]:8080/foo.jpg', $url);
+            $this->assertSame(['[2606:4700::1111]:8080:2606:4700::1111'], $options['curl'][CURLOPT_RESOLVE]);
+
+            return new Response(200, [], 'image-bytes');
+        });
+
+        $adapter = new GuzzleAdapter('http://[2606:4700::1111]:8080', $client);
+
+        $this->assertSame('image-bytes', $adapter->read('foo.jpg'));
+    }
+
+    #[Test]
     public function it_resolves_the_host_once_and_pins_that_ip()
     {
         // DNS rebinding works by returning a public IP for the validation lookup,

@@ -254,6 +254,24 @@ class WebhookConnectorTest extends TestCase
     }
 
     #[Test]
+    public function it_pins_the_request_to_an_ipv6_literal_host()
+    {
+        $options = null;
+
+        Http::fake(function ($request, $requestOptions) use (&$options) {
+            $options = $requestOptions;
+
+            return Http::response();
+        });
+
+        $form = tap(Form::make('test'))->save();
+
+        (new SendWebhook($form->makeSubmission(), Site::default(), ['url' => 'http://[2606:4700::1111]:8080/hook']))->handle();
+
+        $this->assertSame(['[2606:4700::1111]:8080:2606:4700::1111'], $options['curl'][CURLOPT_RESOLVE]);
+    }
+
+    #[Test]
     public function it_skips_validation_and_pinning_on_local()
     {
         $this->app['env'] = 'local';

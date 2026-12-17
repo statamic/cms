@@ -268,12 +268,62 @@ class RemoteUrlValidatorTest extends TestCase
     }
 
     #[Test]
-    public function it_blocks_ipv6_literal_hosts()
+    public function it_resolves_a_public_ipv6_literal_host_to_itself_without_using_the_resolver()
+    {
+        $resolved = $this->validator(function () {
+            throw new \Exception('The resolver should not be called for an IP literal.');
+        })->resolve('http://[2606:4700::1111]:8080/foo.jpg');
+
+        $this->assertSame([
+            'host' => '[2606:4700::1111]',
+            'port' => 8080,
+            'ips' => ['2606:4700::1111'],
+        ], $resolved);
+    }
+
+    #[Test]
+    #[DataProvider('nonPublicIpv6LiteralProvider')]
+    public function it_blocks_non_public_ipv6_literal_hosts($host)
+    {
+        $this->expectException(NonPublicRemoteUrlException::class);
+        $this->expectExceptionMessage('Destination IP is not publicly routable.');
+
+        $this->validator()->resolve("http://{$host}/foo.jpg");
+    }
+
+    public static function nonPublicIpv6LiteralProvider()
+    {
+        return [
+            'unspecified' => ['[::]'],
+            'loopback' => ['[::1]'],
+            'link-local' => ['[fe80::1]'],
+            'unique local' => ['[fc00::1]'],
+            'nat64 private' => ['[64:ff9b::a00:1]'],
+            'nat64 link-local' => ['[64:ff9b::a9fe:a9fe]'],
+            'ipv4-mapped loopback' => ['[::ffff:127.0.0.1]'],
+            'ipv4-compatible loopback' => ['[::127.0.0.1]'],
+        ];
+    }
+
+    #[Test]
+    #[DataProvider('invalidIpv6LiteralProvider')]
+    public function it_blocks_bracketed_hosts_that_are_not_ipv6_addresses($host)
     {
         $this->expectException(InvalidRemoteUrlException::class);
         $this->expectExceptionMessage('Invalid URL host.');
 
-        $this->validator()->resolve('http://[64:ff9b::a00:1]/foo.jpg');
+        $this->validator()->resolve("http://{$host}/foo.jpg");
+    }
+
+    public static function invalidIpv6LiteralProvider()
+    {
+        return [
+            'hostname' => ['[example.com]'],
+            'ipv4' => ['[93.184.216.34]'],
+            'double brackets' => ['[[2606:4700::1111]]'],
+            'extra closing bracket' => ['[2606:4700::1111]]'],
+            'extra opening bracket' => ['[[2606:4700::1111]'],
+        ];
     }
 
     #[Test]
