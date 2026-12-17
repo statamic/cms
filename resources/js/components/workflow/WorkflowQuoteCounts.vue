@@ -17,6 +17,8 @@ function place() {
     }
     counts.value = out;
 }
+// Only the bubbles on show are drawn, not one per quote
+const visible = computed(() => counts.value.filter((c) => shown.value.has(c.id)));
 const schedule = () => nextTick(() => requestAnimationFrame(place));
 watch(paintedQuotes, schedule);
 const layout = new ResizeObserver(schedule);
@@ -25,9 +27,8 @@ onBeforeUnmount(() => layout.disconnect());
 </script>
 
 <template>
-    <Teleport v-for="c in counts" :key="c.id" :to="`[data-workflow-field='${c.path}']`">
+    <Teleport v-for="c in visible" :key="c.id" :to="`[data-workflow-field='${c.path}']`">
         <span
-            v-if="shown.has(c.id)"
             class="c-quote-count"
             :style="{ top: `${c.top}px`, left: `${c.left}px` }"
             aria-hidden="true"
