@@ -145,17 +145,26 @@ function readSelection() {
 export const activeThread = ref(null);
 
 // Where a quote's words are in a field's rich text: the nth place they appear (or the first, if the text has changed), as a Range, or null
-function quoteRange(path, quote, nth = 0) {
-    const editor = document.querySelector(`[data-workflow-field="${CSS.escape(path)}"] [contenteditable="true"]`);
-    if (!editor || !quote) return null;
-    const ranges = quoteRanges(editor, quote);
+// A paint passes in `texts`, so each field's text is gathered once rather than once per thread
+function quoteRange(path, quote, nth = 0, texts = null) {
+    if (!quote) return null;
+    const nodes = texts ? (texts[path] ??= textNodes(editorFor(path))) : textNodes(editorFor(path));
+    if (!nodes) return null;
+    const ranges = quoteRanges(nodes, quote);
     return ranges[nth] ?? ranges[0] ?? null;
 }
-// Every place the words appear in rich text, within a single run of text
+const editorFor = (path) => document.querySelector(`[data-workflow-field="${CSS.escape(path)}"] [contenteditable="true"]`);
+function textNodes(editor) {
+    if (!editor) return null;
+    const nodes = [];
+    const walker = document.createTreeWalker(editor, NodeFilter.SHOW_TEXT);
+    for (let node = walker.nextNode(); node; node = walker.nextNode()) nodes.push(node);
+    return nodes;
+}
+// Every place the words appear in rich text (an editor, or its text nodes), within a single run of text
 function quoteRanges(editor, quote) {
     const ranges = [];
-    const walker = document.createTreeWalker(editor, NodeFilter.SHOW_TEXT);
-    for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+    for (const node of Array.isArray(editor) ? editor : textNodes(editor)) {
         for (let i = node.data.indexOf(quote); i >= 0; i = node.data.indexOf(quote, i + 1)) {
             const range = new Range();
             range.setStart(node, i);
@@ -316,11 +325,18 @@ export const paintedQuotes = ref({ ranges: [] });
 export function paintQuotes(root, reference) {
     if (!window.CSS?.highlights || !window.Highlight) return;
     Object.assign(painted, { root, reference });
+    const texts = {};
     painted.ranges = threadsFor(reference)
         .filter((t) => t.quote && !t.resolved)
-        .map((thread) => ({ thread, range: quoteRange(thread.path, thread.quote, thread.nth) }))
+        .map((thread) => ({ thread, range: quoteRange(thread.path, thread.quote, thread.nth, texts) }))
         .filter(({ range }) => range);
     const missing = painted.ranges.length < threadsFor(reference).filter((t) => t.quote && !t.resolved).length;
+    restyleQuotes();
+    paintedQuotes.value = { ranges: markRaw([...painted.ranges]) };
+    return missing;
+}
+// Which quotes are lit up, from the ranges already found: lighting a thread up doesn't need the text searched again
+function restyleQuotes() {
     const active = painted.ranges.filter(({ thread }) => thread.id === activeThread.value).map(({ range }) => range);
     const writing = workflow.composing?.quote && quoteRange(workflow.composing.path, workflow.composing.quote, workflow.composing.nth);
     // While one's lit up, the others fade back to just an underline
@@ -328,10 +344,9 @@ export function paintQuotes(root, reference) {
     CSS.highlights.set('workflow-comment', new Highlight(...(active.length ? active : painted.ranges.map(({ range }) => range))));
     CSS.highlights.set('workflow-comment-dim', new Highlight(...others));
     CSS.highlights.set('workflow-comment-active', new Highlight(...active, ...(writing ? [writing] : [])));
-    paintedQuotes.value = { ranges: markRaw([...painted.ranges]) };
-    return missing;
 }
-watch([activeThread, () => workflow.composing?.quote], () => painted.root && paintQuotes(painted.root, painted.reference));
+watch(activeThread, () => painted.root && window.Highlight && restyleQuotes());
+watch(() => workflow.composing?.quote, () => painted.root && paintQuotes(painted.root, painted.reference));
 const id = () => Math.random().toString(36).slice(2, 10);
 
 function log(reference, type, text = null) {
