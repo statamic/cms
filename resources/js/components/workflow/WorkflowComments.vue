@@ -69,6 +69,15 @@ function cancel({ escape = false } = {}) {
     refocus(trigger, path);
 }
 
+// Opening the resolved fold glides its line to the top of the card, so its threads are in view
+function showOpened(event) {
+    const fold = event.target;
+    const scroller = fold.closest('.c-comments-scroll');
+    if (!fold.open || !scroller) return;
+    const top = scroller.scrollTop + fold.getBoundingClientRect().top - scroller.getBoundingClientRect().top - 8;
+    scroller.scrollTo({ top, behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth' });
+}
+
 function newComment(event) {
     workflow.composing = { path: null, label: null, quote: null, trigger: event.currentTarget };
 }
@@ -105,7 +114,7 @@ function newComment(event) {
             <WorkflowThread v-for="thread in resolved" :key="thread.id" :thread="thread" :chat="chat" />
         </template>
         <!-- In the comments card, resolved threads fold away under one line -->
-        <details v-if="compact && resolved.length" class="c-resolved-threads border-t border-gray-200/80 pt-3 dark:border-white/10">
+        <details v-if="compact && resolved.length" class="c-resolved-threads border-t border-gray-200/80 pt-3 dark:border-white/10" @toggle="showOpened">
             <summary
                 data-resolved-summary
                 class="flex cursor-pointer items-center gap-1.5 rounded-sm text-xs text-gray-500 hover:text-gray-800 focus-visible:text-gray-800 dark:text-gray-400 dark:hover:text-gray-200 dark:focus-visible:text-gray-200"
