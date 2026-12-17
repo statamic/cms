@@ -2,6 +2,7 @@
 import { computed, nextTick, ref, watch } from 'vue';
 import { Avatar, Button } from '@ui';
 import WorkflowCommentBox from './WorkflowCommentBox.vue';
+import { resolveWithMotion, bumpFold, focusAfterResolve, reopening, revealReopened, closeGap, quietFocus } from './resolve-motion.js';
 import { mentionable, reply, setResolved, timeAgo, me, activeThread, showQuote, person } from './use-workflow.js';
 
 // Prototype: one comment thread. The words it quotes, its comments with @mentions picked out, a reply
@@ -18,13 +19,39 @@ const pieces = (text) => text.split(mentionPattern).map((piece, i) => ({ text: p
 
 // Resolve and Reopen take each other's place, so focus moves across to the one that's left
 // The thread moves between the open and resolved lists, so look it up again; folded away out of sight, focus goes to the fold instead
-function toggle(resolved) {
+let resolving = false;
+async function toggle(resolved) {
     const scope = el.value?.closest('[data-workflow-threads]');
     const id = props.thread.id;
-    setResolved(props.thread, resolved);
+    if (resolving) return;
+    resolving = true;
+    const change = async () => {
+        setResolved(props.thread, resolved);
+        await nextTick();
+    };
+    // The open thread that slides up into its place, or the one above when it's the last
+    const sibling = (step) => {
+        for (let e = el.value?.[step]; e; e = e[step]) if (e.dataset?.threadId) return e.dataset.threadId;
+    };
+    const nextId = sibling('nextElementSibling') ?? sibling('previousElementSibling');
+    const gap = resolved ? null : closeGap(el.value);
+    try {
+        await (resolved && el.value ? resolveWithMotion(el.value, change) : change());
+    } finally {
+        resolving = false;
+    }
+    gap?.();
     nextTick(() => {
+        if (resolved) bumpFold(scope);
+        if (resolved) return focusAfterResolve(scope?.querySelector('[data-resolved-summary]'), scope?.querySelector(`[data-thread-id="${nextId}"] > [data-resolve-toggle]`));
+        // Reopened: into its reply box, with one move to bring it into view, rather than focus's jump plus lighting up's scroll
+        reopening.id = id;
         const button = scope?.querySelector(`[data-thread-id="${id}"] [data-resolve-toggle]`);
-        (button?.checkVisibility() ? button : (scope?.querySelector('[data-resolved-summary]') ?? button))?.focus();
+        const target = button?.checkVisibility() ? button : (scope?.querySelector('[data-resolved-summary]') ?? button);
+        const thread = target?.closest('[data-workflow-thread]');
+        (thread?.querySelector('[data-workflow-comment-box]') ?? target)?.focus({ preventScroll: true });
+        revealReopened(thread);
+        setTimeout(() => (reopening.id = null));
     });
 }
 
@@ -39,7 +66,7 @@ function showWords() {
 // Clicking the thread, or moving focus into it, lights up its words in the field until you click or move focus elsewhere; clicking
 // its words there scrolls it into view here
 const el = ref(null);
-const light = () => (activeThread.value = props.thread.id);
+const light = () => quietFocus.id !== props.thread.id && (activeThread.value = props.thread.id);
 const unlight = (event) => {
     if (el.value?.contains(event.type === 'pointerdown' ? event.target : event.relatedTarget)) return;
     if (activeThread.value === props.thread.id) activeThread.value = null;
@@ -52,7 +79,7 @@ watch(
         onCleanup(() => document.removeEventListener('pointerdown', unlight, true));
     },
 );
-watch(activeThread, (id) => id === props.thread.id && nextTick(() => el.value?.scrollIntoView({ block: 'nearest', behavior: 'smooth' })));
+watch(activeThread, (id) => id === props.thread.id && reopening.id !== id && nextTick(() => el.value?.scrollIntoView({ block: 'nearest', behavior: 'smooth' })));
 </script>
 
 <template>
@@ -150,19 +177,24 @@ watch(activeThread, (id) => id === props.thread.id && nextTick(() => el.value?.s
 /* -3px puts the tick's centre on the right-hand avatars' centre */
 .c-resolve-corner { position: absolute; top: 0.625rem; inset-inline-end: -3px; }
 .c-resolve-corner svg { width: 13px !important; height: 13px !important; }
-[data-workflow-thread]:first-child > .c-resolve-corner { top: -0.125rem; }
+.c-tick-ring { position: absolute; inset: 0; border-radius: 999px; box-shadow: 0 0 0 1.5px var(--color-blue-400); pointer-events: none; }
 /* 20px between messages when the person changes, instead of 10px */
 .c-chat > li:has(+ [data-new-person]) { margin-bottom: 1.25rem; }
 
+/* A reopened thread's outline, on the grey lines either side and above the next thread's */
+.c-reopen-ring { position: absolute; z-index: 1; inset: 0 0 calc(-1.25rem - 1px); box-shadow: inset 0 0 0 2px var(--color-blue-400); pointer-events: none; }
+[data-workflow-thread]:first-child > .c-reopen-ring { inset-block-start: -0.5rem; }
+[data-workflow-thread]:last-child > .c-reopen-ring { inset-block-end: -0.625rem; }
 /* In the comments card, a full-width grey-300 line between threads, with 20px either side */
 .c-comments-card [data-workflow-thread] {
     margin-inline: -0.75rem;
-    padding: 1.25rem 0.75rem 0;
-    border-top: 1px solid var(--color-gray-300);
+    /* A shadow, not a border, for the line: a border shrinking to 0 snaps a pixel as a resolve ends */
+    padding: calc(1.25rem + 1px) 0.75rem 0;
+    box-shadow: inset 0 1px var(--color-gray-300);
     &:not(:last-child) { margin-block-end: 1.25rem; }
-    &:first-child { padding-top: 0; border-top: 0; }
-    > .c-resolve-corner { inset-inline-end: calc(0.75rem - 3px); top: calc(1.25rem - 2px); }
-    &:first-child > .c-resolve-corner { top: -0.125rem; }
+    &:is(:first-child, [data-first]) { padding-top: 0; box-shadow: none; }
+    > .c-resolve-corner { inset-inline-end: calc(0.75rem - 3px); top: calc(1.25rem - 1px); }
+    &:is(:first-child, [data-first]) > .c-resolve-corner { top: -0.125rem; }
 }
-.dark .c-comments-card [data-workflow-thread] { border-top-color: var(--color-gray-700); }
+.dark .c-comments-card [data-workflow-thread]:not(:first-child, [data-first]) { box-shadow: inset 0 1px var(--color-gray-700); }
 </style>
