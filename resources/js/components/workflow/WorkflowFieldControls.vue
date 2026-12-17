@@ -423,12 +423,13 @@ function comment(event) {
 
 <style>
 /* Words that an open comment thread quotes, in rich text: a yellow underline over a faint wash */
-::highlight(workflow-comment) {
+/* Scoped to the editor: an unscoped ::highlight rule restyles the whole page on every DOM change */
+.ProseMirror ::highlight(workflow-comment) {
     background-color: oklch(from var(--color-yellow-100) l c h / 0.6);
     text-decoration: underline solid var(--color-yellow-300) 2px;
     text-underline-offset: 3px;
 }
-.dark ::highlight(workflow-comment) {
+.dark .ProseMirror ::highlight(workflow-comment) {
     background-color: rgb(161 98 7 / 0.2);
     text-decoration-color: var(--color-yellow-700);
 }
@@ -449,22 +450,22 @@ function comment(event) {
 .dark .c-comments-card:has([data-active]) [data-workflow-thread]:not([data-active]) .c-thread-quote { background-color: transparent; }
 
 /* The thread that's lit up, and the words a new comment quotes as you write it */
-::highlight(workflow-comment-active) {
+.ProseMirror ::highlight(workflow-comment-active) {
     background-color: var(--color-yellow-100);
     text-decoration: underline solid var(--color-yellow-300) 2px;
     text-underline-offset: 3px;
 }
-.dark ::highlight(workflow-comment-active) {
+.dark .ProseMirror ::highlight(workflow-comment-active) {
     background-color: rgb(161 98 7 / 0.4);
     text-decoration-color: var(--color-yellow-700);
 }
 
 /* The other quotes while one thread's lit up: the lit quote's underline, without its wash */
-::highlight(workflow-comment-dim) {
+.ProseMirror ::highlight(workflow-comment-dim) {
     text-decoration: underline solid var(--color-yellow-300) 2px;
     text-underline-offset: 3px;
 }
-.dark ::highlight(workflow-comment-dim) {
+.dark .ProseMirror ::highlight(workflow-comment-dim) {
     text-decoration-color: var(--color-yellow-700);
 }
 
