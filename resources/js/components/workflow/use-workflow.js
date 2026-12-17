@@ -1,4 +1,5 @@
 import { markRaw, reactive, ref, watch } from 'vue';
+import { reopening } from './resolve-motion.js';
 
 // Prototype: a mocked review workflow on top of revisions. Nothing here reaches PHP: who you're viewing as, each entry's review, its
 // suggestions, comments and activity are kept in localStorage, so the demos can switch between the writer and the approver.
@@ -210,10 +211,34 @@ const onPointerDown = (event) => {
     dragging = true;
     selection.value = null;
 };
+// Pressing words a thread quotes keeps focus out of the field, so it doesn't flash there on its way to the thread. A drag from there
+// still selects, by hand.
+let quoteDown = null;
+const onQuoteMouseDown = (event) => {
+    quoteDown = null;
+    if (event.button || event.detail > 1 || event.shiftKey || event.metaKey || event.ctrlKey || event.altKey) return;
+    const editor = painted.ranges.length ? event.target.closest?.('[data-workflow-field] [contenteditable="true"]') : null;
+    const at = editor && document.caretRangeFromPoint?.(event.clientX, event.clientY);
+    if (!at || !painted.ranges.some(({ range }) => range.isPointInRange(at.startContainer, at.startOffset))) return;
+    event.preventDefault();
+    quoteDown = { editor, at, x: event.clientX, y: event.clientY, dragged: false };
+};
+const onQuoteMouseMove = (event) => {
+    if (!quoteDown || !(event.buttons & 1)) return;
+    if (!quoteDown.dragged && Math.hypot(event.clientX - quoteDown.x, event.clientY - quoteDown.y) < 4) return;
+    const to = document.caretRangeFromPoint?.(event.clientX, event.clientY);
+    if (!to) return;
+    if (!quoteDown.dragged) focusOn(quoteDown.editor, { preventScroll: true });
+    quoteDown.dragged = true;
+    window.getSelection().setBaseAndExtent(quoteDown.at.startContainer, quoteDown.at.startOffset, to.startContainer, to.startOffset);
+};
 const onPointerUp = (event) => {
     dragging = false;
+    // A click with no drag opens the thread from where it was pressed; placing the cursor there now would focus the field
+    const at = quoteDown && !quoteDown.dragged ? quoteDown.at : null;
+    quoteDown = null;
     setTimeout(readSelection);
-    setTimeout(() => openClickedQuote(event));
+    setTimeout(() => openQuoteAtCaret(event.target, { at }));
 };
 // Over words an open thread quotes, the pointer becomes a hand, as they can be clicked. Highlights can't set a cursor, so the rich text
 // under the pointer gets it instead, checked once a frame.
@@ -242,20 +267,23 @@ function hoverQuote(hit) {
 document.addEventListener('scroll', () => hoveredQuote.value && hoverQuote(null), { capture: true, passive: true });
 
 // A click in words an open thread quotes opens the field's comments, with that thread lit up
-const openClickedQuote = (event) => openQuoteAtCaret(event.target);
 // Opens the thread whose words the cursor is in, if it's in some. A click takes you into its reply box; the shortcut leaves the cursor
 // where it is, and takes you there if it's already open. Closing the card brings focus back to the same spot in the text.
-function openQuoteAtCaret(target, { fromKeyboard = false } = {}) {
+function openQuoteAtCaret(target, { fromKeyboard = false, at = null } = {}) {
     const caret = window.getSelection();
     const editor = target.closest?.('[data-workflow-field] [contenteditable="true"]');
-    if (!caret?.isCollapsed || !editor) return false;
-    const hit = painted.ranges.find(({ range }) => range.isPointInRange(caret.anchorNode, caret.anchorOffset));
+    if (!editor || (!at && !caret?.isCollapsed)) return false;
+    const point = at ? [at.startContainer, at.startOffset] : [caret.anchorNode, caret.anchorOffset];
+    const hit = painted.ranges.find(({ range }) => range.isPointInRange(...point));
     if (!hit) return false;
     const open = openCommentsField.value === hit.thread.path && activeThread.value === hit.thread.id;
+    // It scrolls the card itself below, so lighting the thread up mustn't scroll it as well
+    const goThere = !fromKeyboard || open;
+    if (goThere) reopening.id = hit.thread.id;
     openCommentsField.value = hit.thread.path;
     activeThread.value = hit.thread.id;
-    if (!fromKeyboard || open) {
-        const spot = caret.getRangeAt(0).cloneRange();
+    if (goThere) {
+        const spot = at ? at.cloneRange() : caret.getRangeAt(0).cloneRange();
         // After the card's drawn, and after the watch that forgets the last return spot when a card opens
         setTimeout(() => {
             returnFocus.value = () => {
@@ -263,10 +291,22 @@ function openQuoteAtCaret(target, { fromKeyboard = false } = {}) {
                 caret.removeAllRanges();
                 caret.addRange(spot);
             };
-            focusOn(document.querySelector('.c-comments-card [data-workflow-thread][data-active] textarea'));
+            const box = document.querySelector('.c-comments-card [data-workflow-thread][data-active] textarea');
+            focusOn(box, { preventScroll: true });
+            showThreadTop(box?.closest('[data-workflow-thread]'), box);
+            reopening.id = null;
         });
     }
     return true;
+}
+// Brings the thread's top, and its quote, into view; if the thread's taller than the card, the reply box instead, as you'll type there
+function showThreadTop(thread, box) {
+    const scroller = thread?.closest('.c-comments-scroll');
+    if (!scroller) return;
+    const view = scroller.getBoundingClientRect();
+    if (thread.offsetHeight > scroller.clientHeight - 24) return box?.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+    const top = scroller.scrollTop + thread.getBoundingClientRect().top - view.top - 12;
+    scroller.scrollTo({ top, behavior: window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth' });
 }
 // Where focus goes back to when the comments card closes, if not its field's comment badge
 export const returnFocus = ref(null);
@@ -303,6 +343,8 @@ export function watchSelections() {
     document.addEventListener('select', onSelectionChange, true);
     document.addEventListener('focusin', onSelectionChange);
     document.addEventListener('pointerdown', onPointerDown);
+    document.addEventListener('mousedown', onQuoteMouseDown, true);
+    document.addEventListener('mousemove', onQuoteMouseMove);
     document.addEventListener('pointerup', onPointerUp);
     document.addEventListener('pointermove', onPointerMove);
     document.addEventListener('keydown', onKey);
@@ -314,6 +356,8 @@ export function stopWatchingSelections() {
     document.removeEventListener('select', onSelectionChange, true);
     document.removeEventListener('focusin', onSelectionChange);
     document.removeEventListener('pointerdown', onPointerDown);
+    document.removeEventListener('mousedown', onQuoteMouseDown, true);
+    document.removeEventListener('mousemove', onQuoteMouseMove);
     document.removeEventListener('pointerup', onPointerUp);
     document.removeEventListener('pointermove', onPointerMove);
     document.removeEventListener('keydown', onKey);
