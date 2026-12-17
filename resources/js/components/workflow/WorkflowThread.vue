@@ -1,9 +1,9 @@
 <script setup>
 import { computed, nextTick, ref, watch } from 'vue';
-import { Avatar, Button } from '@ui';
+import { Avatar, Button, Dropdown, DropdownItem, DropdownMenu } from '@ui';
 import WorkflowCommentBox from './WorkflowCommentBox.vue';
 import { resolveWithMotion, bumpFold, focusAfterResolve, reopening, revealReopened, closeGap, quietFocus } from './resolve-motion.js';
-import { mentionable, reply, setResolved, timeAgo, me, activeThread, showQuote, person } from './use-workflow.js';
+import { mentionable, reply, setResolved, timeAgo, me, activeThread, showQuote, person, editComment, deleteComment, focusOn } from './use-workflow.js';
 
 // Prototype: one comment thread. The words it quotes, its comments with @mentions picked out, a reply
 // box, and Resolve. A resolved thread folds down to its first line, with Reopen.
@@ -56,6 +56,62 @@ async function toggle(resolved) {
 }
 
 const first = computed(() => props.thread.comments[0]);
+// How long ago, as short as it goes: 5m, 3h, 2d
+function shortAgo(at) {
+    const minutes = Math.round((Date.now() - at) / 60000);
+    if (minutes < 1) return __('now');
+    if (minutes < 60) return `${minutes}m`;
+    if (minutes < 60 * 24) return `${Math.round(minutes / 60)}h`;
+    return `${Math.round(minutes / 60 / 24)}d`;
+}
+
+// Your own comments can be edited, or deleted after a check. Each way back puts focus on the comment's own actions, or, once it's gone,
+// on the next comment's, the reply box, or, with the thread gone too, the next thread's tick.
+const editing = ref(null);
+const confirming = ref(null);
+const mine = (comment) => comment.by === me();
+const actionsOf = (comment) => comment && el.value?.querySelector(`[data-comment-actions="${comment.id}"]`);
+const backTo = (comment) => nextTick(() => focusOn(actionsOf(comment)));
+// After a menu closes, as it hands focus back to its button
+const later = (fn) => setTimeout(fn);
+function startEdit(comment) {
+    later(() => {
+        confirming.value = null;
+        editing.value = comment.id;
+    });
+}
+function saveEdit(comment, text) {
+    editComment(comment, text);
+    editing.value = null;
+    backTo(comment);
+}
+function cancelEdit(comment) {
+    editing.value = null;
+    backTo(comment);
+}
+function askDelete(comment) {
+    later(() => {
+        editing.value = null;
+        confirming.value = comment.id;
+        nextTick(() => focusOn(el.value?.querySelector('[data-confirm-delete]')));
+    });
+}
+function cancelDelete(comment) {
+    confirming.value = null;
+    backTo(comment);
+}
+function confirmDelete(comment) {
+    const comments = props.thread.comments;
+    const i = comments.indexOf(comment);
+    const rest = [...comments.slice(i + 1), ...comments.slice(0, i).reverse()];
+    const scope = el.value?.closest('[data-workflow-threads]');
+    const threadGone = deleteComment(props.thread, comment);
+    confirming.value = null;
+    nextTick(() => {
+        if (threadGone) return focusOn(scope?.querySelector('[data-workflow-thread] > [data-resolve-toggle]') ?? scope?.closest('.c-comments-card')?.querySelector('button'));
+        focusOn(rest.map(actionsOf).find(Boolean) ?? el.value?.querySelector('[data-workflow-comment-box]'));
+    });
+}
 
 // Its quote scrolls to the words in the field and puts you in the reply box, ready to answer; a resolved thread has none, so focus stays
 function showWords() {
@@ -135,16 +191,47 @@ watch(activeThread, (id) => id === props.thread.id && reopening.id !== id && nex
             <!-- Chat: each comment a grey bubble, as the AI chat's messages are, with its author's name and time above. Your replies sit on the
                  right; the thread's first comment is always on the left. -->
             <ol v-if="chat" class="c-chat space-y-2.5">
-                <li v-for="(comment, i) in thread.comments" :key="comment.id" class="flex items-start gap-1.5" :class="{ 'flex-row-reverse': i > 0 && comment.by === me() }" :data-new-person="i > 0 && comment.by !== thread.comments[i - 1].by || null">
+                <li v-for="(comment, i) in thread.comments" :key="comment.id" class="group/comment flex items-start gap-1.5" :class="{ 'flex-row-reverse': i > 0 && comment.by === me() }" :data-new-person="i > 0 && comment.by !== thread.comments[i - 1].by || null">
                     <Avatar :user="person(comment.by)" class="size-5 shrink-0 text-[0.5rem]" />
-                    <div class="flex max-w-[85%] min-w-0 flex-col" :class="i > 0 && comment.by === me() ? 'items-end' : 'items-start'">
-                        <p class="mb-0.5 px-1 text-2xs text-gray-500 dark:text-gray-400">{{ comment.by }} · {{ timeAgo(comment.at) }}</p>
-                        <p class="rounded-xl bg-gray-100 px-3 py-2 whitespace-pre-wrap text-gray-800 dark:bg-gray-800 dark:text-gray-200" :class="i > 0 && comment.by === me() ? 'rounded-se-lg' : 'rounded-ss-lg'">
+                    <div class="flex min-w-0 flex-col" :class="[i > 0 && comment.by === me() ? 'items-end' : 'items-start', editing === comment.id ? 'flex-1' : 'max-w-[85%]']">
+                        <div
+                            class="mb-0.5 flex items-center gap-1 px-1 text-2xs text-gray-500 dark:text-gray-400"
+                            :class="{ 'flex-row-reverse': i > 0 && comment.by === me() }"
+                        >
+                            <!-- The full date's on hover -->
+                            <p><span class="font-medium text-gray-800 dark:text-gray-200">{{ comment.by }}</span> <span :title="new Date(comment.at).toLocaleString()">{{ shortAgo(comment.at) }}</span><template v-if="comment.edited"> · {{ __('edited') }}</template></p>
+                            <!-- Your own comments' Edit and Delete, shown on hover or focus -->
+                            <template v-if="mine(comment) && editing !== comment.id && confirming !== comment.id">
+                                <Dropdown>
+                                    <template #trigger>
+                                        <Button
+                                            :data-comment-actions="comment.id"
+                                            size="2xs"
+                                            variant="ghost"
+                                            icon="dots"
+                                            class="-my-1 opacity-0 group-hover/comment:opacity-100 focus-visible:opacity-100 aria-expanded:opacity-100"
+                                            :aria-label="__('Edit or delete')"
+                                        />
+                                    </template>
+                                    <DropdownMenu>
+                                        <DropdownItem :text="__('Edit')" icon="pencil" @click="startEdit(comment)" />
+                                        <DropdownItem :text="__('Delete')" icon="trash" variant="destructive" @click="askDelete(comment)" />
+                                    </DropdownMenu>
+                                </Dropdown>
+                            </template>
+                        </div>
+                        <WorkflowCommentBox v-if="editing === comment.id" class="w-full" :initial="comment.text" :placeholder="__('Comment')" :send-text="__('Save')" @send="saveEdit(comment, $event)" @cancel="cancelEdit(comment)" />
+                        <p v-else class="rounded-xl bg-gray-100 px-3 py-2 whitespace-pre-wrap text-gray-800 dark:bg-gray-800 dark:text-gray-200" :class="i > 0 && comment.by === me() ? 'rounded-se-lg' : 'rounded-ss-lg'">
                             <template v-for="(piece, i) in pieces(comment.text)" :key="i">
                                 <span v-if="piece.mention" class="rounded bg-blue-50 px-0.5 font-medium text-blue-700 dark:bg-blue-900/40 dark:text-blue-300">{{ piece.text }}</span>
                                 <template v-else>{{ piece.text }}</template>
                             </template>
                         </p>
+                        <div v-if="confirming === comment.id" class="mt-1.5 flex items-center gap-1.5 px-1 text-xs text-gray-700 dark:text-gray-300" @keydown.esc.stop="cancelDelete(comment)">
+                            {{ __('Delete this comment?') }}
+                            <Button size="2xs" variant="ghost" :text="__('Cancel')" @click="cancelDelete(comment)" />
+                            <Button data-confirm-delete size="2xs" variant="danger" :text="__('Delete')" @click="confirmDelete(comment)" />
+                        </div>
                     </div>
                 </li>
             </ol>

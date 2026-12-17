@@ -475,6 +475,20 @@ export function reply(thread, text) {
     thread.comments.push({ id: id(), by: me(), text, at: Date.now() });
 }
 
+export function editComment(comment, text) {
+    comment.text = text;
+    comment.edited = true;
+}
+
+// Deleting a thread's last comment deletes the thread; returns whether it did
+export function deleteComment(thread, comment) {
+    thread.comments.splice(thread.comments.indexOf(comment), 1);
+    if (thread.comments.length) return false;
+    const list = Object.values(workflow.threads).find((threads) => threads.includes(thread));
+    list?.splice(list.indexOf(thread), 1);
+    return true;
+}
+
 export function setResolved(thread, resolved) {
     thread.resolved = resolved;
 }

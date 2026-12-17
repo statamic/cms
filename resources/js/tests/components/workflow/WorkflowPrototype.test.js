@@ -18,6 +18,9 @@ import {
     allSuggestionsFor,
     forgetAccepted,
     suggesting,
+    reply,
+    editComment,
+    deleteComment,
 } from '@/components/workflow/use-workflow.js';
 import WorkflowCommentBox from '@/components/workflow/WorkflowCommentBox.vue';
 import WorkflowThread from '@/components/workflow/WorkflowThread.vue';
@@ -269,4 +272,17 @@ test('clicking a thread lights up its words until you click elsewhere, and its q
     expect(field.scrollIntoView).toHaveBeenCalledWith({ block: 'center', behavior: 'smooth' });
     expect(document.activeElement).toBe(wrapper.find('[data-workflow-comment-box]').element);
     wrapper.unmount();
+});
+
+test('editing a comment marks it edited, and deleting a thread’s last comment deletes the thread', () => {
+    const thread = startThread(ref, { path: 'intro', label: 'Intro', text: 'First' });
+    reply(thread, 'Second');
+
+    editComment(thread.comments[0], 'First, fixed');
+    expect(thread.comments[0]).toMatchObject({ text: 'First, fixed', edited: true });
+
+    expect(deleteComment(thread, thread.comments[1])).toBe(false);
+    expect(threadsFor(ref)).toHaveLength(1);
+    expect(deleteComment(thread, thread.comments[0])).toBe(true);
+    expect(threadsFor(ref)).toHaveLength(0);
 });

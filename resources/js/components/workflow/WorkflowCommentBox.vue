@@ -1,5 +1,5 @@
 <script setup>
-import { computed, nextTick, ref } from 'vue';
+import { computed, nextTick, onMounted, ref } from 'vue';
 import { Button } from '@ui';
 import { mentionable, me } from './use-workflow.js';
 
@@ -11,11 +11,13 @@ const props = defineProps({
     autofocus: { type: Boolean, default: false },
     /** A reply box stays put, so it has no Cancel */
     cancellable: { type: Boolean, default: true },
+    /** Text to start with, when editing a comment */
+    initial: { type: String, default: '' },
 });
 
 const emit = defineEmits(['send', 'cancel']);
 
-const text = ref('');
+const text = ref(props.initial);
 const input = ref(null);
 const mention = ref(null); // { start, query }
 const highlighted = ref(0);
@@ -85,6 +87,13 @@ function keydown(event) {
 }
 
 defineExpose({ focus: () => input.value?.focus() });
+
+// Editing puts you at the end of the comment's text
+onMounted(() => {
+    if (!props.initial) return;
+    input.value.focus();
+    input.value.setSelectionRange(text.value.length, text.value.length);
+});
 </script>
 
 <template>
@@ -124,7 +133,7 @@ defineExpose({ focus: () => input.value?.focus() });
         </ul>
         <div v-if="cancellable || text.trim()" class="mt-2 flex justify-end gap-2">
             <Button v-if="cancellable" size="xs" variant="ghost" :text="__('Cancel')" @click="emit('cancel')" />
-            <Button size="xs" variant="primary" :text="sendText" :disabled="!text.trim()" @click="send" />
+            <Button size="xs" variant="primary" :text="sendText" :disabled="!text.trim() || text.trim() === initial" @click="send" />
         </div>
     </div>
 </template>
