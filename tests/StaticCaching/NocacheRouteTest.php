@@ -180,6 +180,14 @@ class NocacheRouteTest extends TestCase
             ->assertJsonValidationErrorFor('url');
     }
 
+    #[Test]
+    public function it_ignores_a_query_string_url_when_the_body_has_one()
+    {
+        $this
+            ->postJson('/!/nocache?url[]=http://localhost/other', ['url' => 'http://localhost/test'])
+            ->assertOk();
+    }
+
     /**
      * @see https://github.com/statamic/cms/issues/10801
      */

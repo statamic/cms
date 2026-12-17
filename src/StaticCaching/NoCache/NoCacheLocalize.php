@@ -10,9 +10,9 @@ class NoCacheLocalize extends Localize
 {
     public function handle($request, Closure $next)
     {
-        $request->validate(['url' => 'required|string']);
+        $url = $request->validate(['url' => 'required|string'])['url'];
 
-        Site::resolveCurrentUrlUsing(fn () => $request->get('url'));
+        Site::resolveCurrentUrlUsing(fn () => $url);
 
         return parent::handle($request, $next);
     }
