@@ -147,6 +147,7 @@ abstract class FormFieldtype implements Arrayable
         return $this->configFields;
     }
 
+    /** @internal */
     protected function configBlinkKey(): string
     {
         return $this->handle();
