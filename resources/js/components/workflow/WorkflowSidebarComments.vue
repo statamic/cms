@@ -252,6 +252,7 @@ div:has(> aside > [data-workflow-sidebar]) {
 @keyframes comments-shadow-on-scroll { to { --edge-shadow: 1; } }
 .c-comments-scroll {
     border-top: 1px solid transparent;
+    overscroll-behavior-y: contain;
     animation: comments-line-on-scroll linear both, comments-shadow-on-scroll linear both;
     animation-timeline: scroll(self block), scroll(self block);
     animation-range: normal, 0 1.5rem;
