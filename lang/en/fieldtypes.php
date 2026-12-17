@@ -39,6 +39,7 @@ return [
     'bard.config.enable_input_rules' => 'Automatically format Markdown-style shortcuts while typing (e.g., \*\*bold\*\* becomes **bold**).',
     'bard.config.enable_paste_rules' => 'Automatically format Markdown-style shortcuts when pasting text (e.g., \*\*bold\*\* becomes **bold**).',
     'bard.config.fullscreen' => 'Enable toggle for fullscreen mode.',
+    'bard.config.image_query_scopes' => 'Choose which query scopes should be applied when retrieving selectable assets for the image button.',
     'bard.config.inline' => 'Disable all block-level elements like headings, images, and sets.',
     'bard.config.inline_hard_breaks' => 'Allows adding line breaks to the content.',
     'bard.config.link_collections' => 'Entries from these collections will be available in the link selector. Leaving this empty will make all entries available.',
