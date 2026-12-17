@@ -397,6 +397,57 @@ class FormBuilderTest extends TestCase
     }
 
     #[Test]
+    public function it_validates_addon_fieldtype_config_fields_using_their_validation_rules()
+    {
+        $this->registerAddonFieldtypeWithConfigField(['type' => 'text', 'validate' => 'numeric']);
+
+        $this->setTestRoles(['test' => ['access cp', 'configure forms']]);
+        $user = User::make()->assignRole('test')->save();
+        $form = tap(Form::make('test'))->save();
+
+        $payload = fn ($value) => [
+            'pages' => [
+                [
+                    '_id' => 'page1',
+                    'sections' => [
+                        [
+                            '_id' => 'section1',
+                            'display' => 'Section',
+                            'fields' => [
+                                [
+                                    '_id' => 'field1',
+                                    'handle' => 'favourite',
+                                    'type' => 'inline',
+                                    'fieldtype' => 'choice_list',
+                                    'config' => [
+                                        'type' => 'choice_list',
+                                        'display' => 'Favourite',
+                                        'choices' => $value,
+                                    ],
+                                ],
+                            ],
+                        ],
+                    ],
+                ],
+            ],
+        ];
+
+        $this
+            ->actingAs($user)
+            ->patch(cp_route('forms.builder.update', $form->handle()), $payload('not a number'))
+            ->assertSessionHasErrors('field1.choices');
+
+        $this->assertEmpty(Form::find('test')->formFields()->pages()[0]['sections']);
+
+        $this
+            ->actingAs($user)
+            ->patch(cp_route('forms.builder.update', $form->handle()), $payload('5'))
+            ->assertSuccessful();
+
+        $this->assertEquals('5', Form::find('test')->formFields()->pages()[0]['sections'][0]['fields'][0]['field']['choices']);
+    }
+
+    #[Test]
     public function it_denies_update_without_permission()
     {
         $this->setTestRoles(['test' => ['access cp']]);
