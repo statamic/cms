@@ -10,10 +10,12 @@ use Statamic\Fieldtypes\Code;
 use Statamic\Fieldtypes\Files;
 use Statamic\Fieldtypes\Html;
 use Statamic\Fieldtypes\Info;
+use Statamic\Fieldtypes\Range;
 use Statamic\Fieldtypes\Section;
 use Statamic\Fieldtypes\Spacer;
 use Statamic\Fieldtypes\Text;
 use Statamic\Fieldtypes\Textarea;
+use Statamic\Forms\Fields\FormField;
 use Statamic\Forms\Fieldtypes\Fallback;
 use Tests\TestCase;
 
@@ -79,6 +81,21 @@ class FallbackTest extends TestCase
         $fallback = (new Fallback)->wrapping(new Assets);
 
         $this->assertEquals('statamic::forms.antlers.fields.assets', $fallback->view());
+    }
+
+    #[Test]
+    public function it_caches_config_fields_and_defaults_separately_for_each_wrapped_fieldtype()
+    {
+        $range = (new Fallback)->wrapping(new Range)->setField(new FormField('range', ['type' => 'range']));
+        $code = (new Fallback)->wrapping(new Code)->setField(new FormField('code', ['type' => 'code']));
+
+        $this->assertTrue($range->configFields()->has('max'));
+        $this->assertEquals(100, $range->config('max'));
+
+        $this->assertTrue($code->configFields()->has('mode'));
+        $this->assertFalse($code->configFields()->has('max'));
+        $this->assertEquals('htmlmixed', $code->config('mode'));
+        $this->assertNull($code->config('max'));
     }
 
     #[Test]

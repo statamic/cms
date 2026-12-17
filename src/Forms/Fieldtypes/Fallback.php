@@ -47,6 +47,13 @@ class Fallback extends FormFieldtype
         return $this->wrappedFieldtype?->title() ?? parent::title();
     }
 
+    protected function configBlinkKey(): string
+    {
+        return $this->wrappedFieldtype
+            ? 'fallback:'.get_class($this->wrappedFieldtype)
+            : parent::configBlinkKey();
+    }
+
     public function icon(): string
     {
         if (! $this->wrappedFieldtype) {
