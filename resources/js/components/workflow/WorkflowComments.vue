@@ -4,6 +4,7 @@ import { Button, Icon } from '@ui';
 import WorkflowThread from './WorkflowThread.vue';
 import WorkflowCommentBox from './WorkflowCommentBox.vue';
 import { workflow, threadsFor, startThread, focusOn, openCommentsField, activeThread } from './use-workflow.js';
+import { reopening, revealReopened } from './resolve-motion.js';
 
 // Prototype: a list of comment threads, with the box for starting one: a field's, under the field (`path` is its path), or the entry's
 // own, in the sidebar (`path` is null).
@@ -17,7 +18,10 @@ const props = defineProps({
 });
 
 const all = computed(() => threadsFor(props.reference).filter((t) => t.path === props.path));
-const open = computed(() => all.value.filter((t) => !t.resolved));
+// Newest thread first, by when it was started, so a reply never moves a thread you're reading
+const open = computed(() =>
+    all.value.filter((t) => !t.resolved).sort((a, b) => (b.comments[0]?.at ?? 0) - (a.comments[0]?.at ?? 0)),
+);
 const resolved = computed(() => all.value.filter((t) => t.resolved));
 const showResolved = ref(false);
 
@@ -27,13 +31,22 @@ const composing = computed(() => (workflow.composing?.path === props.path ? work
 const box = ref(null);
 watch(composing, (c) => c && nextTick(() => box.value?.focus()), { immediate: true });
 
-// Back to what started the thread, or, if that's gone (a field's comment control can move once it has a comment), to the field's control
+// Back to what started the thread, or, if that's gone (a field's comment control can move once it has a comment, and the card's
+// comment box hides while you write), to that box or the field's control
 const refocus = (trigger, path) =>
-    nextTick(() => focusOn(trigger?.isConnected ? trigger : document.querySelector(`[data-workflow-comment-control="${CSS.escape(path ?? '')}"]`) ?? trigger));
+    nextTick(() =>
+        focusOn(
+            trigger?.isConnected
+                ? trigger
+                : (document.querySelector('.c-comments-card [data-field-comment] textarea') ?? document.querySelector(`[data-workflow-comment-control="${CSS.escape(path ?? '')}"]`) ?? trigger),
+        ),
+    );
 
 function send(text) {
     const { path, label, quote, nth, trigger } = composing.value;
     const thread = startThread(props.reference, { path, label, quote, nth, text });
+    // It's first in the list, so the card goes to the top and outlines it
+    reopening.id = thread.id;
     // The card stays open on a field's new thread, lit up, rather than closing with the composer
     if (path) {
         openCommentsField.value = path;
@@ -41,6 +54,10 @@ function send(text) {
     }
     workflow.composing = null;
     refocus(trigger, path);
+    nextTick(() => {
+        revealReopened(document.querySelector(`.c-comments-card [data-thread-id="${thread.id}"]`));
+        reopening.id = null;
+    });
 }
 
 // Cancelling puts focus back on whatever started the thread. Esc, or cancelling on a field with no comments, closes its card too.

@@ -2,9 +2,11 @@
 import { computed, nextTick, onBeforeUnmount, ref, watch } from 'vue';
 import { Button } from '@ui';
 import WorkflowComments from './WorkflowComments.vue';
+import WorkflowCommentBox from './WorkflowCommentBox.vue';
 import WorkflowQuotePreview from './WorkflowQuotePreview.vue';
 import WorkflowQuoteCounts from './WorkflowQuoteCounts.vue';
-import { workflow, focusOn, openCommentsField, activeThread, returnFocus } from './use-workflow.js';
+import { workflow, focusOn, openCommentsField, activeThread, returnFocus, startThread } from './use-workflow.js';
+import { reopening, revealReopened } from './resolve-motion.js';
 
 // Prototype: a field's comments, as chat bubbles in a card just right of the field's comment control, its notch on the control. On a field
 // taller than 75vh it sticks as you scroll and leaves with the field's end, as the field's comment badge does. The control opens it, and
@@ -145,9 +147,17 @@ function close({ refocus = true } = {}) {
     if (refocus) nextTick(() => (back ? back() : focusOn(control(p))));
 }
 
-function newComment(event) {
-    workflow.composing = { path: path.value, label: label.value, quote: null, trigger: event.currentTarget };
+// The box under the title starts a thread on the whole field, then shows it
+function sendFieldComment(text) {
+    const thread = startThread(props.reference, { path: path.value, label: label.value, text });
+    activeThread.value = thread.id;
+    reopening.id = thread.id;
+    nextTick(() => {
+        revealReopened(document.querySelector(`.c-comments-card [data-thread-id="${thread.id}"]`));
+        reopening.id = null;
+    });
 }
+
 </script>
 
 <template>
@@ -173,9 +183,12 @@ function newComment(event) {
                     </span>
                     <Button size="xs" variant="ghost" icon="x" :aria-label="__('Close')" @click="close" />
                 </header>
+                <!-- A comment on the whole field, which lands first in the newest-first list below -->
+                <div v-if="composingPath !== path" data-field-comment class="px-3 pt-1 pb-2.5">
+                    <WorkflowCommentBox :placeholder="__('Comment on :field', { field: label })" :cancellable="false" @send="sendFieldComment" />
+                </div>
                 <div class="c-comments-scroll min-h-0 flex-1 space-y-3 overflow-y-auto px-3 pt-1 pb-3">
                     <WorkflowComments :reference="reference" :path="path" compact chat />
-                    <Button v-if="composingPath !== path" size="xs" icon="plus" :text="__('New comment')" @mousedown.prevent @click="newComment" />
                 </div>
             </section>
         </div>
