@@ -62,9 +62,11 @@ class OrderedQueryBuilder implements Builder
 
     private function performFallbackOrdering($results)
     {
-        return $results->sort(function ($a, $b) {
-            $a = array_search($a['id'], $this->order);
-            $b = array_search($b['id'], $this->order);
+        $positions = $this->positions();
+
+        return $results->sort(function ($a, $b) use ($positions) {
+            $a = $positions[$this->id($a)] ?? false;
+            $b = $positions[$this->id($b)] ?? false;
 
             if ($a === false && $b === false) {
                 return 0;
@@ -76,6 +78,26 @@ class OrderedQueryBuilder implements Builder
 
             return $a <=> $b;
         })->values();
+    }
+
+    private function positions(): array
+    {
+        $positions = [];
+
+        foreach ($this->order as $position => $id) {
+            if (is_int($id) || is_string($id)) {
+                $positions[$id] ??= $position;
+            }
+        }
+
+        return $positions;
+    }
+
+    private function id($item)
+    {
+        // Objects like assets and entries would resolve ['id'] through augmentation,
+        // which is expensive when it happens for every comparison of a sort.
+        return is_object($item) && method_exists($item, 'id') ? $item->id() : $item['id'];
     }
 
     public function limit($value)

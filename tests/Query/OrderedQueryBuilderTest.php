@@ -61,6 +61,68 @@ class OrderedQueryBuilderTest extends TestCase
     }
 
     #[Test]
+    public function it_orders_items_by_their_id_method_instead_of_array_access()
+    {
+        $item = fn ($id) => new class($id) implements \ArrayAccess
+        {
+            public function __construct(private $id)
+            {
+            }
+
+            public function id()
+            {
+                return $this->id;
+            }
+
+            public function offsetExists($offset): bool
+            {
+                throw new \Exception('Array access should not be used for ordering.');
+            }
+
+            public function offsetGet($offset): mixed
+            {
+                throw new \Exception('Array access should not be used for ordering.');
+            }
+
+            public function offsetSet($offset, $value): void
+            {
+            }
+
+            public function offsetUnset($offset): void
+            {
+            }
+        };
+
+        $builder = $this->mock(Builder::class);
+        $builder->shouldReceive('get')->once()->andReturn(collect([
+            $item('1'), $item('2'), $item('3'), $item('4'), $item('5'),
+        ]));
+
+        $results = (new OrderedQueryBuilder($builder, [4, 5, 2]))->get();
+
+        $this->assertEquals(['4', '5', '2', '1', '3'], $results->map->id()->all());
+    }
+
+    #[Test]
+    public function it_uses_the_first_position_of_an_id_that_appears_more_than_once()
+    {
+        $builder = $this->mock(Builder::class);
+        $builder->shouldReceive('get')->once()->andReturn(collect([
+            ['id' => '1'],
+            ['id' => '2'],
+            ['id' => '3'],
+        ]));
+
+        $results = (new OrderedQueryBuilder($builder, [3, 1, 3, 2]))->get();
+
+        $this->assertEquals([
+            ['id' => '3'],
+            ['id' => '1'],
+            ['id' => '2'],
+        ], $results->all());
+    }
+
+    #[Test]
     public function it_wont_order_the_items_after_getting_them_if_the_builder_is_manually_ordered()
     {
         $builder = $this->mock(Builder::class);
