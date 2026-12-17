@@ -95,7 +95,6 @@ watch(activeThread, (id) => id === props.thread.id && reopening.id !== id && nex
         class="text-sm"
         :class="[
             chat ? '' : 'rounded-xl border bg-white p-3 dark:bg-gray-900',
-            thread.resolved ? 'opacity-70' : '',
             chat ? '' : thread.resolved ? 'border-gray-200 dark:border-gray-800' : 'border-amber-300 dark:border-amber-800',
         ]"
     >
@@ -124,10 +123,11 @@ watch(activeThread, (id) => id === props.thread.id && reopening.id !== id && nex
 
         <template v-if="thread.resolved">
             <div class="flex items-center justify-between gap-2">
-                <p class="truncate text-gray-600 dark:text-gray-400">
+                <!-- Quieter than an open thread's comments, but still AA -->
+                <p class="truncate text-gray-500 dark:text-gray-400">
                     <span class="font-medium">{{ first.by }}:</span> {{ first.text }}
                 </p>
-                <Button data-resolve-toggle size="xs" variant="ghost" :text="__('Reopen')" @click="toggle(false)" />
+                <Button data-resolve-toggle size="2xs" icon="undo" :text="__('Reopen')" @click="toggle(false)" />
             </div>
         </template>
 
