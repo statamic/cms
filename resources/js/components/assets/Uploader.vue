@@ -64,7 +64,7 @@ export default {
     },
 
     beforeUnmount() {
-        this.$refs.nativeFileField.removeEventListener('change', this.addNativeFileFieldSelections);
+        this.$refs.nativeFileField?.removeEventListener('change', this.addNativeFileFieldSelections);
     },
 
     watch: {
