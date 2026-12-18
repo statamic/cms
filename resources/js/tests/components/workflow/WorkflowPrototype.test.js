@@ -21,6 +21,8 @@ import {
     reply,
     editComment,
     deleteComment,
+    setResolved,
+    clearResolved,
 } from '@/components/workflow/use-workflow.js';
 import WorkflowCommentBox from '@/components/workflow/WorkflowCommentBox.vue';
 import WorkflowThread from '@/components/workflow/WorkflowThread.vue';
@@ -272,6 +274,17 @@ test('clicking a thread lights up its words until you click elsewhere, and its q
     expect(field.scrollIntoView).toHaveBeenCalledWith({ block: 'center', behavior: 'smooth' });
     expect(document.activeElement).toBe(wrapper.find('[data-workflow-comment-box]').element);
     wrapper.unmount();
+});
+
+test('clearing resolved threads leaves open ones, and other fields’, alone', () => {
+    const open = startThread(ref, { path: 'intro', label: 'Intro', text: 'Open' });
+    const resolved = startThread(ref, { path: 'intro', label: 'Intro', text: 'Resolved' });
+    const elsewhere = startThread(ref, { path: 'title', label: 'Title', text: 'Resolved elsewhere' });
+    setResolved(resolved, true);
+    setResolved(elsewhere, true);
+
+    clearResolved(ref, 'intro');
+    expect(threadsFor(ref).map((t) => t.id).sort()).toEqual([open.id, elsewhere.id].sort());
 });
 
 test('editing a comment marks it edited, and deleting a thread’s last comment deletes the thread', () => {

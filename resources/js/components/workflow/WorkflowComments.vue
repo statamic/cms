@@ -3,7 +3,7 @@ import { computed, nextTick, ref, watch } from 'vue';
 import { Button, Icon } from '@ui';
 import WorkflowThread from './WorkflowThread.vue';
 import WorkflowCommentBox from './WorkflowCommentBox.vue';
-import { workflow, threadsFor, startThread, focusOn, openCommentsField, activeThread } from './use-workflow.js';
+import { workflow, threadsFor, startThread, focusOn, openCommentsField, activeThread, clearResolved } from './use-workflow.js';
 import { reopening, revealReopened } from './resolve-motion.js';
 
 // Prototype: a list of comment threads, with the box for starting one: a field's, under the field (`path` is its path), or the entry's
@@ -78,6 +78,12 @@ function showOpened(event) {
     scroller.scrollTo({ top, behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth' });
 }
 
+// The button goes with what it deletes, so focus moves to the card's first comment box
+function clear() {
+    clearResolved(props.reference, props.path);
+    nextTick(() => focusOn(document.querySelector('.c-comments-card [data-workflow-comment-box]')));
+}
+
 function newComment(event) {
     workflow.composing = { path: null, label: null, quote: null, trigger: event.currentTarget };
 }
@@ -114,7 +120,7 @@ function newComment(event) {
             <WorkflowThread v-for="thread in resolved" :key="thread.id" :thread="thread" :chat="chat" />
         </template>
         <!-- In the comments card, resolved threads fold away under one line -->
-        <details v-if="compact && resolved.length" class="c-resolved-threads border-t border-gray-200/80 pt-3 dark:border-white/10" @toggle="showOpened">
+        <details v-if="compact && resolved.length" class="c-resolved-threads relative border-t border-gray-200/80 pt-3 dark:border-white/10" @toggle="showOpened">
             <summary
                 data-resolved-summary
                 class="flex cursor-pointer items-center gap-1.5 rounded-sm text-xs text-gray-500 hover:text-gray-800 focus-visible:text-gray-800 dark:text-gray-400 dark:hover:text-gray-200 dark:focus-visible:text-gray-200"
@@ -122,6 +128,8 @@ function newComment(event) {
                 <Icon name="chevron-right" class="c-resolved-threads-chevron" />
                 {{ __(':count resolved', { count: resolved.length }) }}
             </summary>
+            <!-- Before the threads, so Tab reaches it in the order it's seen -->
+            <Button size="2xs" variant="ghost" class="absolute! end-0 top-[11px]" data-clear-resolved :text="__('Clear')" :aria-label="__('Clear resolved')" @click="clear" />
             <div class="mt-3 space-y-3">
                 <WorkflowThread v-for="thread in resolved" :key="thread.id" :thread="thread" :chat="chat" />
             </div>

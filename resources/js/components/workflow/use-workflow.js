@@ -489,6 +489,11 @@ export function deleteComment(thread, comment) {
     return true;
 }
 
+// Deletes a field's resolved threads for good
+export function clearResolved(reference, path) {
+    workflow.threads[reference] = threadsFor(reference).filter((t) => t.path !== path || !t.resolved);
+}
+
 export function setResolved(thread, resolved) {
     thread.resolved = resolved;
 }
