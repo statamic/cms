@@ -11,6 +11,8 @@ const props = defineProps({
     autofocus: { type: Boolean, default: false },
     /** A reply box stays put, so it has no Cancel */
     cancellable: { type: Boolean, default: true },
+    /** Its name for screen readers, when the placeholder doesn't say enough */
+    label: { type: String, default: null },
     /** Text to start with, when editing a comment */
     initial: { type: String, default: '' },
 });
@@ -107,7 +109,7 @@ onMounted(() => {
                 rows="1"
                 class="field-sizing-content block max-h-40 min-h-9 w-full resize-none rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm text-gray-900 shadow-ui-sm placeholder:text-gray-500 focus:outline-2 focus:outline-blue-400 dark:border-gray-700 dark:bg-gray-900 dark:text-white"
                 :placeholder="placeholder"
-                :aria-label="placeholder"
+                :aria-label="label ?? placeholder"
                 role="combobox"
                 :aria-expanded="!!(mention && matches.length)"
                 aria-autocomplete="list"

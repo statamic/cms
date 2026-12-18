@@ -185,7 +185,7 @@ function sendFieldComment(text) {
                 </header>
                 <!-- A comment on the whole field, which lands first in the newest-first list below -->
                 <div v-if="composingPath !== path" data-field-comment class="px-3 pt-1 pb-2.5">
-                    <WorkflowCommentBox :placeholder="__('Comment on :field', { field: label })" :cancellable="false" @send="sendFieldComment" />
+                    <WorkflowCommentBox :label="__('Comment on :field', { field: label })" :cancellable="false" @send="sendFieldComment" />
                 </div>
                 <div class="c-comments-scroll min-h-0 flex-1 space-y-3 overflow-y-auto px-3 pt-1 pb-3">
                     <WorkflowComments :reference="reference" :path="path" compact chat />
