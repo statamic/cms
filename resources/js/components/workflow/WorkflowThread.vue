@@ -162,7 +162,7 @@ watch(activeThread, (id) => id === props.thread.id && reopening.id !== id && nex
             v-tooltip="__('Show in the field')"
             @click="showWords"
         >
-            {{ thread.quote }}
+            <span>{{ thread.quote }}</span>
         </button>
         <!-- Resolve, a circled tick in the thread's top corner, after the quote in Tab order -->
         <Button

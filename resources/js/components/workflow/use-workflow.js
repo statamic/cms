@@ -365,12 +365,12 @@ export function stopWatchingSelections() {
     dragging = false;
 }
 
-// Highlights the words open threads quote in rich text, with the CSS Custom Highlight API (text inputs can't highlight part of their text).
-// The thread that's lit up, and the words a new comment quotes as you write it, get a stronger highlight. Returns whether any open
+// Underlines the words open threads quote in rich text, and the words a new comment quotes as you write it, with the CSS Custom Highlight
+// API (text inputs can't highlight part of their text). WorkflowQuoteMarks draws the pen strokes over them. Returns whether any open
 // thread's words weren't found, as a rich text field may not have drawn its text yet.
 const painted = { root: null, reference: null, ranges: [] };
-// Bumped on each paint, so the quote counts can place themselves again
-export const paintedQuotes = ref({ ranges: [] });
+// Set on each paint, so the pen strokes and counts can place themselves again. `writing` is the new comment's words
+export const paintedQuotes = ref({ ranges: [], writing: null });
 export function paintQuotes(root, reference) {
     if (!window.CSS?.highlights || !window.Highlight) return;
     Object.assign(painted, { root, reference });
@@ -380,21 +380,12 @@ export function paintQuotes(root, reference) {
         .map((thread) => ({ thread, range: quoteRange(thread.path, thread.quote, thread.nth, texts) }))
         .filter(({ range }) => range);
     const missing = painted.ranges.length < threadsFor(reference).filter((t) => t.quote && !t.resolved).length;
-    restyleQuotes();
-    paintedQuotes.value = { ranges: markRaw([...painted.ranges]) };
+    const { path, quote, nth } = workflow.composing ?? {};
+    const writing = (quote && quoteRange(path, quote, nth, texts)) || null;
+    CSS.highlights.set('workflow-comment', new Highlight(...painted.ranges.map(({ range }) => range), ...(writing ? [writing] : [])));
+    paintedQuotes.value = markRaw({ ranges: [...painted.ranges], writing });
     return missing;
 }
-// Which quotes are lit up, from the ranges already found: lighting a thread up doesn't need the text searched again
-function restyleQuotes() {
-    const active = painted.ranges.filter(({ thread }) => thread.id === activeThread.value).map(({ range }) => range);
-    const writing = workflow.composing?.quote && quoteRange(workflow.composing.path, workflow.composing.quote, workflow.composing.nth);
-    // While one's lit up, the others fade back to just an underline
-    const others = active.length ? painted.ranges.filter(({ thread }) => thread.id !== activeThread.value).map(({ range }) => range) : [];
-    CSS.highlights.set('workflow-comment', new Highlight(...(active.length ? active : painted.ranges.map(({ range }) => range))));
-    CSS.highlights.set('workflow-comment-dim', new Highlight(...others));
-    CSS.highlights.set('workflow-comment-active', new Highlight(...active, ...(writing ? [writing] : [])));
-}
-watch(activeThread, () => painted.root && window.Highlight && restyleQuotes());
 watch(() => workflow.composing?.quote, () => painted.root && paintQuotes(painted.root, painted.reference));
 const id = () => Math.random().toString(36).slice(2, 10);
 

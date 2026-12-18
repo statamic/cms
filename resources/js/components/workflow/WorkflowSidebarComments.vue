@@ -4,7 +4,7 @@ import { Button } from '@ui';
 import WorkflowComments from './WorkflowComments.vue';
 import WorkflowCommentBox from './WorkflowCommentBox.vue';
 import WorkflowQuotePreview from './WorkflowQuotePreview.vue';
-import WorkflowQuoteCounts from './WorkflowQuoteCounts.vue';
+import WorkflowQuoteMarks from './WorkflowQuoteMarks.vue';
 import { workflow, focusOn, openCommentsField, activeThread, returnFocus, startThread } from './use-workflow.js';
 import { reopening, revealReopened } from './resolve-motion.js';
 
@@ -162,7 +162,7 @@ function sendFieldComment(text) {
 
 <template>
     <WorkflowQuotePreview />
-    <WorkflowQuoteCounts />
+    <WorkflowQuoteMarks />
     <!-- Escape anywhere in it closes it -->
     <Teleport v-if="path" :to="grid || 'body'">
         <div :class="grid ? ['c-comments-rail', { 'is-tall': tall }] : 'contents'">

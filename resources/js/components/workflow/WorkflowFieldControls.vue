@@ -422,52 +422,36 @@ function comment(event) {
 </template>
 
 <style>
-/* Words that an open comment thread quotes, in rich text: a yellow underline over a faint wash */
-/* Scoped to the editor: an unscoped ::highlight rule restyles the whole page on every DOM change */
+/* Underlines quoted words; WorkflowQuoteMarks draws the pen stroke */
+/* Scoped to the editor: an unscoped ::highlight restyles the whole page on every DOM change */
 .ProseMirror ::highlight(workflow-comment) {
-    background-color: oklch(from var(--color-yellow-100) l c h / 0.6);
     text-decoration: underline solid var(--color-yellow-300) 2px;
     text-underline-offset: 3px;
 }
 .dark .ProseMirror ::highlight(workflow-comment) {
-    background-color: rgb(161 98 7 / 0.2);
     text-decoration-color: var(--color-yellow-700);
 }
+
 /* A thread's quote in the card, marked as in the field: washed when lit, others just underlined */
 .c-thread-quote {
     width: fit-content;
-    background-color: oklch(from var(--color-yellow-100) l c h / 0.6);
+    margin-inline-start: -4px;
     color: var(--color-gray-800);
     text-decoration: underline solid var(--color-yellow-300) 2px;
     text-underline-offset: 3px;
 }
-:is([data-active] .c-thread-quote, p.c-thread-quote) { background-color: var(--color-yellow-100); }
-.c-comments-card:has([data-active]) [data-workflow-thread]:not([data-active]) .c-thread-quote {
-    background-color: transparent;
+.dark .c-thread-quote { color: var(--color-gray-200); text-decoration-color: var(--color-yellow-700); }
+/* A stroke for each line, as in the field */
+.c-thread-quote > span { padding-inline: 4px; box-decoration-break: clone; }
+/* The pen stroke: uneven, rounded ends and a pale wash */
+:is(.c-quote-mark, .c-thread-quote > span) {
+    border-radius: 0.8em 0.35em 0.7em 0.3em / 0.5em 0.9em 0.4em 0.8em;
+    background-color: oklch(from var(--color-yellow-100) l c h / 0.6);
 }
-.dark .c-thread-quote { background-color: rgb(161 98 7 / 0.2); color: var(--color-gray-200); text-decoration-color: var(--color-yellow-700); }
-.dark :is([data-active] .c-thread-quote, p.c-thread-quote) { background-color: rgb(161 98 7 / 0.4); }
-.dark .c-comments-card:has([data-active]) [data-workflow-thread]:not([data-active]) .c-thread-quote { background-color: transparent; }
-
-/* The thread that's lit up, and the words a new comment quotes as you write it */
-.ProseMirror ::highlight(workflow-comment-active) {
-    background-color: var(--color-yellow-100);
-    text-decoration: underline solid var(--color-yellow-300) 2px;
-    text-underline-offset: 3px;
-}
-.dark .ProseMirror ::highlight(workflow-comment-active) {
-    background-color: rgb(161 98 7 / 0.4);
-    text-decoration-color: var(--color-yellow-700);
-}
-
-/* The other quotes while one thread's lit up: the lit quote's underline, without its wash */
-.ProseMirror ::highlight(workflow-comment-dim) {
-    text-decoration: underline solid var(--color-yellow-300) 2px;
-    text-underline-offset: 3px;
-}
-.dark .ProseMirror ::highlight(workflow-comment-dim) {
-    text-decoration-color: var(--color-yellow-700);
-}
+.dark :is(.c-quote-mark, .c-thread-quote > span) { background-color: rgb(161 98 7 / 0.2); }
+:is(.c-quote-mark.is-lit, [data-active] .c-thread-quote > span, p.c-thread-quote > span) { background-color: var(--color-yellow-100); }
+.dark :is(.c-quote-mark.is-lit, [data-active] .c-thread-quote > span, p.c-thread-quote > span) { background-color: rgb(161 98 7 / 0.4); }
+.c-comments-card:has([data-active]) [data-workflow-thread]:not([data-active]) .c-thread-quote > span { background-color: transparent; }
 
 /* A strip down the field's right border, from its first line to its end */
 .c-comment-badge-place {
