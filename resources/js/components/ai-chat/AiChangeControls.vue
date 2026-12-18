@@ -144,8 +144,9 @@ const bardChanges = computed(() => {
                 <!-- Dark mode is a purple tint rather than the grey the other Badge colours have, as the grey lost the purple: a 20% fill of the theme's AI colour, with its lightened version for the text. -->
                 <Badge
                     size="sm"
+                    icon="ai-edit"
                     icon-append="chevron-down"
-                    :class="['bg-ai/5 border-ai/40 text-ai group-hover/badge:bg-ai/10 dark:bg-ai/20 dark:text-ai-light dark:group-hover/badge:bg-ai/30 [&_svg]:transition-transform', open ? '[&_svg]:rotate-180' : '']"
+                    :class="['bg-ai/5 border-ai/40 text-ai group-hover/badge:bg-ai/10 dark:bg-ai/20 dark:text-ai-light dark:group-hover/badge:bg-ai/30 [&_svg:last-child]:transition-transform [&_svg:first-child]:size-2.75', open ? '[&_svg:last-child]:rotate-180' : '']"
                     :text="__('Changed by AI')"
                 />
             </button>

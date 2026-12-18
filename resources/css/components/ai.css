@@ -347,7 +347,7 @@
 
 /* GROUP AI / CHANGED WORDS
 =================================================== */
-/* Pen strokes, uneven and rounded, one to a line. The margin cancels the padding, so the text doesn't move */
+/* Uneven, rounded pen strokes, one to a line. The margin cancels the padding */
 .ai-diff-added,
 .ai-diff-linked,
 .ai-diff-removed {
