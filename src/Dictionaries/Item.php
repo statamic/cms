@@ -35,7 +35,7 @@ class Item extends LabeledValue implements \ArrayAccess
     {
         return array_key_exists($offset, $this->extra)
             ? $this->extra[$offset]
-            : ($this->toArray()[$offset] ?? '');
+            : $this->toArray()[$offset];
     }
 
     public function offsetSet(mixed $offset, mixed $value): void

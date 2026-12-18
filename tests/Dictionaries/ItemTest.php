@@ -57,7 +57,17 @@ class ItemTest extends TestCase
         $this->assertSame(1, $item['value']);
         $this->assertSame('Foo', $item['label']);
         $this->assertSame('foo', $item['icon']);
-        $this->assertSame('', $item['missing']);
+    }
+
+    #[Test]
+    public function it_throws_for_unknown_keys_through_array_access()
+    {
+        $item = new Item('apple', 'Apple', ['color' => 'red']);
+
+        $this->expectException(\ErrorException::class);
+        $this->expectExceptionMessage('Undefined array key "missing"');
+
+        $item['missing'];
     }
 
     #[Test]
