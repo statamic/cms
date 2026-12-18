@@ -42,7 +42,7 @@ const isRightPanelCollapsed = ref(true);
 // Page-leap connectors need to know whether anything sits in their way in the page columns
 // they cross. That depends on live layout — section markers, density, etc. — so we measure
 // bounding boxes rather than counting fields.
-const adjacentRightCells = ref<Record<string, boolean>>({});
+const adjacentRightCells = ref<Record<string, 'cell' | 'button'>>({});
 let resizeObserver: ResizeObserver | null = null;
 
 const pageAnchor = (pageIndex) => `--page-${pageIndex + 1}`;
@@ -86,13 +86,15 @@ const measureAdjacentRightCells = () => {
         const rect = cell.getBoundingClientRect();
         const lineY = rect.top + rect.height / 2;
 
-        adjacent[cell.dataset.fieldId] = columns
+        const hits = columns
             .slice(index + 1, Number(cell.dataset.destinationPageIndex))
-            .flatMap((column) => [...column.querySelectorAll(leapObstacles)])
-            .some((other) => {
+            .flatMap((column) => [...column.querySelectorAll<HTMLElement>(leapObstacles)])
+            .filter((other) => {
                 const next = other.getBoundingClientRect();
                 return next.top < lineY && next.bottom > lineY;
             });
+
+        if (hits.length) adjacent[cell.dataset.fieldId] = hits.every((hit) => 'pageActions' in hit.dataset) ? 'button' : 'cell';
     });
 
     adjacentRightCells.value = adjacent;
@@ -274,7 +276,7 @@ onUnmounted(() => {
                                 class="linked-list__section"
                             >
                                 <div class="linked-list__section-marker" :aria-label="__(section.display) || __('Section')">
-                                    <span class="linked-list__section-marker-label line-clamp-2 text-center">{{ __(section.display) || __('Section') }}</span>
+                                    <span class="linked-list__section-marker-label line-clamp-1 px-3 text-center" :title="__(section.display)">{{ __(section.display) || __('Section') }}</span>
                                 </div>
                                 <ul class="field-sort-container" :data-sort-section="section._id">
                                     <div v-if="! section.fields.length" class="linked-list__empty-section">
@@ -295,6 +297,7 @@ onUnmounted(() => {
                                             'linked-list__page-leap': fieldConnection(field)?.leap,
                                             // Leap connectors that would hit something in a column they cross.
                                             'has-adjacent-cell': fieldConnection(field)?.leap && adjacentRightCells[field._id],
+                                            'has-adjacent-button': fieldConnection(field)?.leap && adjacentRightCells[field._id] === 'button',
                                             'ring-1 ring-blue-500': isFieldSelected(field),
                                         }"
                                         :style="fieldConnection(field) ? { '--end-connection': fieldConnection(field).endConnection } : null"

@@ -215,6 +215,10 @@
                     bottom: calc(anchor(center --start-connection) + var(--buffer-top-pull));
                     left: calc(anchor(right --start-connection) + var(--gap));
                 }
+                /* With only a page button in the way, stop just below the grey box above it */
+                &.has-adjacent-button {
+                    --buffer-top-pull: calc(var(--item-height) / 2 - 2px);
+                }
                 /* When there's no adjacent cell, we don't need the extra leap connector, because we don't need to "cut" through a join */
                 &:not(.has-adjacent-cell) {
                     &::before {
@@ -285,7 +289,7 @@
     =================================================== */
     .linked-list__extra-leap-connector {
         &::before {
-            top: calc(anchor(top --start-connection) + var(--buffer-top-pull) / 2 - var(--join-stroke) * 4);
+            top: calc(anchor(center --start-connection) - var(--buffer-top-pull) / 2 - var(--join-stroke));
             bottom: anchor(center --start-connection);
             left: anchor(right --start-connection);
             width: calc(var(--gap) - var(--buffer-left-pull));
