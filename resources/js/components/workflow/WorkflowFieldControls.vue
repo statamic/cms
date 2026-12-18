@@ -123,7 +123,7 @@ const parts = computed(() => {
     const before = text(suggestion.value.before);
     const after = text(suggestion.value.after);
     if (before === null || after === null) return null;
-    return diffWords(before, after).map((part) => ({ ...part, text: part.text + ' ' }));
+    return diffWords(before, after);
 });
 
 // Bard's blocks before and after, lined up as the AI branch does (see its AiChangeControls.vue): a block that was kept, however reworded,
@@ -376,7 +376,7 @@ function comment(event) {
             :style="boxStyle"
             class="pointer-events-none absolute inset-x-0 top-0 z-(--z-index-above) min-h-full overflow-hidden border-solid border-gray-300 bg-white whitespace-pre-wrap antialiased dark:border-white/10 dark:bg-gray-900"
         >
-            <span v-for="(p, i) in parts" :key="i" :class="partClass(p.type)">{{ p.text }}</span>
+            <template v-for="(p, i) in parts" :key="i"><span :class="partClass(p.type)">{{ p.text }}</span>{{ ' ' }}</template>
         </div>
         <!-- At the foot of the screen while the suggestion's first change is below it, saying what it does -->
         <button
@@ -415,7 +415,7 @@ function comment(event) {
              as in the AI prototype -->
         <p v-if="suggestion && open && showBelow" class="px-1 text-xs/5 text-gray-700 dark:text-gray-300">
             <template v-if="parts">
-                <span v-for="(p, i) in parts" :key="i" :class="partClass(p.type)">{{ p.text }}</span>
+                <template v-for="(p, i) in parts" :key="i"><span :class="partClass(p.type)">{{ p.text }}</span>{{ ' ' }}</template>
             </template>
             <template v-else>{{ __('Changed') }}</template>
         </p>

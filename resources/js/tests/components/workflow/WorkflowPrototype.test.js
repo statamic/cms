@@ -137,7 +137,7 @@ test('the writer sees their own suggestion with Undo, and a word diff under the 
     await label.find('button[aria-expanded]').trigger('click');
     expect(label.text()).toContain('Undo');
     expect(label.find('[data-workflow-accept]').exists()).toBe(false);
-    expect(below.findAll('.bg-green-100').map((s) => s.text())).toEqual(['Booking', 'opens', 'Monday.']);
+    expect(below.findAll('.bg-green-100').map((s) => s.text())).toEqual(['Booking opens Monday.']);
     expect(below.find('.line-through').exists()).toBe(false);
 });
 
@@ -298,4 +298,14 @@ test('editing a comment marks it edited, and deleting a thread’s last comment 
     expect(threadsFor(ref)).toHaveLength(1);
     expect(deleteComment(thread, thread.comments[0])).toBe(true);
     expect(threadsFor(ref)).toHaveLength(0);
+});
+
+test('neighbouring words changed the same way come as one part of a diff', async () => {
+    const { default: diffWords } = await import('@/components/workflow/diff-words.js');
+
+    expect(diffWords('Volunteer evenings carry on.', 'evenings carry on. This is an edit')).toEqual([
+        { text: 'Volunteer', type: 'removed' },
+        { text: 'evenings carry on.', type: 'same' },
+        { text: 'This is an edit', type: 'added' },
+    ]);
 });
