@@ -2,6 +2,7 @@
 
 namespace Statamic\Http\Controllers\CP\Taxonomies;
 
+use Facades\Statamic\CP\LivePreview;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
 use Statamic\Contracts\Taxonomies\Term as TermContract;
@@ -262,7 +263,7 @@ class TermsController extends CpController
                     'exists' => false,
                     'published' => false,
                     'url' => cp_route('taxonomies.terms.create', [$taxonomy->handle(), $handle]),
-                    'livePreviewUrl' => cp_route('taxonomies.terms.preview.create', [$taxonomy->handle(), $handle]),
+                    'livePreviewUrl' => LivePreview::earlyEnabled() ? cp_route('taxonomies.terms.preview.create', [$taxonomy->handle(), $handle]) : null,
                 ];
             })->values()->all(),
             'previewTargets' => $taxonomy->previewTargets()->all(),
