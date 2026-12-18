@@ -189,7 +189,7 @@ import { computed } from 'vue';
 import { data_get } from "@/bootstrap/globals.js";
 import { useContentDirection } from '@/composables/content-direction';
 import { preloadIcons } from '@/components/ui/Icon/registry.js';
-import { fullscreenActionTitle, isFullscreenShortcut } from '@/util/fullscreenShortcut.js';
+import { fullscreenActionTitle, isFullscreenShortcut, unlessClosingMenu } from '@/util/fullscreenShortcut.js';
 
 preloadIcons(
     'default',
@@ -524,7 +524,7 @@ export default {
             this.initEditor(this.editor?.getJSON());
 
             if (fullScreenMode) {
-                this.escBinding = this.$keys.bindGlobal('esc', this.closeFullscreen);
+                this.escBinding = this.$keys.bindGlobal('esc', unlessClosingMenu(this.closeFullscreen));
                 // Focus the editor content when entering fullscreen mode, with the cursor where it was
                 this.$nextTick(() => {
                     if (this.editor) {
