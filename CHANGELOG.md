@@ -1,5 +1,40 @@
 # Release Notes
 
+## 6.45.0 (2026-12-18)
+
+### What's new
+- Add rich text mode to the Table fieldtype [#16241](https://github.com/statamic/cms/issues/16241) by @jackmcdade
+- Upload files dropped onto a folder into that folder [#16252](https://github.com/statamic/cms/issues/16252) by @duncanmcclean
+
+### What's fixed
+- Return 404 when restoring a missing entry revision [#16218](https://github.com/statamic/cms/issues/16218) by @duncanmcclean
+- Clear video thumbnails when reuploading or deleting an asset [#16246](https://github.com/statamic/cms/issues/16246) by @joshuablum
+- Handle null in `StringUtilities::sanitizePhp()` [#16240](https://github.com/statamic/cms/issues/16240) by @kukanggg89
+- Stop Bard erroring when it's removed while loading [#16214](https://github.com/statamic/cms/issues/16214) by @jaygeorge
+- Exclude exception from nocache region context [#16209](https://github.com/statamic/cms/issues/16209) by @Boefjim
+- Fix spaces being stripped around inline formatting in form fields [#16205](https://github.com/statamic/cms/issues/16205) by @SteveEdson
+- Fix missing login route errors when CP authentication is disabled [#16235](https://github.com/statamic/cms/issues/16235) by @MohannadElemary
+- Fix empty `aria-controls` attributes by bumping reka-ui to 2.12.0 [#16248](https://github.com/statamic/cms/issues/16248) by @duncanmcclean
+- Put focus back in Bard and Code when fullscreen closes [#16247](https://github.com/statamic/cms/issues/16247) by @jaygeorge
+- Put focus back in Markdown when fullscreen closes [#16236](https://github.com/statamic/cms/issues/16236) by @jaygeorge
+- Keep password autofill inside the session expiry and confirmation modals [#16261](https://github.com/statamic/cms/issues/16261) by @jackmcdade
+- Fix collection route and title format radios clashing [#16267](https://github.com/statamic/cms/issues/16267) by @duncanmcclean
+- Fix taggable combobox adding the search text when selecting an option with enter [#16274](https://github.com/statamic/cms/issues/16274) by @duncanmcclean
+- Move `RemoteUrlValidator` to `Statamic\Support` [#16269](https://github.com/statamic/cms/issues/16269) by @duncanmcclean
+- Fix JSON encoding of fields with antlers enabled [#16272](https://github.com/statamic/cms/issues/16272) by @lazerg
+- Resolve collection blueprints served from an addon namespace [#15881](https://github.com/statamic/cms/issues/15881) by @joshdaugherty
+- Fix moved nav items reappearing after reordering children [#15198](https://github.com/statamic/cms/issues/15198) by @duncanmcclean
+- Fix wrapped form fieldtypes sharing cached config fields [#16279](https://github.com/statamic/cms/issues/16279) by @jasonvarga
+- Keep logic tree lines clear of fields and page buttons [#16282](https://github.com/statamic/cms/issues/16282) by @jaygeorge
+- Fix validation of conditionally hidden field settings [#15927](https://github.com/statamic/cms/issues/15927) by @duncanmcclean
+- Fix querying dictionary `label`, `value`, and `key` in GraphQL [#14809](https://github.com/statamic/cms/issues/14809) by @Skullsneeze
+- French translations [#16237](https://github.com/statamic/cms/issues/16237) by @ebeauchamps
+- Add Romanian translation [#16245](https://github.com/statamic/cms/issues/16245) by @ionutrusenL
+- Bump actions/setup-node from 7.1.0 to 7.2.0 in the github-actions group [#16244](https://github.com/statamic/cms/issues/16244) by @dependabot
+- Bump the npm_and_yarn group across 1 directory with 2 updates [#16275](https://github.com/statamic/cms/issues/16275) by @dependabot
+
+
+
 ## 6.44.3 (2026-12-10)
 
 ### What's fixed
