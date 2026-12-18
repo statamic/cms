@@ -2,6 +2,7 @@
 
 namespace Statamic\Http\Controllers\CP\Taxonomies;
 
+use Facades\Statamic\CP\LivePreview;
 use Illuminate\Http\Request;
 use Statamic\Contracts\Taxonomies\Term as TermContract;
 use Statamic\Facades\Term;
@@ -12,6 +13,8 @@ class TermPreviewController extends PreviewController
 {
     public function create(Request $request, $taxonomy, $site)
     {
+        abort_unless(LivePreview::earlyEnabled(), 404);
+
         $this->authorize('create', [TermContract::class, $taxonomy]);
 
         $fields = $taxonomy->termBlueprint($request->blueprint)

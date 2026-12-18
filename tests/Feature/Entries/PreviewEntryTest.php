@@ -26,6 +26,7 @@ class PreviewEntryTest extends TestCase
         $token = Mockery::mock(Token::class);
         $token->shouldReceive('token')->andReturn('test-token');
 
+        LivePreview::shouldReceive('earlyEnabled')->andReturnTrue();
         LivePreview::shouldReceive('tokenize')->withArgs(function ($token, $entry) {
             return $token === null
                 && $entry->id() === null

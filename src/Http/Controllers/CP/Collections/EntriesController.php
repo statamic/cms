@@ -2,6 +2,7 @@
 
 namespace Statamic\Http\Controllers\CP\Collections;
 
+use Facades\Statamic\CP\LivePreview;
 use Illuminate\Http\Request;
 use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
@@ -354,7 +355,7 @@ class EntriesController extends CpController
                     'exists' => false,
                     'published' => false,
                     'url' => cp_route('collections.entries.create', [$collection->handle(), $handle, 'blueprint' => $blueprint->handle()]),
-                    'livePreviewUrl' => $collection->route($handle) ? cp_route('collections.entries.preview.create', array_filter([$collection->handle(), $handle, 'parent' => $collection->hasStructure() ? $request->parent : null])) : null,
+                    'livePreviewUrl' => $this->newEntryLivePreviewUrl($request, $collection, $handle),
                 ];
             })->values()->all(),
             'revisionsEnabled' => $collection->revisionsEnabled(),
@@ -498,5 +499,18 @@ class EntriesController extends CpController
         if (Site::multiEnabled() && ! $collection->sites()->contains($site->handle())) {
             return redirect()->back()->with('error', __('Collection is not available on site ":handle".', ['handle' => $site->handle]));
         }
+    }
+
+    private function newEntryLivePreviewUrl($request, $collection, $site)
+    {
+        if (! LivePreview::earlyEnabled() || ! $collection->route($site)) {
+            return null;
+        }
+
+        return cp_route('collections.entries.preview.create', array_filter([
+            $collection->handle(),
+            $site,
+            'parent' => $collection->hasStructure() ? $request->parent : null,
+        ]));
     }
 }

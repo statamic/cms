@@ -2,6 +2,7 @@
 
 namespace Statamic\Http\Controllers\CP\Collections;
 
+use Facades\Statamic\CP\LivePreview;
 use Illuminate\Http\Request;
 use Statamic\Contracts\Entries\Entry as EntryContract;
 use Statamic\Facades\Entry;
@@ -13,6 +14,8 @@ class EntryPreviewController extends PreviewController
 
     public function create(Request $request, $collection, $site)
     {
+        abort_unless(LivePreview::earlyEnabled(), 404);
+
         $this->authorize('create', [EntryContract::class, $collection]);
 
         $blueprint = $collection->entryBlueprint($request->blueprint);
