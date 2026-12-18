@@ -9,6 +9,8 @@ use Tests\FakesRoles;
 use Tests\PreventSavingStacheItemsToDisk;
 use Tests\TestCase;
 
+use function Statamic\trans_lazy;
+
 class UpdateFormTest extends TestCase
 {
     use FakesRoles;
@@ -112,6 +114,27 @@ class UpdateFormTest extends TestCase
             'another_config' => 'bar',
             'some_config' => 'foo',
         ], $updated->data()->all());
+    }
+
+    #[Test]
+    public function it_updates_data_for_config_fields_using_lazy_translations()
+    {
+        $form = tap(Form::make('test'))->save();
+
+        Form::appendConfigFields('*', trans_lazy('forms-pro::messages.spam_protection'), [
+            'captcha' => [
+                'type' => 'text',
+                'display' => trans_lazy('forms-pro::messages.captcha'),
+                'validate' => 'required',
+            ],
+        ]);
+
+        $this
+            ->actingAs($this->userWithPermission())
+            ->update($form, ['captcha' => 'foo'])
+            ->assertOk();
+
+        $this->assertEquals(['captcha' => 'foo'], Form::all()->first()->data()->all());
     }
 
     private function userWithoutPermission()
