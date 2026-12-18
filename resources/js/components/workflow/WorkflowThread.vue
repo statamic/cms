@@ -200,7 +200,7 @@ watch(activeThread, (id) => id === props.thread.id && reopening.id !== id && nex
                         >
                             <!-- The full date's on hover -->
                             <p><span class="font-medium text-gray-800 dark:text-gray-200">{{ comment.by }}</span> <span :title="new Date(comment.at).toLocaleString()">{{ shortAgo(comment.at) }}</span><template v-if="comment.edited"> · {{ __('edited') }}</template></p>
-                            <!-- Your own comments' Edit and Delete, shown on hover or focus -->
+                            <!-- Your own comments' Edit and Delete, shown on hover or focus. The dots darken, as a hover box would touch the bubble -->
                             <template v-if="mine(comment) && editing !== comment.id && confirming !== comment.id">
                                 <Dropdown>
                                     <template #trigger>
@@ -209,7 +209,7 @@ watch(activeThread, (id) => id === props.thread.id && reopening.id !== id && nex
                                             size="2xs"
                                             variant="ghost"
                                             icon="dots"
-                                            class="-my-1 opacity-0 group-hover/comment:opacity-100 focus-visible:opacity-100 aria-expanded:opacity-100"
+                                            class="-my-1 bg-transparent! opacity-0 group-hover/comment:opacity-100 focus-visible:opacity-100 aria-expanded:opacity-100 hover:[&_svg]:opacity-100 focus-visible:[&_svg]:opacity-100 aria-expanded:[&_svg]:opacity-100"
                                             :aria-label="__('Edit or delete')"
                                         />
                                     </template>
