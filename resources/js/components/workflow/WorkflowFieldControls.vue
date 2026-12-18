@@ -204,9 +204,9 @@ if (props.part === 'field') {
     onBeforeUnmount(() => changeObserver?.disconnect());
 }
 
-// Added words in yellow and cut ones struck through in red, as the AI prototype shows its changes
+// Added words in green and cut ones struck through in red, as yellow marks words with comments
 const partClass = (type) => ({
-    'rounded-sm bg-yellow-100 text-gray-900 dark:bg-transparent dark:text-yellow-300': type === 'added',
+    'rounded-sm bg-green-100 text-gray-900 dark:bg-transparent dark:text-green-300': type === 'added',
     'rounded-sm bg-red-50 text-red-700 line-through dark:bg-transparent dark:text-red-400': type === 'removed',
 });
 
@@ -299,13 +299,14 @@ function comment(event) {
                 :aria-label="open ? __('Hide the suggestion') : __('Show the suggestion')"
                 @click="open = !open"
             >
+                <Icon name="pencil" class="size-2.75!" />
                 <span class="st-text-trim-optical">{{ suggestionName }}</span>
                 <!-- The chevron's ink sits low in its box: lifted half a pixel, and turned about the ink's centre, so it's level open or closed -->
                 <Icon name="chevron-down" class="relative -top-[0.5px] size-2.5! origin-[50%_54%] transition-transform" :class="{ 'rotate-180': open }" />
             </button>
             <!-- Accept and Reject, or Undo, only while the badge is open, so the label row is just the badge until you look at the change -->
             <template v-if="isApprover && open">
-                <button type="button" data-workflow-accept class="cursor-pointer rounded-md px-1 py-0.5 hover:bg-yellow-50 hover:text-yellow-900 dark:hover:bg-gray-800 dark:hover:text-yellow-300" @click="accept">
+                <button type="button" data-workflow-accept class="cursor-pointer rounded-md px-1 py-0.5 hover:bg-green-50 hover:text-green-900 dark:hover:bg-gray-800 dark:hover:text-green-300" @click="accept">
                     <Icon name="checkmark" class="inline size-3! -mt-0.5 me-0.5 align-middle" />{{ __('Accept') }}
                 </button>
                 <button type="button" data-workflow-reject class="cursor-pointer rounded-md px-1 py-0.5 hover:bg-red-50 hover:text-red-700 dark:hover:bg-gray-800 dark:hover:text-red-400" @click="reject">
@@ -390,7 +391,7 @@ function comment(event) {
             <span class="st-text-trim-optical">{{ changeSummary }}</span>
         </button>
         <!-- In Bard, in the editor's place, with its classes so it takes the field's own type and spacing: block by block, what was cut struck
-             through and what was added in yellow, as the AI branch shows its changes -->
+             through and what was added in green -->
         <Teleport v-if="showingInBard" :to="bard.parentElement">
             <div data-workflow-preview aria-hidden="true" :class="proseClass">
                 <component :is="row.type === 'heading' ? `h${row.level ?? 2}` : 'p'" v-for="(row, i) in bardChanges" :key="i" :data-changed="row.changed || undefined">
@@ -479,27 +480,43 @@ function comment(event) {
     top: calc(0.75rem + 9px);
 }
 
-/* The comment badge, suggestion badge and First change pill: round and pale yellow */
+/* The comment badge, suggestion badge and First change pill: white, as yellow is for open comments */
 :is(.c-comment-badge, .c-suggestion-badge, .c-change-pill) {
     display: inline-flex;
     align-items: center;
     gap: 0.25rem;
     padding-inline: 0.5rem;
-    border: 1px solid var(--color-yellow-300);
+    border: 1px solid var(--color-gray-300);
     border-radius: 999px;
-    background: var(--color-yellow-100);
-    color: var(--color-yellow-950);
+    background: white;
+    color: var(--color-gray-700);
     font-weight: 500;
     box-shadow: var(--shadow-ui-sm);
     cursor: pointer;
 }
-:is(.c-comment-badge, .c-suggestion-badge, .c-change-pill):hover {
-    background: var(--color-yellow-200);
+:is(.c-suggestion-badge, .c-change-pill):hover {
+    background: var(--color-gray-50);
+    color: var(--color-gray-950);
+}
+.dark :is(.c-suggestion-badge, .c-change-pill) {
+    border-color: var(--color-gray-700);
+    background: var(--color-gray-800);
+    color: var(--color-gray-200);
+}
+.dark :is(.c-suggestion-badge, .c-change-pill):hover {
+    background: var(--color-gray-700);
+    color: white;
 }
 .c-comment-badge {
     height: 1.5rem;
+    border-color: var(--color-yellow-300);
+    background: var(--color-yellow-100);
+    color: var(--color-yellow-950);
     /* Same-width digits, so the badge doesn't change size as its count does */
     font-variant-numeric: tabular-nums;
+}
+.c-comment-badge:hover {
+    background: var(--color-yellow-200);
 }
 /* While one field's comments are open, the other badges go paler, back to normal on hover or focus */
 :root:has([data-workflow-comments-open]) .c-comment-badge:not(.is-empty, [data-workflow-comments-open], :hover, :focus-visible) {
@@ -546,10 +563,11 @@ function comment(event) {
     margin: -24px;
     padding: 24px;
 }
-/* At the label row's 20px, with grey text */
+/* At the label row's 20px, square-cornered to set it apart from the round comment badge */
 .c-suggestion-badge {
     height: 1.25rem;
-    color: var(--color-gray-900);
+    padding-inline: 0.375rem;
+    border-radius: 6px;
 }
 /* Negative margins cancel the arrow's spare sides; lifted so its foot sits on the text's baseline */
 .c-change-pill_icon {
