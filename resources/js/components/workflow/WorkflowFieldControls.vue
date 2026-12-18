@@ -240,8 +240,6 @@ function commentButtonClicked(event) {
     openCommentsField.value = expanded.value ? null : props.path;
 }
 
-// A field's comment badge: white with a plus, shown on hover, until the field has comments; then yellow with the count, always shown
-const hasThreads = computed(() => threads.value.length > 0);
 // The badge is a different part from the one acting on it, so it's found by its path
 const commentControl = () => document.querySelector(`[data-workflow-comment-control="${CSS.escape(props.path)}"]`);
 
@@ -322,18 +320,19 @@ function comment(event) {
     </span>
 
     <!-- A badge on the field's edge (part="tab", at the start of the field's box) that shows how many threads are open, shows and hides
-         them, and starts a new one. It sticks to the top as you scroll, as the comments card does, and leaves with the field's end -->
+         them, and starts a new one. Yellow while any are open, otherwise white and only there on hover. It sticks to the top as you scroll,
+         as the comments card does, and leaves with the field's end -->
     <span
         v-else-if="part === 'tab'"
         ref="place"
-        :class="['c-comment-badge-place', { 'is-tall': tall, 'is-beside-another': besideAnother, 'is-hover-only': !hasThreads }]"
+        :class="['c-comment-badge-place', { 'is-tall': tall, 'is-beside-another': besideAnother, 'is-hover-only': !openCount }]"
     >
         <span class="c-comment-badge-pin">
             <button
                 type="button"
                 :data-workflow-comment-control="path"
                 class="c-comment-badge inline-flex h-5 cursor-pointer items-center gap-1 rounded-md px-1 text-2xs font-normal"
-                :class="{ 'is-empty': !hasThreads }"
+                :class="{ 'is-empty': !openCount }"
                 :aria-label="openCount === 1 ? __('Comment on :field (1 open thread)', { field: label }) : openCount ? __('Comment on :field (:count open threads)', { count: openCount, field: label }) : __('Comment on :field', { field: label })"
                 :aria-expanded="threads.length ? expanded : null"
                 :data-workflow-comments-open="expanded ? '' : null"
@@ -343,7 +342,8 @@ function comment(event) {
             >
                 <Icon name="mail-chat-bubble-text" class="size-3.5!" />
                 <span v-if="openCount">{{ openCount }}</span>
-                <!-- Before it has comments: a plus where the count goes -->
+                <!-- With none open: a tick where the count goes if they're all resolved, or a plus before it has any -->
+                <Icon v-else-if="threads.length" name="checkmark-circle" class="size-2.5!" />
                 <span v-else class="st-text-trim-optical" aria-hidden="true">+</span>
             </button>
         </span>
@@ -526,7 +526,7 @@ function comment(event) {
     z-index: var(--z-index-draggable);
     box-shadow: 0 1px 1px rgb(0 0 0 / 0.08), 0 2px 4px rgb(0 0 0 / 0.08);
 }
-/* A field's comment badge before it has comments: white with a grey edge */
+/* A field's comment badge with no open threads: white with a grey edge */
 .c-comment-badge.is-empty {
     border-color: var(--color-gray-300);
     background: white;
@@ -544,7 +544,7 @@ function comment(event) {
 .dark .c-comment-badge.is-empty:hover {
     background: var(--color-gray-700);
 }
-/* A badge with no comments shows only while its field's hovered or focused, or its card is open */
+/* A badge with no open threads shows only while its field's hovered or focused, or its card is open */
 @media (hover: hover) {
     [data-ui-input-group]:not(:hover, :focus-within) .c-comment-badge-place.is-hover-only:not(:has([data-workflow-comments-open])) {
         opacity: 0;
