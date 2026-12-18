@@ -39,10 +39,10 @@ const props = defineProps({
 const tree = useTemplateRef('tree');
 const isInspectorOpen = ref(false);
 const isRightPanelCollapsed = ref(true);
-// Page-leap connectors need to know whether a field cell sits beside them in any
-// subsequent page column. That depends on live layout — section markers, density,
-// etc. — so we measure bounding boxes rather than counting fields.
-const adjacentRightCells = ref<Record<string, boolean>>({});
+// Page-leap connectors need to know whether anything sits in their way in the page columns
+// they cross. That depends on live layout — section markers, density, etc. — so we measure
+// bounding boxes rather than counting fields.
+const adjacentRightCells = ref<Record<string, 'cell' | 'button'>>({});
 let resizeObserver: ResizeObserver | null = null;
 
 const pageAnchor = (pageIndex) => `--page-${pageIndex + 1}`;
@@ -71,25 +71,29 @@ const fieldConnections = computed(() => {
     return connections;
 });
 
-// For each leap cell, check whether any field in a later column overlaps it vertically.
-// Overlap means the leap connector passes beside a real cell at that row.
+// A leap connector runs straight across from the middle of its cell, as far as the gap before its destination.
+// If it would hit anything in the columns between the two, it bends up into the gap above the row instead.
+const leapObstacles = '[data-field-item], [data-page-actions], .linked-list__section-marker-label, .linked-list__empty-section';
+
 const measureAdjacentRightCells = () => {
     if (! tree.value) return;
 
     const columns = [...tree.value.querySelectorAll('.linked-list__column')];
+    const obstacles = columns.map((column) => [...column.querySelectorAll<HTMLElement>(leapObstacles)]
+        .map((element) => ({ element, rect: element.getBoundingClientRect() })));
     const adjacent = {};
 
     tree.value.querySelectorAll('.linked-list__page-leap').forEach((cell) => {
         const index = columns.indexOf(cell.closest('.linked-list__column'));
         const rect = cell.getBoundingClientRect();
+        const lineY = rect.top + rect.height / 2;
 
-        adjacent[cell.dataset.fieldId] = columns
-            .slice(index + 1)
-            .flatMap((column) => [...column.querySelectorAll('[data-field-item]')])
-            .some((other) => {
-                const next = other.getBoundingClientRect();
-                return rect.top < next.bottom && rect.bottom > next.top;
-            });
+        const hits = obstacles
+            .slice(index + 1, Number(cell.dataset.destinationPageIndex))
+            .flat()
+            .filter(({ rect: next }) => next.top < lineY && next.bottom > lineY);
+
+        if (hits.length) adjacent[cell.dataset.fieldId] = hits.every(({ element }) => 'pageActions' in element.dataset) ? 'button' : 'cell';
     });
 
     adjacentRightCells.value = adjacent;
@@ -271,7 +275,7 @@ onUnmounted(() => {
                                 class="linked-list__section"
                             >
                                 <div class="linked-list__section-marker" :aria-label="__(section.display) || __('Section')">
-                                    <span class="linked-list__section-marker-label line-clamp-2 text-center">{{ __(section.display) || __('Section') }}</span>
+                                    <span class="linked-list__section-marker-label line-clamp-1 px-3 text-center" :title="__(section.display)">{{ __(section.display) || __('Section') }}</span>
                                 </div>
                                 <ul class="field-sort-container" :data-sort-section="section._id">
                                     <div v-if="! section.fields.length" class="linked-list__empty-section">
@@ -282,6 +286,7 @@ onUnmounted(() => {
                                         :key="field._id"
                                         data-field-item
                                         :data-field-id="field._id"
+                                        :data-destination-page-index="fieldConnection(field)?.destinationPageIndex"
                                         :data-field-item-selected="isFieldSelected(field) ? '' : undefined"
                                         class="cursor-pointer"
                                         :class="{
@@ -289,8 +294,9 @@ onUnmounted(() => {
                                             'linked-list__hidden-field': field.config?.hidden,
                                             'linked-list__connector': fieldConnection(field),
                                             'linked-list__page-leap': fieldConnection(field)?.leap,
-                                            // Leap connectors that pass beside a cell in the next column.
+                                            // Leap connectors that would hit something in a column they cross.
                                             'has-adjacent-cell': fieldConnection(field)?.leap && adjacentRightCells[field._id],
+                                            'has-adjacent-button': fieldConnection(field)?.leap && adjacentRightCells[field._id] === 'button',
                                             'ring-1 ring-blue-500': isFieldSelected(field),
                                         }"
                                         :style="fieldConnection(field) ? { '--end-connection': fieldConnection(field).endConnection } : null"
