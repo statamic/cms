@@ -20,6 +20,7 @@ use Illuminate\Support\Facades\Facade;
  * @method static string getSiteUrl($locale = null)
  *
  * @see \Statamic\Config
+ * @deprecated Use Laravel's config() helper or the Site facade instead.
  */
 class Config extends Facade
 {

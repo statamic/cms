@@ -7,7 +7,6 @@ use League\Flysystem\UnableToReadFile;
 use League\Glide\Server;
 use Statamic\Exceptions\NotFoundHttpException;
 use Statamic\Facades\Asset;
-use Statamic\Facades\Config;
 use Statamic\Facades\Image;
 use Statamic\Http\Controllers\Controller;
 use Statamic\Imaging\ImageGenerator;
@@ -186,8 +185,8 @@ class ThumbnailController extends Controller
      */
     private function getPlaceholderResponse()
     {
-        $maxWidth = Config::get('statamic.assets.thumbnails.max_width');
-        $maxHeight = Config::get('statamic.assets.thumbnails.max_height');
+        $maxWidth = config('statamic.assets.thumbnails.max_width');
+        $maxHeight = config('statamic.assets.thumbnails.max_height');
 
         if ($this->asset->width() < $maxWidth && $this->asset->height() < $maxHeight) {
             return;

@@ -12,7 +12,6 @@ use League\Glide\Server;
 use Statamic\Contracts\Assets\Asset;
 use Statamic\Events\GlideImageGenerated;
 use Statamic\Facades\Asset as Assets;
-use Statamic\Facades\Config;
 use Statamic\Facades\File;
 use Statamic\Facades\Glide;
 use Statamic\Facades\URL;
@@ -335,10 +334,10 @@ class ImageGenerator
     public static function getDefaultManipulations(?Asset $asset = null): array
     {
         $defaults = Glide::normalizeParameters(
-            Config::get('statamic.assets.image_manipulation.defaults') ?: []
+            config('statamic.assets.image_manipulation.defaults') ?: []
         );
 
-        if (Config::get('statamic.assets.auto_crop') && $asset) {
+        if (config('statamic.assets.auto_crop') && $asset) {
             $defaults['fit'] = 'crop-'.$asset->get('focus', '50-50');
         }
 

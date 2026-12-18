@@ -12,7 +12,6 @@ use Statamic\Assets\ReplacementFile;
 use Statamic\Contracts\Git\ProvidesCommitMessage;
 use Statamic\Events;
 use Statamic\Facades;
-use Statamic\Facades\Config;
 use Statamic\Facades\Git;
 use Statamic\Facades\User;
 use Statamic\Git\Subscriber as GitSubscriber;
@@ -29,8 +28,8 @@ class GitEventTest extends TestCase
 
         $defaultConfig = include __DIR__.'/../../config/git.php';
 
-        Config::set('statamic.git', $defaultConfig);
-        Config::set('statamic.git.enabled', true);
+        config(['statamic.git' => $defaultConfig]);
+        config(['statamic.git.enabled' => true]);
 
         $this->actingAs(
             $user = User::make()
@@ -40,10 +39,10 @@ class GitEventTest extends TestCase
                 ->makeSuper()
         );
 
-        Config::set('filesystems.disks.test', [
+        config(['filesystems.disks.test' => [
             'driver' => 'local',
             'root' => __DIR__.'/tmp',
-        ]);
+        ]]);
 
         Storage::fake('test');
 
@@ -58,7 +57,7 @@ class GitEventTest extends TestCase
         Git::shouldReceive('dispatchCommit')->with('Collection saved')->never();
         Git::shouldReceive('dispatchCommit')->with('Collection deleted')->never();
 
-        Config::set('statamic.git.enabled', false);
+        config(['statamic.git.enabled' => false]);
 
         $collection = Facades\Collection::make('pages');
 
@@ -73,7 +72,7 @@ class GitEventTest extends TestCase
         Git::shouldReceive('dispatchCommit')->with('Collection saved')->never();
         Git::shouldReceive('dispatchCommit')->with('Collection deleted')->never();
 
-        Config::set('statamic.git.automatic', false);
+        config(['statamic.git.automatic' => false]);
 
         $collection = Facades\Collection::make('pages');
 
@@ -88,9 +87,9 @@ class GitEventTest extends TestCase
         Git::shouldReceive('dispatchCommit')->with('Collection saved')->never();
         Git::shouldReceive('dispatchCommit')->with('Collection deleted')->once();
 
-        Config::set('statamic.git.ignored_events', [
+        config(['statamic.git.ignored_events' => [
             \Statamic\Events\CollectionSaved::class,
-        ]);
+        ]]);
 
         $collection = Facades\Collection::make('pages');
 
@@ -168,9 +167,9 @@ class GitEventTest extends TestCase
     #[Test]
     public function it_commits_when_entry_is_saved_and_deleted()
     {
-        Config::set('statamic.git.ignored_events', [
+        config(['statamic.git.ignored_events' => [
             Events\CollectionSaved::class,
-        ]);
+        ]]);
 
         Git::shouldReceive('dispatchCommit')->with('Entry saved')->once();
         Git::shouldReceive('dispatchCommit')->with('Entry deleted')->once();
@@ -189,11 +188,11 @@ class GitEventTest extends TestCase
     #[Test]
     public function it_commits_when_tracked_revisions_are_saved_and_deleted()
     {
-        Config::set('statamic.git.ignored_events', [
+        config(['statamic.git.ignored_events' => [
             Events\CollectionSaved::class,
-        ]);
+        ]]);
 
-        Config::set('statamic.revisions.path', base_path('content/revisions'));
+        config(['statamic.revisions.path' => base_path('content/revisions')]);
 
         Git::shouldReceive('dispatchCommit')->with('Revision saved')->once();
         Git::shouldReceive('dispatchCommit')->with('Revision deleted')->once();
@@ -237,9 +236,9 @@ class GitEventTest extends TestCase
     #[Test]
     public function it_commits_when_a_collection_tree_is_saved_and_deleted()
     {
-        Config::set('statamic.git.ignored_events', [
+        config(['statamic.git.ignored_events' => [
             Events\CollectionSaved::class,
-        ]);
+        ]]);
 
         Git::shouldReceive('dispatchCommit')->with('Collection tree saved')->once();
         Git::shouldReceive('dispatchCommit')->with('Collection tree deleted')->once();
@@ -266,9 +265,9 @@ class GitEventTest extends TestCase
     #[Test]
     public function it_commits_when_term_is_saved_and_deleted()
     {
-        Config::set('statamic.git.ignored_events', [
+        config(['statamic.git.ignored_events' => [
             Events\TaxonomySaved::class,
-        ]);
+        ]]);
 
         Git::shouldReceive('dispatchCommit')->with('Term saved')->once();
         Git::shouldReceive('dispatchCommit')->with('Term deleted')->once();
@@ -330,9 +329,9 @@ class GitEventTest extends TestCase
     #[Test]
     public function it_commits_when_form_submission_is_saved_and_deleted()
     {
-        Config::set('statamic.git.ignored_events', [
+        config(['statamic.git.ignored_events' => [
             Events\FormSaved::class,
-        ]);
+        ]]);
 
         Git::shouldReceive('dispatchCommit')->with('Submission saved')->once();
         Git::shouldReceive('dispatchCommit')->with('Submission deleted')->once();
@@ -534,11 +533,11 @@ class GitEventTest extends TestCase
     #[Test]
     public function it_batches_term_references_changes_into_one_commit()
     {
-        Config::set('statamic.git.ignored_events', [
+        config(['statamic.git.ignored_events' => [
             Events\TaxonomySaved::class,
             Events\CollectionSaved::class,
             Events\TermSaved::class,
-        ]);
+        ]]);
 
         $taxonomy = tap(Facades\Taxonomy::make('topics'))->save();
         $taxonomyBlueprint = Facades\Blueprint::make('default');
@@ -588,10 +587,10 @@ class GitEventTest extends TestCase
     #[Test]
     public function it_batches_asset_references_changes_into_one_commit()
     {
-        Config::set('statamic.git.ignored_events', [
+        config(['statamic.git.ignored_events' => [
             Events\CollectionSaved::class,
             Events\AssetSaved::class,
-        ]);
+        ]]);
 
         $originalAsset = tap($this->makeAsset('leia.jpg'))->save();
         $newAsset = tap($this->makeAsset('leia-2.jpg'))->save();

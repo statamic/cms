@@ -3,7 +3,6 @@
 namespace Statamic\Facades\Endpoint;
 
 use Illuminate\Support\Collection;
-use Statamic\Facades\Config;
 use Statamic\Facades\Path;
 use Statamic\Facades\Site;
 use Statamic\Support\Str;
@@ -145,7 +144,7 @@ class URL
      */
     public function prependSiteUrl(?string $url, ?string $locale = null, bool $controller = true): string
     {
-        $prepend = Str::removeRight(Config::getSiteUrl($locale), '/');
+        $prepend = Str::removeRight(Site::get($locale ?? Site::current()->handle())->url(), '/');
 
         // If we don't want the front controller, we'll have to strip
         // it out since it should be in the site URL already.

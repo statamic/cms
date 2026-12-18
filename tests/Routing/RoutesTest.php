@@ -8,7 +8,6 @@ use Illuminate\Support\Facades\Route;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
 use Statamic\Facades\Collection;
-use Statamic\Facades\Config;
 use Statamic\Facades\Taxonomy;
 use Statamic\Facades\Term;
 use Tests\FakesViews;
@@ -550,7 +549,7 @@ class RoutesTest extends TestCase
     #[Test]
     public function it_loads_entry_by_binding()
     {
-        Config::set('statamic.routes.bindings', true);
+        config(['statamic.routes.bindings' => true]);
 
         $collection = Collection::make('pages')->save();
         EntryFactory::id('pages-blog')->collection($collection)->slug('blog')->data(['title' => 'Blog'])->create();
@@ -570,7 +569,7 @@ class RoutesTest extends TestCase
     #[Test]
     public function it_loads_term_by_binding()
     {
-        Config::set('statamic.routes.bindings', true);
+        config(['statamic.routes.bindings' => true]);
 
         $taxonomy = Taxonomy::make('pages')->save();
         Term::make()->taxonomy('pages')->slug('blog')->data(['title' => 'Blog'])->save();

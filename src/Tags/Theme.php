@@ -2,9 +2,9 @@
 
 namespace Statamic\Tags;
 
-use Statamic\Facades\Config;
 use Statamic\Facades\File;
 use Statamic\Facades\Path;
+use Statamic\Facades\Site;
 use Statamic\Facades\URL;
 use Statamic\Support\Str;
 
@@ -145,7 +145,7 @@ class Theme extends Tags
 
         $url = URL::prependSiteUrl(
             $path,
-            $this->params->get('locale', Config::getDefaultLocale()),
+            $this->params->get('locale', Site::default()->handle()),
             false
         );
 

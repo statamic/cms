@@ -6,7 +6,6 @@ use Facades\Statamic\API\FilterAuthorizer;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
 use Statamic\Facades;
-use Statamic\Facades\Config;
 use Tests\PreventSavingStacheItemsToDisk;
 use Tests\TestCase;
 
@@ -49,14 +48,14 @@ class FilterAuthorizerTest extends TestCase
     #[DataProvider('configFileProvider')]
     public function no_sub_resource_filters_are_allowed_by_default_when_resource_is_disabled($configFile)
     {
-        Config::set("statamic.{$configFile}.resources", [
+        config(["statamic.{$configFile}.resources" => [
             'collections' => false,
             'navs' => false,
             'taxonomies' => false,
             'assets' => false,
             'globals' => false,
             'forms' => false,
-        ]);
+        ]]);
 
         $this->assertEqualsCanonicalizing([], FilterAuthorizer::allowedForSubResources($configFile, 'collections', 'blog'));
         $this->assertEqualsCanonicalizing([], FilterAuthorizer::allowedForSubResources($configFile, 'collections', ['blog', 'pages']));
@@ -87,14 +86,14 @@ class FilterAuthorizerTest extends TestCase
     #[DataProvider('configFileProvider')]
     public function no_sub_resource_filters_are_allowed_by_default_when_resource_is_enabled($configFile)
     {
-        Config::set("statamic.{$configFile}.resources", [
+        config(["statamic.{$configFile}.resources" => [
             'collections' => true,
             'navs' => true,
             'taxonomies' => true,
             'assets' => true,
             'globals' => true,
             'forms' => true,
-        ]);
+        ]]);
 
         $this->assertEqualsCanonicalizing([], FilterAuthorizer::allowedForSubResources($configFile, 'collections', 'blog'));
         $this->assertEqualsCanonicalizing([], FilterAuthorizer::allowedForSubResources($configFile, 'collections', ['blog', 'pages']));
@@ -125,7 +124,7 @@ class FilterAuthorizerTest extends TestCase
     #[DataProvider('configFileProvider')]
     public function it_allows_filters_when_configured_using_wildcard_sub_resources($configFile)
     {
-        Config::set("statamic.{$configFile}.resources", [
+        config(["statamic.{$configFile}.resources" => [
             'collections' => [
                 '*' => [
                     'enabled' => true,
@@ -162,7 +161,7 @@ class FilterAuthorizerTest extends TestCase
                     'allowed_filters' => ['title'],
                 ],
             ],
-        ]);
+        ]]);
 
         $this->assertEqualsCanonicalizing(['title', 'slug'], FilterAuthorizer::allowedForSubResources($configFile, 'collections', 'blog'));
         $this->assertEqualsCanonicalizing(['title', 'slug'], FilterAuthorizer::allowedForSubResources($configFile, 'collections', ['blog', 'pages']));
@@ -193,7 +192,7 @@ class FilterAuthorizerTest extends TestCase
     #[DataProvider('configFileProvider')]
     public function it_allows_filters_when_configured_on_specific_sub_resources($configFile)
     {
-        Config::set("statamic.{$configFile}.resources", [
+        config(["statamic.{$configFile}.resources" => [
             'collections' => [
                 'blog' => ['allowed_filters' => ['title', 'slug']],
                 'pages' => true,
@@ -218,7 +217,7 @@ class FilterAuthorizerTest extends TestCase
                 'contact' => ['allowed_filters' => ['title']],
                 'newsletter' => true,
             ],
-        ]);
+        ]]);
 
         $this->assertEqualsCanonicalizing(['title', 'slug'], FilterAuthorizer::allowedForSubResources($configFile, 'collections', 'blog'));
         $this->assertEqualsCanonicalizing([], FilterAuthorizer::allowedForSubResources($configFile, 'collections', ['blog', 'pages']));
@@ -249,14 +248,14 @@ class FilterAuthorizerTest extends TestCase
     #[DataProvider('configFileProvider')]
     public function it_allows_filters_that_are_common_to_all_selected_sub_resources($configFile)
     {
-        Config::set("statamic.{$configFile}.resources.collections", [
+        config(["statamic.{$configFile}.resources.collections" => [
             'blog' => [
                 'allowed_filters' => ['title', 'slug'],
             ],
             'pages' => [
                 'allowed_filters' => ['title'],
             ],
-        ]);
+        ]]);
 
         $this->assertEqualsCanonicalizing(['title', 'slug'], FilterAuthorizer::allowedForSubResources($configFile, 'collections', 'blog'));
         $this->assertEqualsCanonicalizing(['title'], FilterAuthorizer::allowedForSubResources($configFile, 'collections', 'pages'));
@@ -268,7 +267,7 @@ class FilterAuthorizerTest extends TestCase
     #[DataProvider('configFileProvider')]
     public function it_merges_sub_resources_filters_with_wildcard_sub_resources_config($configFile)
     {
-        Config::set("statamic.{$configFile}.resources.collections", [
+        config(["statamic.{$configFile}.resources.collections" => [
             '*' => [
                 'allowed_filters' => ['title'],
             ],
@@ -276,7 +275,7 @@ class FilterAuthorizerTest extends TestCase
                 'allowed_filters' => ['slug'],
             ],
             'pages' => true,
-        ]);
+        ]]);
 
         $this->assertEqualsCanonicalizing(['title', 'slug'], FilterAuthorizer::allowedForSubResources($configFile, 'collections', 'blog'));
         $this->assertEqualsCanonicalizing(['title'], FilterAuthorizer::allowedForSubResources($configFile, 'collections', 'pages'));
@@ -291,14 +290,14 @@ class FilterAuthorizerTest extends TestCase
         // Add a third collection, but do not enable it as sub-resource in config...
         Facades\Collection::make('products')->save();
 
-        Config::set("statamic.{$configFile}.resources.collections", [
+        config(["statamic.{$configFile}.resources.collections" => [
             'blog' => [
                 'allowed_filters' => ['title', 'status'],
             ],
             'pages' => [
                 'allowed_filters' => ['title'],
             ],
-        ]);
+        ]]);
 
         $this->assertEqualsCanonicalizing(['title', 'status'], FilterAuthorizer::allowedForSubResources($configFile, 'collections', 'blog'));
         $this->assertEqualsCanonicalizing(['title'], FilterAuthorizer::allowedForSubResources($configFile, 'collections', 'pages'));
@@ -314,14 +313,14 @@ class FilterAuthorizerTest extends TestCase
     #[DataProvider('configFileProvider')]
     public function it_allows_disabling_filters_on_specific_sub_resources_when_using_wildcard_config($configFile)
     {
-        Config::set("statamic.{$configFile}.resources.collections", [
+        config(["statamic.{$configFile}.resources.collections" => [
             '*' => [
                 'allowed_filters' => ['title'],
             ],
             'blog' => [
                 'allowed_filters' => false,
             ],
-        ]);
+        ]]);
 
         $this->assertEqualsCanonicalizing([], FilterAuthorizer::allowedForSubResources($configFile, 'collections', 'blog'));
         $this->assertEqualsCanonicalizing(['title'], FilterAuthorizer::allowedForSubResources($configFile, 'collections', 'pages'));
@@ -333,11 +332,11 @@ class FilterAuthorizerTest extends TestCase
     #[DataProvider('configFileProvider')]
     public function no_user_filters_are_allowed_by_default($configFile)
     {
-        Config::set("statamic.{$configFile}.resources.users", false);
+        config(["statamic.{$configFile}.resources.users" => false]);
 
         $this->assertEqualsCanonicalizing([], FilterAuthorizer::allowedForResource($configFile, 'users'));
 
-        Config::set("statamic.{$configFile}.resources.users", true);
+        config(["statamic.{$configFile}.resources.users" => true]);
 
         $this->assertEqualsCanonicalizing([], FilterAuthorizer::allowedForResource($configFile, 'users'));
     }
@@ -346,10 +345,10 @@ class FilterAuthorizerTest extends TestCase
     #[DataProvider('configFileProvider')]
     public function it_allows_user_filters_when_configured($configFile)
     {
-        Config::set("statamic.{$configFile}.resources.users.allowed_filters", [
+        config(["statamic.{$configFile}.resources.users.allowed_filters" => [
             'name',
             'email',
-        ]);
+        ]]);
 
         $this->assertEqualsCanonicalizing(['name', 'email'], FilterAuthorizer::allowedForResource($configFile, 'users'));
     }
@@ -358,7 +357,7 @@ class FilterAuthorizerTest extends TestCase
     #[DataProvider('configFileProvider')]
     public function it_never_allows_filtering_by_the_sub_resource_key($configFile)
     {
-        Config::set("statamic.{$configFile}.resources", [
+        config(["statamic.{$configFile}.resources" => [
             'collections' => [
                 '*' => ['enabled' => true, 'allowed_filters' => ['collection']],
                 'blog' => ['allowed_filters' => ['title', 'collection', 'collections', 'collections:in']],
@@ -367,7 +366,7 @@ class FilterAuthorizerTest extends TestCase
                 '*' => ['enabled' => true, 'allowed_filters' => ['taxonomy']],
                 'tags' => ['allowed_filters' => ['title', 'taxonomy', 'taxonomy:is', 'taxonomies', 'taxonomies:in']],
             ],
-        ]);
+        ]]);
 
         $this->assertEqualsCanonicalizing(['title'], FilterAuthorizer::allowedForSubResources($configFile, 'collections', 'blog'));
         $this->assertEqualsCanonicalizing([], FilterAuthorizer::allowedForSubResources($configFile, 'collections', ['blog', 'pages']));

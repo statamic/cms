@@ -10,7 +10,6 @@ use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Str;
 use PHPUnit\Framework\Attributes\Test;
 use Statamic\Facades\Cascade;
-use Statamic\Facades\Config;
 use Statamic\Facades\Parse;
 use Statamic\Facades\Site;
 use Statamic\Facades\URL;
@@ -52,7 +51,7 @@ class CacheTagTest extends TestCase
     #[Test]
     public function it_skips_the_cache_if_cache_tags_are_not_enabled()
     {
-        Config::set('statamic.system.cache_tags_enabled', false);
+        config(['statamic.system.cache_tags_enabled' => false]);
 
         Cache::shouldReceive('store')->never();
 

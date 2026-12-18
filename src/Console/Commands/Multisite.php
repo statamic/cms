@@ -9,7 +9,6 @@ use Statamic\Console\EnhancesCommands;
 use Statamic\Console\RunsInPlease;
 use Statamic\Console\ValidatesInput;
 use Statamic\Facades\Collection;
-use Statamic\Facades\Config;
 use Statamic\Facades\File;
 use Statamic\Facades\Nav;
 use Statamic\Facades\Role;
@@ -201,7 +200,7 @@ class Multisite extends Command
 
     private function clearStache(): self
     {
-        Config::set('statamic.system.multisite', false);
+        config(['statamic.system.multisite' => false]);
 
         $this->components->task(
             description: 'Clearing Stache...',
@@ -232,7 +231,7 @@ class Multisite extends Command
 
     private function moveCollectionContent($collection): void
     {
-        Config::set('statamic.system.multisite', false);
+        config(['statamic.system.multisite' => false]);
 
         $base = Stache::store('entries')->directory().DIRECTORY_SEPARATOR.$collection->handle();
 
@@ -290,7 +289,7 @@ class Multisite extends Command
 
     private function convertNavs(): self
     {
-        Config::set('statamic.system.multisite', true);
+        config(['statamic.system.multisite' => true]);
 
         Nav::all()->each(function ($nav) {
             $this->components->task(

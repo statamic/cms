@@ -8,7 +8,6 @@ use PHPUnit\Framework\Attributes\Test;
 use Statamic\Events\SiteCreated;
 use Statamic\Events\SiteDeleted;
 use Statamic\Events\SiteSaved;
-use Statamic\Facades\Config;
 use Statamic\Facades\File;
 use Statamic\Facades\Site;
 use Statamic\Facades\User;
@@ -138,15 +137,15 @@ class SitesConfigTest extends TestCase
     #[Test]
     public function it_resolves_antlers_when_resolving_sites()
     {
-        Config::set('app', [
+        config(['app' => [
             'name' => 'English Resolved',
             'url' => '/resolved',
             'faker_locale' => 'xx_XX',
             'locale' => 'xx',
-        ]);
+        ]]);
 
-        Config::set('statamic.some_addon.theme', 'sunset');
-        Config::set('statamic.system.view_config_allowlist', ['@default', 'app.faker_locale', 'statamic.some_addon.theme']);
+        config(['statamic.some_addon.theme' => 'sunset']);
+        config(['statamic.system.view_config_allowlist' => ['@default', 'app.faker_locale', 'statamic.some_addon.theme']]);
 
         Site::setSites([
             'default' => [
@@ -336,7 +335,7 @@ class SitesConfigTest extends TestCase
     public function it_saves_multiple_sites_through_cp_endpoint()
     {
         // Multisite requires this config
-        Config::set('statamic.system.multisite', true);
+        config(['statamic.system.multisite' => true]);
 
         $this
             ->actingAs(tap(User::make()->email('chew@bacca.com')->makeSuper())->save())
@@ -404,7 +403,7 @@ class SitesConfigTest extends TestCase
     public function it_validates_required_fields_for_multiple_sites_through_cp_endpoint()
     {
         // Multisite requires this config
-        Config::set('statamic.system.multisite', true);
+        config(['statamic.system.multisite' => true]);
 
         $this
             ->actingAs(tap(User::make()->email('chew@bacca.com')->makeSuper())->save())
@@ -445,7 +444,7 @@ class SitesConfigTest extends TestCase
     public function it_validates_at_least_one_site_is_required_for_multiple_sites_through_cp_endpoint($data)
     {
         // Multisite requires this config
-        Config::set('statamic.system.multisite', true);
+        config(['statamic.system.multisite' => true]);
 
         $this
             ->actingAs(tap(User::make()->email('chew@bacca.com')->makeSuper())->save())

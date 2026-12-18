@@ -7,7 +7,6 @@ use Illuminate\Support\ServiceProvider;
 use League\Glide\Server;
 use Statamic\Contracts\Imaging\ImageManipulator;
 use Statamic\Contracts\Imaging\UrlBuilder;
-use Statamic\Facades\Config;
 use Statamic\Facades\Glide;
 use Statamic\Imaging\GlideCachePathResolver;
 use Statamic\Imaging\GlideImageManipulator;
@@ -77,7 +76,7 @@ class GlideServiceProvider extends ServiceProvider
         }
 
         return new GlideUrlBuilder([
-            'key' => (Config::get('statamic.assets.image_manipulation.secure')) ? Config::getAppKey() : null,
+            'key' => (config('statamic.assets.image_manipulation.secure')) ? config('app.key') : null,
             'route' => Glide::url(),
         ]);
     }

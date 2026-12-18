@@ -6,7 +6,6 @@ use Facades\Statamic\API\ResourceAuthorizer;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
 use Statamic\Facades;
-use Statamic\Facades\Config;
 use Tests\PreventSavingStacheItemsToDisk;
 use Tests\TestCase;
 
@@ -49,14 +48,14 @@ class ResourceAuthorizerTest extends TestCase
     #[DataProvider('configFileProvider')]
     public function no_sub_resources_are_allowed_by_default($configFile)
     {
-        Config::set("statamic.{$configFile}.resources", [
+        config(["statamic.{$configFile}.resources" => [
             'collections' => false,
             'navs' => false,
             'taxonomies' => false,
             'assets' => false,
             'globals' => false,
             'forms' => false,
-        ]);
+        ]]);
 
         $this->assertFalse(ResourceAuthorizer::isAllowed($configFile, 'collections'));
         $this->assertEqualsCanonicalizing([], ResourceAuthorizer::allowedSubResources($configFile, 'collections'));
@@ -81,14 +80,14 @@ class ResourceAuthorizerTest extends TestCase
     #[DataProvider('configFileProvider')]
     public function all_sub_resources_are_allowed_when_setting_true_at_top_level($configFile)
     {
-        Config::set("statamic.{$configFile}.resources", [
+        config(["statamic.{$configFile}.resources" => [
             'collections' => true,
             'navs' => true,
             'taxonomies' => true,
             'assets' => true,
             'globals' => true,
             'forms' => true,
-        ]);
+        ]]);
 
         $this->assertTrue(ResourceAuthorizer::isAllowed($configFile, 'collections'));
         $this->assertEqualsCanonicalizing(['blog', 'pages'], ResourceAuthorizer::allowedSubResources($configFile, 'collections'));
@@ -113,11 +112,11 @@ class ResourceAuthorizerTest extends TestCase
     #[DataProvider('configFileProvider')]
     public function wildcard_config_does_not_enable_sub_resource_by_default($configFile)
     {
-        Config::set("statamic.{$configFile}.resources.collections", [
+        config(["statamic.{$configFile}.resources.collections" => [
             '*' => [
                 'allowed_filters' => ['title', 'slug'],
             ],
-        ]);
+        ]]);
 
         $this->assertTrue(ResourceAuthorizer::isAllowed($configFile, 'collections'));
         $this->assertEqualsCanonicalizing([], ResourceAuthorizer::allowedSubResources($configFile, 'collections'));
@@ -127,12 +126,12 @@ class ResourceAuthorizerTest extends TestCase
     #[DataProvider('configFileProvider')]
     public function wildcard_config_can_enable_all_sub_resources($configFile)
     {
-        Config::set("statamic.{$configFile}.resources.collections", [
+        config(["statamic.{$configFile}.resources.collections" => [
             '*' => [
                 'enabled' => true,
                 'allowed_filters' => ['title', 'slug'],
             ],
-        ]);
+        ]]);
 
         $this->assertTrue(ResourceAuthorizer::isAllowed($configFile, 'collections'));
         $this->assertEqualsCanonicalizing(['blog', 'pages'], ResourceAuthorizer::allowedSubResources($configFile, 'collections'));
@@ -144,13 +143,13 @@ class ResourceAuthorizerTest extends TestCase
     {
         Facades\Collection::make('products')->save();
 
-        Config::set("statamic.{$configFile}.resources.collections", [
+        config(["statamic.{$configFile}.resources.collections" => [
             '*' => [
                 'enabled' => true,
                 'allowed_filters' => ['title', 'slug'],
             ],
             'pages' => false,
-        ]);
+        ]]);
 
         $this->assertTrue(ResourceAuthorizer::isAllowed($configFile, 'collections'));
         $this->assertEqualsCanonicalizing(['blog', 'products'], ResourceAuthorizer::allowedSubResources($configFile, 'collections'));
@@ -160,7 +159,7 @@ class ResourceAuthorizerTest extends TestCase
     #[DataProvider('configFileProvider')]
     public function can_enable_individual_sub_resources_via_boolean($configFile)
     {
-        Config::set("statamic.{$configFile}.resources", [
+        config(["statamic.{$configFile}.resources" => [
             'collections' => [
                 'blog' => true,
             ],
@@ -179,7 +178,7 @@ class ResourceAuthorizerTest extends TestCase
             'forms' => [
                 'contact' => true,
             ],
-        ]);
+        ]]);
 
         $this->assertTrue(ResourceAuthorizer::isAllowed($configFile, 'collections'));
         $this->assertEqualsCanonicalizing(['blog'], ResourceAuthorizer::allowedSubResources($configFile, 'collections'));
@@ -205,14 +204,14 @@ class ResourceAuthorizerTest extends TestCase
     public function can_enable_individual_sub_resources_via_array_values($configFile)
     {
         // We suggest enabling via booleans, as shown in above test, but still allow this for backwards compatibility
-        Config::set("statamic.{$configFile}.resources", [
+        config(["statamic.{$configFile}.resources" => [
             'collections' => ['blog'],
             'navs' => ['footer'],
             'taxonomies' => ['topics'],
             'assets' => ['avatars'],
             'globals' => ['socials'],
             'forms' => ['contact'],
-        ]);
+        ]]);
 
         $this->assertTrue(ResourceAuthorizer::isAllowed($configFile, 'collections'));
         $this->assertEqualsCanonicalizing(['blog'], ResourceAuthorizer::allowedSubResources($configFile, 'collections'));
@@ -237,7 +236,7 @@ class ResourceAuthorizerTest extends TestCase
     #[DataProvider('configFileProvider')]
     public function can_enable_individual_sub_resources_via_array_config($configFile)
     {
-        Config::set("statamic.{$configFile}.resources", [
+        config(["statamic.{$configFile}.resources" => [
             'collections' => [
                 'blog' => ['allowed_filters' => ['title']],
             ],
@@ -256,7 +255,7 @@ class ResourceAuthorizerTest extends TestCase
             'forms' => [
                 'contact' => ['allowed_filters' => ['title']],
             ],
-        ]);
+        ]]);
 
         $this->assertTrue(ResourceAuthorizer::isAllowed($configFile, 'collections'));
         $this->assertEqualsCanonicalizing(['blog'], ResourceAuthorizer::allowedSubResources($configFile, 'collections'));
@@ -281,7 +280,7 @@ class ResourceAuthorizerTest extends TestCase
     #[DataProvider('configFileProvider')]
     public function users_are_not_allowed_by_default($configFile)
     {
-        Config::set("statamic.{$configFile}.resources.users", false);
+        config(["statamic.{$configFile}.resources.users" => false]);
 
         $this->assertFalse(ResourceAuthorizer::isAllowed($configFile, 'users'));
     }
@@ -290,7 +289,7 @@ class ResourceAuthorizerTest extends TestCase
     #[DataProvider('configFileProvider')]
     public function can_enable_users_via_boolean($configFile)
     {
-        Config::set("statamic.{$configFile}.resources.users", true);
+        config(["statamic.{$configFile}.resources.users" => true]);
 
         $this->assertTrue(ResourceAuthorizer::isAllowed($configFile, 'users'));
     }
@@ -299,9 +298,9 @@ class ResourceAuthorizerTest extends TestCase
     #[DataProvider('configFileProvider')]
     public function can_enable_users_via_array_config($configFile)
     {
-        Config::set("statamic.{$configFile}.resources.users", [
+        config(["statamic.{$configFile}.resources.users" => [
             'allowed_filters' => ['title'],
-        ]);
+        ]]);
 
         $this->assertTrue(ResourceAuthorizer::isAllowed($configFile, 'users'));
     }
@@ -309,7 +308,7 @@ class ResourceAuthorizerTest extends TestCase
     #[Test]
     public function sites_are_not_allowed_by_default()
     {
-        Config::set('statamic.graphql.resources.sites', false);
+        config(['statamic.graphql.resources.sites' => false]);
 
         $this->assertFalse(ResourceAuthorizer::isAllowed('graphql', 'sites'));
     }
@@ -317,7 +316,7 @@ class ResourceAuthorizerTest extends TestCase
     #[Test]
     public function can_enable_sitess_via_boolean()
     {
-        Config::set('statamic.graphql.resources.sites', true);
+        config(['statamic.graphql.resources.sites' => true]);
 
         $this->assertTrue(ResourceAuthorizer::isAllowed('graphql', 'sites'));
     }
@@ -325,9 +324,9 @@ class ResourceAuthorizerTest extends TestCase
     #[Test]
     public function can_enable_sites_via_array_config()
     {
-        Config::set('statamic.graphql.resources.sites', [
+        config(['statamic.graphql.resources.sites' => [
             'allowed_filters' => ['title'],
-        ]);
+        ]]);
 
         $this->assertTrue(ResourceAuthorizer::isAllowed('graphql', 'sites'));
     }

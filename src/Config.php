@@ -5,7 +5,7 @@ namespace Statamic;
 use Statamic\Facades\Site;
 
 /**
- * Interacting with the configuration.
+ * @deprecated Use Laravel's config() helper or the Site facade instead.
  */
 class Config
 {

@@ -31,8 +31,8 @@ class CacherTest extends TestCase
     {
         parent::setUp();
 
-        Facades\Config::set('statamic.api.enabled', true);
-        Facades\Config::set('statamic.api.resources.collections', true);
+        config(['statamic.api.enabled' => true]);
+        config(['statamic.api.resources.collections' => true]);
 
         $this->collection = Facades\Collection::make('articles')->save();
     }
@@ -321,7 +321,7 @@ class CacherTest extends TestCase
     #[Test]
     public function it_can_disable_default_cacher_by_setting_false_on_parent_cache_config()
     {
-        Facades\Config::set('statamic.api.cache', false);
+        config(['statamic.api.cache' => false]);
 
         $this->makeEntry('apple')->save();
 
@@ -338,7 +338,7 @@ class CacherTest extends TestCase
     #[Test]
     public function it_can_disable_default_cacher_by_setting_false_on_child_class_config()
     {
-        Facades\Config::set('statamic.api.cache.class', false);
+        config(['statamic.api.cache.class' => false]);
 
         $this->makeEntry('apple')->save();
 
@@ -355,7 +355,7 @@ class CacherTest extends TestCase
     #[Test]
     public function it_can_use_custom_cacher()
     {
-        Facades\Config::set('statamic.api.cache.class', CustomCacher::class);
+        config(['statamic.api.cache.class' => CustomCacher::class]);
 
         $entry = $this->makeEntry('apple');
         $entry->save();

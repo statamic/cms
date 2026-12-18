@@ -9,7 +9,6 @@ use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\Attributes\Test;
 use Statamic\Facades\Blueprint;
-use Statamic\Facades\Config;
 use Statamic\Facades\User;
 use Tests\PreventSavingStacheItemsToDisk;
 use Tests\TestCase;
@@ -337,9 +336,9 @@ GQL;
     #[DataProvider('userPasswordFilterProvider')]
     public function it_doesnt_allow_filtering_users_by_password($field, $filter)
     {
-        Config::set('statamic.graphql.resources.users', [
+        config(['statamic.graphql.resources.users' => [
             'allowed_filters' => ['password', 'password_hash'],
-        ]);
+        ]]);
 
         User::make()->id('one')->email('one@domain.com')->passwordHash('abc')->save();
         User::make()->id('two')->email('two@domain.com')->passwordHash('def')->save();
