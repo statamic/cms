@@ -763,17 +763,17 @@ export const TestMaxSelectionsLimit: Story = {
 
         await userEvent.click(trigger);
 
-        const disabledOption = document.querySelector('[data-ui-combobox-item="sunglasses_kid"]');
-        expect(disabledOption?.hasAttribute('data-disabled')).toBe(true);
+        const limitedOption = document.querySelector('[data-ui-combobox-item="sunglasses_kid"]');
+        expect(limitedOption?.hasAttribute('data-limit-reached')).toBe(true);
 
         // Deselect one option by clicking it
         const selectedOption = document.querySelector('[data-ui-combobox-item="the_midnight"]');
         await userEvent.click(selectedOption!);
 
         await waitFor(() => {
-            const nowEnabledOption = document.querySelector('[data-ui-combobox-item="sunglasses_kid"]');
-            expect(nowEnabledOption).toBeTruthy();
-            expect(nowEnabledOption!.hasAttribute('data-disabled')).toBe(false);
+            const nowSelectableOption = document.querySelector('[data-ui-combobox-item="sunglasses_kid"]');
+            expect(nowSelectableOption).toBeTruthy();
+            expect(nowSelectableOption!.hasAttribute('data-limit-reached')).toBe(false);
         });
     },
 };

@@ -61,3 +61,31 @@ test('selecting an option with enter in a taggable combobox does not also add th
     expect(wrapper.emitted('added')).toBeUndefined();
     expect(wrapper.emitted('update:modelValue').at(-1)).toEqual([['email']]);
 });
+
+const colourOptions = [
+    { label: 'Red', value: 'red' },
+    { label: 'Green', value: 'green' },
+    { label: 'Blue', value: 'blue' },
+];
+
+async function selectAll() {
+    await userEvent.click(wrapper.get('[data-ui-combobox-trigger]').element);
+    await vi.waitFor(() => expect(document.activeElement.getAttribute('role')).toBe('option'));
+    await userEvent.keyboard('{Control>}a{/Control}');
+}
+
+test('selecting all options with the keyboard selects their values', async () => {
+    render({ options: colourOptions, modelValue: [], labelHtml: false, multiple: true });
+
+    await selectAll();
+
+    expect(wrapper.emitted('update:modelValue').at(-1)).toEqual([['red', 'green', 'blue']]);
+});
+
+test('selecting all options with the keyboard does not go past the max selections', async () => {
+    render({ options: colourOptions, modelValue: ['red'], labelHtml: false, multiple: true, maxSelections: 2 });
+
+    await selectAll();
+
+    expect(wrapper.emitted('update:modelValue')).toBeUndefined();
+});
