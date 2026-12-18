@@ -22,4 +22,9 @@ class LivePreview
     {
         return Cache::get('statamic.live-preview.'.$token->token());
     }
+
+    public function earlyEnabled(): bool
+    {
+        return (bool) config('statamic.live_preview.enable_early_live_preview', true);
+    }
 }
