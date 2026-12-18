@@ -277,6 +277,10 @@ const fieldtypeComponentEvents = computed(() => ({
         :fieldtypeComponentProps="fieldtypeComponentProps"
         :fieldtypeComponentEvents="fieldtypeComponentEvents"
         :shouldShowField="shouldShowField"
+        :canSync="!isReadOnly && isSyncable"
+        :isSynced="isSynced"
+        :sync="sync"
+        :desync="desync"
     >
         <Field
             v-show="shouldRenderField"

@@ -2,7 +2,7 @@
 import Layout from '@/pages/layout/Layout.vue';
 import PanelLayout from '@/pages/layout/PanelLayout.vue';
 import FormsLayout from './Layout.vue';
-import { Button, Header, Icon, ToggleGroup, ToggleItem } from '@ui';
+import { Button, Header, ToggleGroup, ToggleItem } from '@ui';
 import FormStatusIndicator from '@/components/forms/FormStatusIndicator.vue';
 import FieldNumberingToggle from '@/components/forms/FieldNumberingToggle.vue';
 import LogicList from '@/components/forms/logic/LogicList.vue';
@@ -198,10 +198,7 @@ onUnmounted(() => {
     <Head :title="[__('Logic'), __(form.title), __('Forms')]" />
 
     <Teleport to="#form-layout-actions">
-        <Button variant="primary" :aria-label="__('Save')" :disabled="saving" @click="save">
-            <Icon name="save" class="sm:hidden" />
-            <span class="hidden sm:inline">{{ __('Save') }}</span>
-        </Button>
+        <Button variant="primary" icon="save" :text="__('Save')" icon-only-below="sm" :disabled="saving" @click="save" />
     </Teleport>
 
     <div class="mx-auto w-full max-w-5xl min-w-0 shrink-0">

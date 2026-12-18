@@ -1,6 +1,6 @@
 <template>
-    <div>
-        <Header>
+    <div class="@container/entry">
+        <Header class="gap-y-3! max-md:pb-6! @max-md/entry:flex-col @max-md/entry:items-start! @md/entry:grid! @md/entry:grid-cols-[minmax(0,1fr)_auto] [&>h1]:min-w-0 [&>h1]:wrap-anywhere">
             <template #title>
                 <StatusIndicator v-if="!isCreating" :status="activeLocalization.status" />
                 {{ formattedTitle }}
@@ -99,30 +99,74 @@
             >
                 <PublishComponents />
 
-                <PublishTabs>
-                    <template #actions>
+                <PublishTabs compact-sidebar :has-compact-actions="(revisionsEnabled && !isCreating) || showLocalizationSelector">
+                    <template #meta>
+                        <div class="flex h-8 items-center gap-2 px-1.5" v-if="!revisionsEnabled" v-tooltip="__('Published')">
+                            <Switch
+                                :id="publishedId"
+                                size="sm"
+                                :label="__('Published')"
+                                :model-value="published"
+                                :disabled="!canManagePublishState"
+                                @update:model-value="setFieldValue('published', $event)"
+                            />
+                            <label :for="publishedId" class="text-sm text-gray-700 @max-md:hidden dark:text-gray-300">{{ __('Published') }}</label>
+                        </div>
+                        <ButtonGroup v-if="showLivePreviewButton || showVisitUrlButton">
+                            <Button
+                                v-if="showLivePreviewButton"
+                                size="sm"
+                                icon="live-preview"
+                                :text="__('Live Preview')"
+                                icon-only-below="@2xl"
+                                v-tooltip="__('Live Preview')"
+                                @click="openLivePreview"
+                            />
+                            <Button
+                                v-if="showVisitUrlButton"
+                                size="sm"
+                                icon="external-link"
+                                :href="permalink"
+                                target="_blank"
+                                :aria-label="__('Visit URL')"
+                                v-tooltip="__('Visit URL')"
+                            />
+                        </ButtonGroup>
+                    </template>
+                    <template #actions="{ compact, hideSidebar }">
                         <div class="space-y-6">
-                            <!-- Live Preview / Visit URL Buttons -->
-                            <div class="flex flex-wrap gap-3 lg:gap-4" v-if="showLivePreviewButton || showVisitUrlButton">
+                            <!-- Live Preview / Visit URL Buttons, with Collapse Metadata on its own at the end of the row. -->
+                            <div class="flex justify-end gap-3" v-if="!compact && (showLivePreviewButton || showVisitUrlButton || hideSidebar)">
+                                <ButtonGroup v-if="showLivePreviewButton || showVisitUrlButton" class="min-w-0 flex-1 [&>[data-ui-button-group]]:w-full">
+                                    <Button
+                                        v-if="showLivePreviewButton"
+                                        :text="__('Live Preview')"
+                                        class="flex-1"
+                                        icon="live-preview"
+                                        @click="openLivePreview"
+                                    />
+                                    <Button
+                                        v-if="showVisitUrlButton"
+                                        :href="permalink"
+                                        :text="__('Visit URL')"
+                                        class="flex-1"
+                                        icon="external-link"
+                                        target="_blank"
+                                    />
+                                </ButtonGroup>
                                 <Button
-                                    :text="__('Live Preview')"
-                                    class="flex-1"
-                                    icon="live-preview"
-                                    @click="openLivePreview"
-                                    v-if="showLivePreviewButton"
-                                />
-                                <Button
-                                    :href="permalink"
-                                    :text="__('Visit URL')"
-                                    class="flex-1"
-                                    icon="external-link"
-                                    target="_blank"
-                                    v-if="showVisitUrlButton"
+                                    v-if="hideSidebar"
+                                    icon="sidebar-collapses"
+                                    class="shrink-0"
+                                    icon-only
+                                    :aria-label="__('Collapse Metadata')"
+                                    v-tooltip="__('Collapse Metadata')"
+                                    @click="hideSidebar"
                                 />
                             </div>
 
                             <!-- Published Switch -->
-                            <Panel class="flex justify-between px-5! py-3! dark:bg-gray-800!" v-if="!revisionsEnabled">
+                            <Panel class="flex justify-between px-5! py-3! dark:bg-gray-800!" v-if="!compact && !revisionsEnabled">
                                 <Heading :text="__('Published')" />
                                 <Switch
                                     :label="__('Published')"
@@ -264,6 +308,7 @@ import striptags from 'striptags';
 import clone from '@/util/clone.js';
 import {
     Button,
+    ButtonGroup,
     Card,
     CardPanel,
     Dropdown,
@@ -290,7 +335,7 @@ import resetValuesFromResponse from '@/util/resetValuesFromResponse.js';
 import resetMetaFromResponse from '@/util/resetMetaFromResponse.js';
 import debounce from '@/util/debounce.js';
 import shortcutLabel from '@/util/shortcutLabel.js';
-import { computed, ref } from 'vue';
+import { computed, ref, useId } from 'vue';
 import { Pipeline, Request, BeforeSaveHooks, AfterSaveHooks, PipelineStopped } from '@ui/Publish/SavePipeline.js';
 import { router } from '@inertiajs/vue3';
 
@@ -299,6 +344,7 @@ export default {
 
     components: {
         Button,
+        ButtonGroup,
         Card,
         CardPanel,
         Dropdown,
@@ -415,6 +461,7 @@ export default {
 		const errorsRef = ref({});
 
 		return {
+			publishedId: useId(),
 			savingRef: computed(() => savingRef),
 			errorsRef: computed(() => errorsRef),
 		};

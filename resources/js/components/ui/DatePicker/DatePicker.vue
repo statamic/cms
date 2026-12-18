@@ -1,6 +1,7 @@
 <script setup>
 import { config } from '@api';
-import { computed } from 'vue';
+import { computed, toRef } from 'vue';
+import { useUiFieldId } from '@/composables/ui-field-id.js';
 import { normalizeLocale } from '../../FormattingLocale.js';
 import {
     DatePickerAnchor,
@@ -33,6 +34,7 @@ import { getAdditionalTimezones } from './util.js';
 const emit = defineEmits(['update:modelValue']);
 
 const props = defineProps({
+    id: { type: String, default: null },
     /** Badge text to display. */
     badge: { type: String, default: null },
     required: { type: Boolean, default: false },
@@ -112,10 +114,8 @@ const timeZoneLabel = computed(() => {
 
 const additionalTimezones = computed(() => getAdditionalTimezones(timeZoneName.value));
 
-const isInvalid = computed(() => {
-    // Check if the component has invalid state from form validation
-    return props.modelValue === null && props.required;
-});
+const { id, invalid, describedBy } = useUiFieldId(toRef(props, 'id'));
+const isInvalid = computed(() => invalid.value || (props.modelValue === null && props.required));
 
 const hasTime = computed(() => props.granularity != null && props.granularity !== 'day');
 
@@ -190,12 +190,16 @@ const getInputLabel = (part) => {
                             readOnly ? 'border-dashed read-only-field:not-dark:bg-gray-100 read-only-field:text-gray-600 read-only-field:not-dark:shadow-none dark:read-only-field:text-gray-500 dark:read-only-field:**:text-gray-500' : '',
                         ]"
                         data-date-picker-box
+                        :id="id"
                         :aria-invalid="isInvalid"
+                        :aria-describedby="describedBy"
                         role="textbox"
                         :aria-label="__('Select date')"
                     >
                         <DatePickerTrigger
                             v-if="!inline"
+                            :aria-describedby="describedBy"
+                            :aria-invalid="isInvalid"
                             data-date-picker-trigger
                             class="flex size-8 shrink-0 items-center justify-center rounded-lg cursor-pointer p-2 -ms-1 text-gray-500 dark:text-gray-400 outline-hidden hover:bg-gray-100 focus:bg-gray-100 dark:hover:bg-gray-900 dark:focus:bg-gray-900"
                             :aria-label="__('Open calendar')"

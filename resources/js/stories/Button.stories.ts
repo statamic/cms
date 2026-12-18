@@ -1,4 +1,5 @@
 import type {Meta, StoryObj} from '@storybook/vue3';
+import { expect, waitFor, within } from 'storybook/test';
 import {Button, ButtonGroup} from '@statamic/cms/ui';
 import {icons} from './icons';
 
@@ -148,6 +149,40 @@ export const Icons: Story = {
             </div>
         `,
     }),
+};
+
+export const IconOnlyBelow: Story = {
+    argTypes: {
+        iconOnly: { control: { disable: true } },
+        iconOnlyBelow: { control: { disable: true } },
+    },
+    render: () => ({
+        components: { Button },
+        template: `
+            <div class="@container resize-x overflow-auto rounded-lg border border-dashed border-gray-300 p-3 w-[36rem] max-w-full">
+                <div class="flex gap-2">
+                    <Button icon="live-preview" text="Live Preview" icon-only-below="@sm" />
+                    <Button variant="primary" icon="save" icon-only-below="@xs">Save</Button>
+                    <Button icon-only-below="@sm">Cancel</Button>
+                </div>
+            </div>
+        `,
+    }),
+    play: async ({ canvasElement }) => {
+        const canvas = within(canvasElement);
+        const container = canvasElement.querySelector<HTMLElement>('.resize-x')!;
+        container.style.width = '16rem';
+        for (const name of ['Live Preview', 'Save']) {
+            const button = canvas.getByRole('button', { name });
+            await waitFor(() => expect(button.querySelector('svg')).toBeInTheDocument());
+            const bounds = button.getBoundingClientRect();
+            const icon = button.querySelector('svg')!.getBoundingClientRect();
+            await expect(bounds.width).toBe(bounds.height);
+            await expect(icon.left + icon.width / 2).toBeCloseTo(bounds.left + bounds.width / 2);
+        }
+        await expect(canvas.getByText('Cancel').offsetWidth).toBeGreaterThan(1);
+        container.style.removeProperty('width');
+    },
 };
 
 export const Round: Story = {

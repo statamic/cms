@@ -75,10 +75,7 @@ onUnmounted(() => {
     <Head :title="[__(connector.title), __('Connect'), __(form.title), __('Forms')]" />
 
     <Teleport v-if="isConfigured" to="#form-layout-actions">
-        <Button variant="primary" :aria-label="__('Save')" :disabled="saving" @click="save">
-            <Icon name="save" class="sm:hidden" />
-            <span class="hidden sm:inline">{{ __('Save') }}</span>
-        </Button>
+        <Button variant="primary" icon="save" :text="__('Save')" icon-only-below="sm" :disabled="saving" @click="save" />
     </Teleport>
 
     <div class="mx-auto max-w-5xl">
