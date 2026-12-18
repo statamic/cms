@@ -9,8 +9,10 @@
 @endforeach
 
 @foreach (Statamic::availableVites(request()) as $package => $vite)
+    {{-- A copy, so the app's own Vite (shared between requests under Octane) keeps its settings. --}}
     {{
-        \Illuminate\Support\Facades\Vite::useHotFile($vite['hotFile'])
+        (clone \Illuminate\Support\Facades\Vite::getFacadeRoot())
+            ->useHotFile($vite['hotFile'])
             ->useBuildDirectory($vite['buildDirectory'])
             ->withEntryPoints($vite['input'])
     }}

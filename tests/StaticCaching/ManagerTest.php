@@ -52,6 +52,49 @@ class ManagerTest extends TestCase
         $this->assertNotSame(Cache::store(), $this->getCacherCache($cacher));
     }
 
+    #[Test]
+    public function drivers_are_made_again_for_each_octane_request_so_they_use_its_site()
+    {
+        $this->setSites([
+            'en' => ['url' => 'http://domain.com/'],
+            'fr' => ['url' => 'http://domain.fr/'],
+        ]);
+
+        $path = storage_path('statamic/static-octane-test');
+
+        config([
+            'statamic.static_caching.strategy' => 'full',
+            'statamic.static_caching.strategies.full' => [
+                'driver' => 'file',
+                'path' => ['en' => $path.'/en', 'fr' => $path.'/fr'],
+                'lock_hold_length' => 0,
+            ],
+        ]);
+
+        // The driver is usually made while the app boots, for the first request a worker handles.
+        $this->app->instance('request', Request::create('http://domain.com/'));
+        $this->assertEquals($path.'/en', app(Cacher::class)->getCachePath());
+
+        $request = Request::create('http://domain.fr/about');
+        $this->app->instance('request', $request);
+
+        // Octane isn't a dependency, so its event is fired by name, as the listener is registered.
+        event('Laravel\Octane\Events\RequestReceived', [(object) [
+            'app' => $this->app,
+            'sandbox' => $this->app,
+            'request' => $request,
+        ]]);
+
+        try {
+            app(Cacher::class)->cachePage($request, 'french about');
+
+            $this->assertEquals('french about', File::get($path.'/fr/about_.html'));
+            $this->assertFileDoesNotExist($path.'/en/about_.html');
+        } finally {
+            File::deleteDirectory($path);
+        }
+    }
+
     private function getCacherCache(ApplicationCacher $cacher)
     {
         $property = new \ReflectionProperty($cacher, 'cache');
