@@ -23,9 +23,7 @@ class Fallback extends FormFieldtype
             return parent::configFieldItems();
         }
 
-        return collect($this->wrappedFieldtype->configFields()->toPublishArray())
-            ->keyBy('handle')
-            ->all();
+        return $this->wrappedFieldtype->configFields()->all()->map->config()->all();
     }
 
     public function toFieldArray(): array
