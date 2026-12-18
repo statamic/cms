@@ -3,7 +3,6 @@
 namespace Statamic\Stache\Stores;
 
 use Illuminate\Support\Facades\Log;
-use Statamic\Facades\Form;
 use Statamic\Facades\FormSubmission;
 use Statamic\Facades\Path;
 use Statamic\Facades\YAML;
@@ -47,8 +46,6 @@ class FormSubmissionsStore extends ChildStore
 
         $form = pathinfo($path, PATHINFO_DIRNAME);
         $form = Str::after($form, $this->parent->directory());
-
-        $form = Form::find($form);
 
         $submission = FormSubmission::make()
             ->id($handle)
