@@ -1,4 +1,4 @@
-// A word-level diff, from the longest run of words the two have in common.
+// A word-level diff, from the longest run of words the two have in common. Neighbouring words of the same type come as one part.
 export default function diffWords(from, to) {
     const a = from.split(/\s+/).filter(Boolean);
     const b = to.split(/\s+/).filter(Boolean);
@@ -12,17 +12,18 @@ export default function diffWords(from, to) {
     }
 
     const parts = [];
+    const add = (text, type) => (parts.at(-1)?.type === type ? (parts.at(-1).text += ` ${text}`) : parts.push({ text, type }));
     let i = 0;
     let j = 0;
 
     while (i < a.length || j < b.length) {
         if (i < a.length && j < b.length && key(a[i]) === key(b[j])) {
-            parts.push({ text: b[j++], type: 'same' });
+            add(b[j++], 'same');
             i++;
         } else if (j < b.length && (i === a.length || common[i][j + 1] >= common[i + 1][j])) {
-            parts.push({ text: b[j++], type: 'added' });
+            add(b[j++], 'added');
         } else {
-            parts.push({ text: a[i++], type: 'removed' });
+            add(a[i++], 'removed');
         }
     }
 
