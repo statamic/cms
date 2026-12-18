@@ -2,6 +2,7 @@
     <portal name="table-fullscreen" :disabled="!fullScreenMode" target-class="table-fieldtype">
         <div
             class="table-fieldtype-container"
+            @keydown="fullscreenShortcut"
             :class="{ 'table-fullscreen bg-white dark:bg-gray-800': fullScreenMode }"
         >
             <publish-field-fullscreen-header
@@ -132,6 +133,7 @@
 
 <script>
 import Fieldtype from './Fieldtype.vue';
+import { fullscreenActionTitle, leaveFullscreenOnEsc, toggleFullscreenOnShortcut } from '@/util/fullscreenShortcut.js';
 import { SortableList, SortableHelpers } from '../sortable/Sortable';
 import { useContentDirection } from '@/composables/content-direction';
 import { markRaw } from 'vue';
@@ -169,6 +171,7 @@ export default {
             activeCell: null,
             pointerSelecting: false,
             editorVersion: 0,
+            escBinding: null,
         };
     },
 
@@ -180,9 +183,20 @@ export default {
 
     beforeUnmount() {
         this.editor?.destroy();
+        this.escBinding?.destroy();
     },
 
     watch: {
+        // Esc leaves fullscreen. The newest binding wins, so a nested field in fullscreen closes first.
+        fullScreenMode(fullScreenMode) {
+            if (fullScreenMode) {
+                this.escBinding = this.$keys.bindGlobal('esc', leaveFullscreenOnEsc(() => (this.fullScreenMode = false)));
+            } else {
+                this.escBinding?.destroy();
+                this.escBinding = null;
+            }
+        },
+
         data: {
             deep: true,
             handler(data) {
@@ -295,7 +309,7 @@ export default {
         internalFieldActions() {
             return [
                 {
-                    title: __('Toggle Fullscreen Mode'),
+                    title: fullscreenActionTitle(this.fullScreenMode),
                     icon: ({ vm }) => (vm.fullScreenMode ? 'fullscreen-close' : 'fullscreen-open'),
                     quick: true,
                     visible: this.config.fullscreen,
@@ -482,6 +496,10 @@ export default {
         deleteCancelled() {
             this.deletingRow = false;
             this.deletingColumn = false;
+        },
+
+        fullscreenShortcut(e) {
+            toggleFullscreenOnShortcut(e, this.config.fullscreen, this.toggleFullscreen);
         },
 
         toggleFullscreen() {

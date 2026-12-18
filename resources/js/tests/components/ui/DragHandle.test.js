@@ -58,3 +58,11 @@ test('touch pointerdown does not enter keyboard reorder', async () => {
 
     expect(wrapper.emitted('keyboard-reorder')).toBeUndefined();
 });
+
+test('keyboard reorder leaves shortcuts with modifier keys alone', async () => {
+    const wrapper = mount(DragHandle, { props: { keyboardReorder: true } });
+
+    await wrapper.get('button').trigger('keydown', { key: 'Enter', metaKey: true, shiftKey: true });
+
+    expect(wrapper.emitted('keyboard-reorder')).toBeUndefined();
+});

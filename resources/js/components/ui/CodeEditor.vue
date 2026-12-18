@@ -37,7 +37,7 @@ import 'codemirror/mode/xml/xml';
 import 'codemirror/mode/yaml/yaml';
 import 'codemirror/mode/yaml-frontmatter/yaml-frontmatter';
 
-const emit = defineEmits(['update:mode', 'update:model-value', 'focus', 'blur']);
+const emit = defineEmits(['update:mode', 'update:model-value', 'focus', 'blur', 'keydown']);
 
 const props = defineProps({
     /** When `true`, displays a mode selector dropdown */
@@ -159,7 +159,10 @@ function initCodeMirror() {
     codemirror.value.on('focus', () => emit('focus'));
     codemirror.value.on('blur', () => emit('blur'));
 
+    // Keys pressed in the editor, before CodeMirror handles them: preventDefault() stops it
     codemirror.value.on('keydown', (cm, e) => {
+        emit('keydown', e);
+
 	    // Handle ESC to blur/unfocus the editor
         if (e.keyCode === 27) {
             e.preventDefault();
@@ -270,6 +273,11 @@ watch(
         if (fullScreenMode) fullScreenOpener = document.activeElement;
 
         codemirror.value.setOption('fullScreen', fullScreenMode);
+
+        // Moving into the fullscreen portal drops focus, so put it back where CodeMirror keeps the cursor
+        if (fullScreenMode && !props.readOnly && !props.disabled) {
+            nextTick(() => codemirror.value?.focus());
+        }
 
         if (!fullScreenMode) {
             codemirrorElement.value.removeAttribute('style');

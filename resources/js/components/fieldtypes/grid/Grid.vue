@@ -1,7 +1,7 @@
 <template>
     <portal name="grid-fullscreen" :disabled="!fullScreenMode" :provide="provide">
         <element-container @resized="containerWidth = $event.width">
-            <div ref="container" :class="{ '@apply fixed inset-0 min-h-screen overflow-scroll rounded-none bg-gray-100 dark:bg-gray-900': fullScreenMode }">
+            <div ref="container" :class="{ '@apply fixed inset-0 min-h-screen overflow-scroll rounded-none bg-gray-100 dark:bg-gray-900': fullScreenMode }" @keydown="fullscreenShortcut">
                 <publish-field-fullscreen-header
                     v-if="fullScreenMode"
                     :title="config.display"
@@ -66,6 +66,7 @@
 
 <script>
 import Fieldtype from '../Fieldtype.vue';
+import { fullscreenActionTitle, leaveFullscreenOnEsc, toggleFullscreenOnShortcut } from '@/util/fullscreenShortcut.js';
 import { nanoid as uniqid } from 'nanoid';
 import GridTable from './Table.vue';
 import GridStacked from './Stacked.vue';
@@ -86,6 +87,7 @@ export default {
             minTableWidth: null,
             focused: false,
             fullScreenMode: false,
+            escBinding: null,
             deletingRow: null,
             provide: {
                 grid: this.makeGridProvide(),
@@ -155,7 +157,7 @@ export default {
         internalFieldActions() {
             return [
                 {
-                    title: __('Toggle Fullscreen Mode'),
+                    title: fullscreenActionTitle(this.fullScreenMode),
                     icon: ({ vm }) => (vm.fullScreenMode ? 'fullscreen-close' : 'fullscreen-open'),
                     quick: true,
                     visible: this.config.fullscreen,
@@ -166,7 +168,21 @@ export default {
         },
     },
 
+    beforeUnmount() {
+        this.escBinding?.destroy();
+    },
+
     watch: {
+        // Esc leaves fullscreen. The newest binding wins, so a nested field in fullscreen closes first.
+        fullScreenMode(fullScreenMode) {
+            if (fullScreenMode) {
+                this.escBinding = this.$keys.bindGlobal('esc', leaveFullscreenOnEsc(() => (this.fullScreenMode = false)));
+            } else {
+                this.escBinding?.destroy();
+                this.escBinding = null;
+            }
+        },
+
         isReorderable: {
             immediate: true,
             handler(reorderable) {
@@ -269,6 +285,10 @@ export default {
                     this.focused = false;
                 }
             }, 1);
+        },
+
+        fullscreenShortcut(e) {
+            toggleFullscreenOnShortcut(e, this.config.fullscreen, this.toggleFullScreen);
         },
 
         toggleFullScreen() {

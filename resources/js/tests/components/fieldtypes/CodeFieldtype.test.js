@@ -1,5 +1,5 @@
 import { mount } from '@vue/test-utils';
-import { expect, test, vi } from 'vitest';
+import { expect, onTestFinished, test, vi } from 'vitest';
 import CodeFieldtype from '@/components/fieldtypes/CodeFieldtype.vue';
 import { CodeEditor, publishContextKey } from '@/components/ui';
 
@@ -26,6 +26,7 @@ function mountField(code, config = {}, mode = 'javascript', options = {}) {
         },
         global: {
             provide: { [publishContextKey]: {} },
+            mocks: { $keys: { bindGlobal: () => ({ destroy: () => {} }) } },
             stubs: {
                 portal: { template: '<div><slot /></div>' },
                 'publish-field-fullscreen-header': true,
@@ -124,4 +125,47 @@ test('closing fullscreen on a read-only field returns focus to what opened it', 
     expect(document.activeElement).toBe(button);
     wrapper.unmount();
     button.remove();
+});
+
+function pressFullscreenShortcut(target) {
+    // CodeMirror reads the key code, as browsers send it
+    target.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', keyCode: 13, ctrlKey: true, shiftKey: true, bubbles: true, cancelable: true }));
+}
+
+test('the fullscreen shortcut opens and closes fullscreen, keeping focus and the cursor', async () => {
+    const wrapper = mountField('one\ntwo', { fullscreen: true }, 'javascript', { attachTo: document.body });
+    await wrapper.vm.$nextTick();
+    const editor = wrapper.getComponent(CodeEditor);
+    const codemirror = wrapper.get('.CodeMirror').element.CodeMirror;
+    codemirror.focus();
+    codemirror.setCursor({ line: 1, ch: 2 });
+
+    pressFullscreenShortcut(codemirror.getInputField());
+    await wrapper.vm.$nextTick();
+    await wrapper.vm.$nextTick();
+    expect(editor.vm.fullScreenMode).toBe(true);
+    expect(wrapper.get('.CodeMirror').element.contains(document.activeElement)).toBe(true);
+    expect(codemirror.getCursor()).toMatchObject({ line: 1, ch: 2 });
+    expect(codemirror.getValue()).toBe('one\ntwo');
+
+    pressFullscreenShortcut(codemirror.getInputField());
+    await wrapper.vm.$nextTick();
+    expect(editor.vm.fullScreenMode).toBe(false);
+    wrapper.unmount();
+});
+
+test('with fullscreen turned off, the shortcut is left to a field around the editor', async () => {
+    const wrapper = mountField('one', { fullscreen: false }, 'javascript', { attachTo: document.body });
+    onTestFinished(() => wrapper.unmount());
+    await wrapper.vm.$nextTick();
+    const codemirror = wrapper.get('.CodeMirror').element.CodeMirror;
+    const outer = vi.fn();
+    document.body.addEventListener('keydown', outer);
+    onTestFinished(() => document.body.removeEventListener('keydown', outer));
+
+    pressFullscreenShortcut(codemirror.getInputField());
+
+    expect(wrapper.getComponent(CodeEditor).vm.fullScreenMode).toBe(false);
+    expect(codemirror.getValue()).toBe('one');
+    expect(outer).toHaveBeenCalled();
 });

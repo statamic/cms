@@ -1,5 +1,5 @@
 import { mount } from '@vue/test-utils';
-import { expect, test, vi } from 'vitest';
+import { expect, onTestFinished, test, vi } from 'vitest';
 import CodeMirror from 'codemirror';
 import { computed, ref } from 'vue';
 import * as Globals from '@/bootstrap/globals';
@@ -216,4 +216,55 @@ test('opening fullscreen remembers what had focus', () => {
     expect(field.fullScreenMode).toBe(true);
     expect(field.fullScreenOpener).toBe(button);
     button.remove();
+});
+
+function pressFullscreenShortcut(target) {
+    // CodeMirror reads the key code, as browsers send it
+    target.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', keyCode: 13, ctrlKey: true, shiftKey: true, bubbles: true, cancelable: true }));
+}
+
+function mountFullscreenField(fullscreen) {
+    // Opening fullscreen focuses CodeMirror, which focuses the window; jsdom doesn't have that
+    window.focus = () => {};
+
+
+    return mount(MarkdownFieldtype, {
+        props: { value: 'hello world', handle: 'markdown', config: { buttons: [], fullscreen } },
+        global: {
+            stubs: { portal: { template: '<div><slot /></div>' }, 'publish-field-fullscreen-header': true, 'ui-icon': true },
+            mocks: {
+                $events: { $on: () => {}, $off: () => {} },
+                $keys: { bindGlobal: () => ({ destroy: () => {} }) },
+            },
+            provide: { [containerContextKey]: { direction: ref('ltr') } },
+        },
+    });
+}
+
+test('the fullscreen shortcut opens and closes fullscreen from the editor', async () => {
+    const wrapper = mountFullscreenField(true);
+    await wrapper.vm.$nextTick();
+    const input = wrapper.vm.codemirror.getInputField();
+
+    pressFullscreenShortcut(input);
+    expect(wrapper.vm.fullScreenMode).toBe(true);
+    expect(wrapper.vm.codemirror.getValue()).toBe('hello world');
+
+    pressFullscreenShortcut(input);
+    expect(wrapper.vm.fullScreenMode).toBe(false);
+    wrapper.unmount();
+});
+
+test('with fullscreen turned off, the shortcut is left to a field around the editor', async () => {
+    const wrapper = mountFullscreenField(false);
+    onTestFinished(() => wrapper.unmount());
+    await wrapper.vm.$nextTick();
+    const outer = vi.fn();
+    wrapper.element.addEventListener('keydown', outer);
+
+    pressFullscreenShortcut(wrapper.vm.codemirror.getInputField());
+
+    expect(wrapper.vm.fullScreenMode).toBe(false);
+    expect(wrapper.vm.codemirror.getValue()).toBe('hello world');
+    expect(outer).toHaveBeenCalled();
 });

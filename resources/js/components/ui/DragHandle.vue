@@ -53,6 +53,8 @@ function clearPointerListeners() {
 function onKeydown(event) {
     if (!props.keyboardReorder) return;
     if (event.key !== ' ' && event.key !== 'Enter') return;
+    // Leave shortcuts such as fullscreen's Cmd+Shift+Enter to the field
+    if (event.metaKey || event.ctrlKey || event.altKey) return;
 
     event.preventDefault();
     event.stopPropagation();

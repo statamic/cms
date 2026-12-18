@@ -17,6 +17,7 @@
         :placeholder="config.placeholder"
         :title="config.display"
         :field-actions="fieldActions"
+        @keydown="keydown"
         @update:mode="modeUpdated"
         @update:model-value="codeUpdated"
     />
@@ -25,6 +26,7 @@
 <script>
 import Fieldtype from './Fieldtype.vue';
 import { CodeEditor } from '@/components/ui';
+import { fullscreenActionTitle, isFullscreenShortcut } from '@/util/fullscreenShortcut.js';
 
 export default {
     mixins: [Fieldtype],
@@ -34,6 +36,7 @@ export default {
     data() {
         return {
             escBinding: null,
+            fullScreenMode: false,
         };
     },
 
@@ -51,8 +54,8 @@ export default {
         internalFieldActions() {
             return [
                 {
-                    title: __('Toggle Fullscreen Mode'),
-                    icon: ({ vm }) => (vm.$refs.codeEditor.fullScreenMode ? 'fullscreen-close' : 'fullscreen-open'),
+                    title: fullscreenActionTitle(this.fullScreenMode),
+                    icon: ({ vm }) => (vm.fullScreenMode ? 'fullscreen-close' : 'fullscreen-open'),
                     quick: true,
                     visible: this.config.fullscreen,
                     visibleWhenReadOnly: true,
@@ -62,18 +65,37 @@ export default {
         },
     },
 
+    mounted() {
+        // The editor owns fullscreen, so mirror it here for the action and Esc
+        this.$watch(
+            () => this.$refs.codeEditor.fullScreenMode,
+            (fullScreenMode) => {
+                this.fullScreenMode = fullScreenMode;
+                this.escBinding?.destroy();
+                this.escBinding = fullScreenMode ? this.$keys.bindGlobal('esc', this.toggleFullscreen) : null;
+            },
+        );
+    },
+
+    beforeUnmount() {
+        this.escBinding?.destroy();
+    },
+
     methods: {
         toggleFullscreen() {
-            const wasFullscreen = this.$refs.codeEditor.fullScreenMode;
             this.$refs.codeEditor.toggleFullscreen();
+        },
 
-            if (wasFullscreen) {
-                if (this.escBinding) {
-                    this.escBinding.destroy();
-                    this.escBinding = null;
-                }
+        keydown(e) {
+            if (!isFullscreenShortcut(e)) return;
+
+            if (this.config.fullscreen) {
+                e.preventDefault();
+                e.stopPropagation();
+                this.toggleFullscreen();
             } else {
-                this.escBinding = this.$keys.bindGlobal('esc', this.toggleFullscreen);
+                // No line inserted here, and left to bubble so a field around this one can go fullscreen
+                e.preventDefault();
             }
         },
 

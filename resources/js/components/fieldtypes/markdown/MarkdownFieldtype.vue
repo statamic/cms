@@ -163,6 +163,7 @@ import { markRaw } from 'vue';
 import DOMPurify from 'dompurify';
 import { TextRenderer as PlainTextRenderer } from '@davidenke/marked-text-renderer';
 import throttle from '@/util/throttle.js';
+import { fullscreenActionTitle, isFullscreenShortcut } from '@/util/fullscreenShortcut.js';
 import { Button, Stack } from '@/components/ui';
 
 import CodeMirror from 'codemirror/lib/codemirror';
@@ -736,6 +737,20 @@ export default {
                 self.data = cm.doc.getValue();
             });
 
+            // Ahead of the keymap, which uses the same keys to insert a line
+            self.codemirror.on('keydown', (cm, e) => {
+                if (!isFullscreenShortcut(e)) return;
+
+                if (self.config.fullscreen) {
+                    e.preventDefault();
+                    e.stopPropagation();
+                    self.toggleFullscreen();
+                } else {
+                    // No line inserted here, and left to bubble so a field around this one can go fullscreen
+                    e.preventDefault();
+                }
+            });
+
             self.codemirror.on('focus', () => self.$emit('focus'));
             self.codemirror.on('blur', () => self.$emit('blur'));
 
@@ -864,7 +879,7 @@ export default {
         internalFieldActions() {
             return [
                 {
-                    title: __('Toggle Fullscreen Mode'),
+                    title: fullscreenActionTitle(this.fullScreenMode),
                     icon: ({ vm }) => (vm.fullScreenMode ? 'fullscreen-close' : 'fullscreen-open'),
                     quick: true,
                     visible: this.config.fullscreen,
