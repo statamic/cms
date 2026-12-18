@@ -354,7 +354,7 @@ class EntriesController extends CpController
                     'exists' => false,
                     'published' => false,
                     'url' => cp_route('collections.entries.create', [$collection->handle(), $handle, 'blueprint' => $blueprint->handle()]),
-                    'livePreviewUrl' => $collection->route($handle) ? cp_route('collections.entries.preview.create', array_filter([$collection->handle(), $handle, 'parent' => $collection->hasStructure() ? $request->parent : null])) : null,
+                    'livePreviewUrl' => config('statamic.live_preview.enable_early_live_preview', true) && $collection->route($handle) ? cp_route('collections.entries.preview.create', array_filter([$collection->handle(), $handle, 'parent' => $collection->hasStructure() ? $request->parent : null])) : null,
                 ];
             })->values()->all(),
             'revisionsEnabled' => $collection->revisionsEnabled(),

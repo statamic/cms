@@ -107,6 +107,18 @@ class LivePreviewNewEntryTest extends TestCase
         $this->get($url)->assertOk()->assertSee('Second blueprint')->assertDontSee('First blueprint');
     }
 
+    #[Test]
+    public function it_cannot_preview_a_new_entry_when_early_live_preview_is_disabled()
+    {
+        config(['statamic.live_preview.enable_early_live_preview' => false]);
+
+        Collection::make('blog')->routes('/blog/{slug}')->template('entry')->save();
+
+        $this->actingAs($this->user())
+            ->postJson('/cp/collections/blog/entries/create/en/preview', ['preview' => ['title' => 'Entry', 'slug' => 'entry']])
+            ->assertNotFound();
+    }
+
     private function structuredCollection(): void
     {
         $collection = tap(Collection::make('pages')->routes('{parent_uri}/{slug}')->template('entry')->structureContents(['root' => true]))->save();

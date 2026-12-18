@@ -69,4 +69,17 @@ return [
 
     'hot_reload_contents' => true,
 
+    /*
+    |--------------------------------------------------------------------------
+    | Early Live Preview
+    |--------------------------------------------------------------------------
+    |
+    | Live Preview is available while an entry is still being created, before
+    | it has been saved and validated. Disable this to only offer it once
+    | the entry has been saved.
+    |
+    */
+
+    'enable_early_live_preview' => true,
+
 ];

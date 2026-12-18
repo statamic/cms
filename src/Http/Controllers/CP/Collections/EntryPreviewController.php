@@ -13,6 +13,8 @@ class EntryPreviewController extends PreviewController
 
     public function create(Request $request, $collection, $site)
     {
+        abort_unless(config('statamic.live_preview.enable_early_live_preview', true), 404);
+
         $this->authorize('create', [EntryContract::class, $collection]);
 
         $blueprint = $collection->entryBlueprint($request->blueprint);

@@ -85,6 +85,24 @@ class CreateEntryTest extends TestCase
     }
 
     #[Test]
+    public function there_is_no_live_preview_url_when_early_live_preview_is_disabled()
+    {
+        config(['statamic.live_preview.enable_early_live_preview' => false]);
+
+        $this->setTestRoles(['test' => ['access cp', 'create test entries']]);
+        $user = tap(User::make()->assignRole('test'))->save();
+        Collection::make('test')->routes('/test/{slug}')->save();
+
+        $this
+            ->actingAs($user)
+            ->get(cp_route('collections.entries.create', ['test', 'en']))
+            ->assertOk()
+            ->assertInertia(fn ($page) => $page
+                ->where('localizations.0.livePreviewUrl', null)
+            );
+    }
+
+    #[Test]
     public function the_publish_state_cannot_be_managed_without_permission()
     {
         $this->setTestRoles(['test' => ['access cp', 'create test entries']]);
