@@ -23,7 +23,7 @@
                 </TabList>
 
                 <div>
-                    <TabContent name="settings">
+                    <TabContent name="settings" force-mount :class="{ hidden: activeTab !== 'settings' }">
                         <ui-publish-container
                             ref="container"
                             :blueprint="adjustedBlueprint"
@@ -290,7 +290,7 @@ export default {
             update({
                 id: this.id,
                 type: this.type,
-                values: this.values,
+                values: this.$refs.container?.visibleValues ?? this.values,
                 fields: this.fields,
                 isInsideSet: this.isInsideSet,
             })
