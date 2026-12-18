@@ -1,0 +1,1 @@
+import{X as e}from"./vue.esm-bundler-kJcKUb10.js";import{t}from"./_plugin-vue_export-helper-BDNMzG2s.js";var n=t({},[[`render`,function(t,n){return e(t.$slots,`default`)}]]);export{n as default};

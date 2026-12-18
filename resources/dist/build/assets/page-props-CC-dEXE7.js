@@ -1,0 +1,1 @@
+import{o as e}from"./index.esm-ZFdw2olC.js";import"./vue.esm-bundler-kJcKUb10.js";function t(){let t=e();return new Proxy({},{get(e,n){return t.props._statamic?.[n]}})}export{t};

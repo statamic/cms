@@ -1,0 +1,1 @@
+import{G as e,Mt as t,y as n}from"./vue.esm-bundler-kJcKUb10.js";import{Z as r}from"./ui-DwHpVFzC.js";import i from"./Blank-BtWPzpcA.js";var a=Object.assign({layout:i},{__name:`Preview`,setup(i){return(i,a)=>(e(),n(t(r)))}});export{a as default};

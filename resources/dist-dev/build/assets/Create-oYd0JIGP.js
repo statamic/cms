@@ -1,0 +1,43 @@
+import { n as useArchitecturalBackground, r as Head_default } from "./index-fZC4BYDa.js";
+import { $ as CreateForm_default } from "./ui-CP2ED5br.js";
+import { G as openBlock, T as createVNode, p as Fragment, x as createElementBlock } from "./vue.esm-bundler-DFCUl5ut.js";
+import { t as _plugin_vue_export_helper_default } from "./_plugin-vue_export-helper-DjkACiAr.js";
+function _sfc_render(_ctx, _cache, $props, $setup, $data, $options) {
+	return openBlock(), createElementBlock(Fragment, null, [createVNode($setup["Head"], { title: _ctx.__("Create Taxonomy") }, null, 8, ["title"]), createVNode($setup["CreateForm"], {
+		title: _ctx.__("Create Taxonomy"),
+		subtitle: _ctx.__("statamic::messages.taxonomy_configure_intro"),
+		icon: "taxonomies",
+		route: $props.submitUrl,
+		"title-instructions": _ctx.__("statamic::messages.taxonomy_configure_title_instructions"),
+		"handle-instructions": _ctx.__("statamic::messages.taxonomy_configure_handle_instructions")
+	}, null, 8, [
+		"title",
+		"subtitle",
+		"route",
+		"title-instructions",
+		"handle-instructions"
+	])], 64);
+}
+var Create_default = /*#__PURE__*/ _plugin_vue_export_helper_default({
+	__name: "Create",
+	props: ["submitUrl"],
+	setup(__props, { expose: __expose }) {
+		__expose();
+		useArchitecturalBackground();
+		const __returned__ = {
+			Head: Head_default,
+			get CreateForm() {
+				return CreateForm_default;
+			},
+			get useArchitecturalBackground() {
+				return useArchitecturalBackground;
+			}
+		};
+		Object.defineProperty(__returned__, "__isScriptSetup", {
+			enumerable: false,
+			value: true
+		});
+		return __returned__;
+	}
+}, [["render", _sfc_render], ["__file", "Create.vue"]]);
+export { Create_default as default };

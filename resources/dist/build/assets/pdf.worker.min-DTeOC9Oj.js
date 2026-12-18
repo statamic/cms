@@ -1,0 +1,1 @@
+var e=new URL(`pdf.worker.min-KtMJtyxv.js`,import.meta.url).href;export{e as default};
