@@ -39,9 +39,9 @@ const props = defineProps({
 const tree = useTemplateRef('tree');
 const isInspectorOpen = ref(false);
 const isRightPanelCollapsed = ref(true);
-// Page-leap connectors need to know whether a field cell or a page's buttons sit beside
-// them in any subsequent page column. That depends on live layout — section markers, density,
-// etc. — so we measure bounding boxes rather than counting fields.
+// Page-leap connectors need to know whether anything sits in their way in the page columns
+// they cross. That depends on live layout — section markers, density, etc. — so we measure
+// bounding boxes rather than counting fields.
 const adjacentRightCells = ref<Record<string, boolean>>({});
 let resizeObserver: ResizeObserver | null = null;
 
@@ -71,8 +71,10 @@ const fieldConnections = computed(() => {
     return connections;
 });
 
-// For each leap cell, check whether any field or page button in a later column overlaps it vertically.
-// Overlap means the leap connector would pass beside (or under) it at that row, so it bends up into the gap above instead.
+// A leap connector runs straight across from the middle of its cell, as far as the gap before its destination.
+// If it would hit anything in the columns between the two, it bends up into the gap above the row instead.
+const leapObstacles = '[data-field-item], [data-page-actions], .linked-list__section-marker-label, .linked-list__empty-section';
+
 const measureAdjacentRightCells = () => {
     if (! tree.value) return;
 
@@ -82,13 +84,14 @@ const measureAdjacentRightCells = () => {
     tree.value.querySelectorAll('.linked-list__page-leap').forEach((cell) => {
         const index = columns.indexOf(cell.closest('.linked-list__column'));
         const rect = cell.getBoundingClientRect();
+        const lineY = rect.top + rect.height / 2;
 
         adjacent[cell.dataset.fieldId] = columns
-            .slice(index + 1)
-            .flatMap((column) => [...column.querySelectorAll('[data-field-item], [data-page-actions]')])
+            .slice(index + 1, Number(cell.dataset.destinationPageIndex))
+            .flatMap((column) => [...column.querySelectorAll(leapObstacles)])
             .some((other) => {
                 const next = other.getBoundingClientRect();
-                return rect.top < next.bottom && rect.bottom > next.top;
+                return next.top < lineY && next.bottom > lineY;
             });
     });
 
@@ -282,6 +285,7 @@ onUnmounted(() => {
                                         :key="field._id"
                                         data-field-item
                                         :data-field-id="field._id"
+                                        :data-destination-page-index="fieldConnection(field)?.destinationPageIndex"
                                         :data-field-item-selected="isFieldSelected(field) ? '' : undefined"
                                         class="cursor-pointer"
                                         :class="{
@@ -289,7 +293,7 @@ onUnmounted(() => {
                                             'linked-list__hidden-field': field.config?.hidden,
                                             'linked-list__connector': fieldConnection(field),
                                             'linked-list__page-leap': fieldConnection(field)?.leap,
-                                            // Leap connectors that pass beside a cell or a page's buttons in a later column.
+                                            // Leap connectors that would hit something in a column they cross.
                                             'has-adjacent-cell': fieldConnection(field)?.leap && adjacentRightCells[field._id],
                                             'ring-1 ring-blue-500': isFieldSelected(field),
                                         }"
