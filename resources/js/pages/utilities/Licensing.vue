@@ -1,6 +1,8 @@
 <script setup>
 import Head from '@/pages/layout/Head.vue';
+import DateFormatter from '@/components/DateFormatter.js';
 import { Header, Button, Card, CardPanel, Panel, Heading, Table, TableRow, TableCell, Badge, DocsCallout, Description } from '@ui';
+import { computed } from 'vue';
 
 const props = defineProps([
     'requestError',
@@ -13,6 +15,8 @@ const props = defineProps([
     'usingLicenseKeyFile',
     'refreshUrl',
 ]);
+
+const supportedUntil = computed(() => DateFormatter.format(props.statamic.supportedUntil, { dateStyle: 'long', timeZone: 'UTC' }));
 </script>
 
 <template>
@@ -100,6 +104,12 @@ const props = defineProps([
                                 <Badge v-if="statamic.invalidReason" color="red">
                                     {{ statamic.invalidReason }}
                                 </Badge>
+                                <span v-else-if="statamic.versionLimit" class="text-sm text-gray-600 dark:text-gray-400">
+                                    {{ __('Valid for versions below :version', { version: statamic.versionLimit }) }}
+                                </span>
+                                <span v-else-if="statamic.supportedUntil" class="text-sm text-gray-600 dark:text-gray-400">
+                                    {{ __('Updates until :date', { date: supportedUntil }) }}
+                                </span>
                             </TableCell>
                         </TableRow>
                     </Table>

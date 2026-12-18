@@ -42,6 +42,20 @@ class StatamicLicenseTest extends TestCase
     }
 
     #[Test]
+    public function it_gets_the_version_limit()
+    {
+        $this->assertNull($this->license()->versionLimit());
+        $this->assertEquals('6.5', $this->license(['version_limit' => '6.5'])->versionLimit());
+    }
+
+    #[Test]
+    public function it_gets_the_supported_until_date()
+    {
+        $this->assertNull($this->license()->supportedUntil());
+        $this->assertEquals('2027-03-01', $this->license(['supported_until' => '2027-03-01'])->supportedUntil());
+    }
+
+    #[Test]
     public function it_gets_the_invalid_reason_for_a_range_issue()
     {
         $license = $this->license([

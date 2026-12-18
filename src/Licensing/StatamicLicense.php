@@ -19,6 +19,16 @@ class StatamicLicense extends License
         return Statamic::version();
     }
 
+    public function versionLimit()
+    {
+        return $this->response['version_limit'] ?? null;
+    }
+
+    public function supportedUntil()
+    {
+        return $this->response['supported_until'] ?? null;
+    }
+
     public function needsRenewal()
     {
         return Arr::get($this->response, 'reason') === 'outside_license_range';
