@@ -79,6 +79,8 @@ const measureAdjacentRightCells = () => {
     if (! tree.value) return;
 
     const columns = [...tree.value.querySelectorAll('.linked-list__column')];
+    const obstacles = columns.map((column) => [...column.querySelectorAll<HTMLElement>(leapObstacles)]
+        .map((element) => ({ element, rect: element.getBoundingClientRect() })));
     const adjacent = {};
 
     tree.value.querySelectorAll('.linked-list__page-leap').forEach((cell) => {
@@ -86,15 +88,12 @@ const measureAdjacentRightCells = () => {
         const rect = cell.getBoundingClientRect();
         const lineY = rect.top + rect.height / 2;
 
-        const hits = columns
+        const hits = obstacles
             .slice(index + 1, Number(cell.dataset.destinationPageIndex))
-            .flatMap((column) => [...column.querySelectorAll<HTMLElement>(leapObstacles)])
-            .filter((other) => {
-                const next = other.getBoundingClientRect();
-                return next.top < lineY && next.bottom > lineY;
-            });
+            .flat()
+            .filter(({ rect: next }) => next.top < lineY && next.bottom > lineY);
 
-        if (hits.length) adjacent[cell.dataset.fieldId] = hits.every((hit) => 'pageActions' in hit.dataset) ? 'button' : 'cell';
+        if (hits.length) adjacent[cell.dataset.fieldId] = hits.every(({ element }) => 'pageActions' in element.dataset) ? 'button' : 'cell';
     });
 
     adjacentRightCells.value = adjacent;
