@@ -3,7 +3,7 @@ import { computed, nextTick, onBeforeUnmount, ref, useId, useTemplateRef, watch 
 import { usePage } from '@inertiajs/vue3';
 import { Button } from '@ui';
 import { steer, suggestFor } from './mock-suggestions.js';
-// Rewrites show what changed: words they added are highlighted in yellow and words they dropped are struck through in red, like a diff.
+// Rewrites show what changed: words they added are highlighted in green and words they dropped are struck through in red, like a diff.
 // Screen readers don't announce either, so each suggestion is labelled with its clean text, rather than read out with the dropped words still in it.
 import diffWords from './diff-words.js';
 import { icon, suggestionsEmpty, suggestionsFail, suggestionsSlow } from './use-ai-suggest.js';
@@ -368,13 +368,7 @@ function follow(text) {
                                         <span v-if="suggestion.label" class="mb-1 block text-2xs font-medium text-gray-500 group-hover:text-gray-600 dark:text-gray-300 dark:group-hover:text-white">{{ __(suggestion.label) }}</span>
                                         <span v-if="showDiff" class="block text-sm leading-[18px] text-gray-900 dark:text-gray-200">
                                             <template v-for="(part, p) in diffWords(original, suggestion.text)" :key="p">
-                                                <span
-                                                    :class="{
-                                                        'rounded-sm bg-yellow-100 text-gray-900 dark:bg-transparent dark:text-yellow-300': part.type === 'added',
-                                                        'rounded-sm bg-red-50 text-red-700 line-through dark:bg-transparent dark:text-red-400': part.type === 'removed',
-                                                    }"
-                                                    >{{ part.text }}</span
-                                                >{{ ' ' }}
+                                                <span :class="`ai-diff-${part.type}`">{{ part.text }}</span>{{ ' ' }}
                                             </template>
                                         </span>
                                         <span v-else class="block text-sm leading-[18px] text-gray-900 dark:text-gray-200">{{ suggestion.text }}</span>

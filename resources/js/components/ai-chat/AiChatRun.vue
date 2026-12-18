@@ -103,7 +103,7 @@ function settle(event) {
 }
 const justNow = (time) => time && Date.now() - time < 1000;
 
-// What it changed, word by word, in the same yellow and red as the suggestions and the Changed by AI badge
+// What it changed, word by word, in the same green and red as the suggestions and the Changed by AI badge
 // Where words were swapped, the old one comes first, then the new one
 const diffParts = computed(() => {
     if (!props.run.done?.diff) return [];
@@ -112,10 +112,6 @@ const diffParts = computed(() => {
         if (parts[i].type === 'removed' && parts[i - 1].type === 'added') [parts[i - 1], parts[i]] = [parts[i], parts[i - 1]];
     }
     return parts;
-});
-const diffClass = (type) => ({
-    'rounded-sm bg-yellow-100 dark:bg-transparent dark:text-yellow-300': type === 'added',
-    'rounded-sm bg-red-50 text-red-700 line-through dark:bg-transparent dark:text-red-400': type === 'removed',
 });
 
 // The buttons under an outcome: open a page in the CP, or (for previews) the site in a new tab
@@ -359,7 +355,7 @@ const stepTitle = (step) => {
                 <div v-if="run.done.diff" class="space-y-0.5 pt-0.5 text-xs/5">
                     <p class="text-gray-500 dark:text-gray-400">{{ run.done.diff.label }}</p>
                     <p class="text-gray-700 dark:text-gray-300">
-                        <template v-for="(part, i) in diffParts" :key="i"><span :class="diffClass(part.type)">{{ part.text }}</span>{{ ' ' }}</template>
+                        <template v-for="(part, i) in diffParts" :key="i"><span :class="`ai-diff-${part.type}`">{{ part.text }}</span>{{ ' ' }}</template>
                     </p>
                 </div>
                 <!-- Images to review, one at a time: each one's image and suggested alt text, which you can edit, to apply or skip -->

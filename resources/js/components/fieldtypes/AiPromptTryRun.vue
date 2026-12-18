@@ -99,16 +99,10 @@ onMounted(run);
                         <q class="block text-sm text-gray-900 dark:text-gray-200">{{ item.quote }}</q>
                         <span class="block text-sm text-gray-600 dark:text-gray-400">{{ item.note }}</span>
                     </template>
-                    <!-- A change shows what it would add (yellow) and take out (struck through), as the suggestions on fields do -->
+                    <!-- A change shows what it would add (green) and take out (struck through), as the suggestions on fields do -->
                     <span v-else class="block text-sm text-gray-900 dark:text-gray-200">
                         <template v-for="(part, p) in diffWords(item.from, item.to)" :key="p">
-                            <span
-                                :class="{
-                                    'rounded-sm bg-yellow-100 text-gray-900 dark:bg-yellow-400/20 dark:text-yellow-100': part.type === 'added',
-                                    'rounded-sm bg-red-50 text-red-700 line-through dark:bg-red-400/15 dark:text-red-300': part.type === 'removed',
-                                }"
-                                >{{ part.text }}</span
-                            >{{ ' ' }}
+                            <span :class="`ai-diff-${part.type}`">{{ part.text }}</span>{{ ' ' }}
                         </template>
                     </span>
                 </li>

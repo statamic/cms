@@ -344,3 +344,43 @@
 @keyframes ai-skeleton-pulse {
     50% { opacity: 0.25; }
 }
+
+/* GROUP AI / CHANGED WORDS
+=================================================== */
+/* Pen strokes, uneven and rounded, one to a line. The margin cancels the padding, so the text doesn't move */
+.ai-diff-added,
+.ai-diff-linked,
+.ai-diff-removed {
+    margin-inline: -2px;
+    padding-inline: 2px;
+    border-radius: 0.8em 0.35em 0.7em 0.3em / 0.5em 0.9em 0.4em 0.8em;
+    box-decoration-break: clone;
+}
+
+.ai-diff-added,
+.ai-diff-linked {
+    background: var(--color-green-100);
+    color: var(--color-gray-900);
+}
+
+.ai-diff-linked {
+    text-decoration: underline;
+    text-underline-offset: 2px;
+}
+
+.ai-diff-removed {
+    background: var(--color-red-50);
+    color: var(--color-red-700);
+    text-decoration: line-through;
+}
+
+/* In dark mode the words are coloured, with no stroke behind them */
+.dark :is(.ai-diff-added, .ai-diff-linked) {
+    background: none;
+    color: var(--color-green-300);
+}
+
+.dark .ai-diff-removed {
+    background: none;
+    color: var(--color-red-400);
+}

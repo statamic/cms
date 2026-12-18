@@ -53,13 +53,14 @@ const hadNothing = computed(() => !!change.value && !wordsOf(change.value.before
 // purple badge with nothing to open would look like it should.
 const addedBadge = 'bg-gray-100 border-gray-400 text-gray-800 dark:border dark:bg-gray-700 dark:border-gray-500 dark:text-gray-100';
 
-// What changed, word by word, in the same yellow and red as the suggestions. When only links were added (the words are the same), the
+// What changed, word by word, in the same green and red as the suggestions. When only links were added (the words are the same), the
 // linked words are marked as added instead.
 const parts = computed(() => {
     if (!change.value) return [];
     const before = wordsOf(change.value.before ?? '');
     const after = wordsOf(change.value.after ?? '');
-    if (before !== after) return diffWords(before, after).map((part) => ({ ...part, text: part.text + ' ' }));
+    // The spaces go between the parts, so they aren't painted
+    if (before !== after) return diffWords(before, after).flatMap((part, i) => (i ? [{ text: ' ', type: 'same' }, part] : [part]));
     const links = linksOf(change.value.after);
     if (!links.length) return [{ text: after, type: 'same' }];
     const pattern = new RegExp(`(${links.map((link) => link.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|')})`);
@@ -130,12 +131,6 @@ const bardChanges = computed(() => {
     for (; j < after.length; j++) rows.push({ ...after[j], before: '', after: after[j].text, changed: true });
     return rows.map((row, index) => ({ ...row, index }));
 });
-
-const partClass = (type) => ({
-    'rounded-sm bg-yellow-100 dark:bg-transparent dark:text-yellow-300': ['added', 'linked'].includes(type),
-    'underline underline-offset-2': type === 'linked',
-    'rounded-sm bg-red-50 text-red-700 line-through dark:bg-transparent dark:text-red-400': type === 'removed',
-});
 </script>
 
 <template>
@@ -162,7 +157,7 @@ const partClass = (type) => ({
 
         <!-- Under the field, while the badge has it open, for a field with no text box of its own: just the changes, a little smaller than the field's text, with no box -->
         <p v-else-if="part === 'below' && open && !hadNothing && showBelow" class="mt-1.5 px-1 text-xs/5 text-gray-700 dark:text-gray-300">
-            <span v-for="(p, i) in parts" :key="i" v-tooltip="p.type === 'linked' && linkDetails(p.text) ? linkTooltip(linkDetails(p.text)) : null" :class="partClass(p.type)">{{ p.text }}</span>
+            <span v-for="(p, i) in parts" :key="i" v-tooltip="p.type === 'linked' && linkDetails(p.text) ? linkTooltip(linkDetails(p.text)) : null" :class="`ai-diff-${p.type}`">{{ p.text }}</span>
         </p>
 
         <!-- In the field, while the badge has it open: laid over its text box, growing taller than it if the cut words need the room -->
@@ -174,7 +169,7 @@ const partClass = (type) => ({
                 :style="boxStyle"
                 class="pointer-events-none absolute inset-x-0 top-0 z-(--z-index-above) min-h-full overflow-hidden border-solid border-gray-300 bg-white whitespace-pre-wrap antialiased dark:border-white/10 dark:bg-gray-900"
             >
-                <span v-for="(p, i) in parts" :key="i" :class="partClass(p.type)">{{ p.text }}</span>
+                <span v-for="(p, i) in parts" :key="i" :class="`ai-diff-${p.type}`">{{ p.text }}</span>
             </div>
         </template>
 
