@@ -4,6 +4,7 @@ import { numberFormatter } from '@api';
 import ChartWidget from '@/components/forms/summary/ChartWidget.vue';
 import { HorizontalBarChart, HorizontalLollipopChart, Pagination, PieChart, VerticalBarChart } from '@ui';
 import AverageInsight from '@/components/forms/summary/insights/AverageInsight.vue';
+import MinMaxInsight from '@/components/forms/summary/insights/MinMaxInsight.vue';
 
 beforeEach(() => {
     vi.stubGlobal('__', (key, replacements = {}) => {
@@ -78,6 +79,7 @@ function mountCard(props = {}) {
                 'ui-vertical-bar-chart': VerticalBarChart,
                 'ui-horizontal-lollipop-chart': HorizontalLollipopChart,
                 'form-summary-average-insight': AverageInsight,
+                'form-summary-min-max-insight': MinMaxInsight,
             },
         },
     });
@@ -180,7 +182,7 @@ test.each([
         field: {
             ...field,
             chart: { ...field.chart, component },
-            insights: [{ handle: 'average', component: 'form-summary-average-insight', props: { average: 3.2 } }],
+            insights: [{ handle: 'average', component: 'form-summary-average-insight', props: { average: 3.2, precision: 1 } }],
         },
     });
 
@@ -189,11 +191,60 @@ test.each([
     expect(wrapper.text()).toContain('Average');
 });
 
+// @see https://github.com/statamic/cms/issues/16180
+test.each([
+    ['fr', '1\u202f049,50\u00a0€–2\u202f500,00\u00a0€', '1\u202f774,75\u00a0€'],
+    ['en', '€1,049.50–€2,500.00', '€1,774.75'],
+])('it formats currency insights with the %s formatting locale', (locale, minMax, average) => {
+    numberFormatter.setDefaultLocale(locale);
+
+    const wrapper = mountCard({
+        field: {
+            ...field,
+            insights: [
+                { handle: 'min_max', component: 'form-summary-min-max-insight', props: { min: 1049.5, max: 2500, precision: 2, currency: 'EUR' } },
+                { handle: 'average', component: 'form-summary-average-insight', props: { average: 1774.75, precision: 2, currency: 'EUR' } },
+            ],
+        },
+    });
+
+    expect(wrapper.findComponent(MinMaxInsight).find('span').text()).toBe(minMax);
+    expect(wrapper.findComponent(AverageInsight).find('span').text()).toBe(average);
+});
+
+// @see https://github.com/statamic/cms/issues/16180
+test.each([
+    ['fr', ['1\u202f049,50', '1\u202f200,00', '120–425']],
+    ['en', ['1,049.50', '1,200.00', '120–425']],
+])('it formats currency amounts in the chart with the %s formatting locale', (locale, labels) => {
+    numberFormatter.setDefaultLocale(locale);
+
+    const items = [
+        { key: '1049.5', label: '1049.5', count: 1, percent: 34 },
+        { key: '1200', label: '1200', count: 1, percent: 33 },
+        { key: '120-425', label: '120–425', count: 1, percent: 33 },
+    ];
+
+    const wrapper = mountCard({ field: { ...barField, decimals: 2, chart: { ...barField.chart, props: { items } } } });
+
+    expect(wrapper.findComponent(HorizontalBarChart).props('items').map((item) => item.label)).toEqual(labels);
+});
+
+test('it leaves chart labels alone for fields without currency decimals', () => {
+    numberFormatter.setDefaultLocale('fr');
+
+    const items = [{ key: '1049.5', label: '1049.5', count: 1, percent: 100 }];
+
+    const wrapper = mountCard({ field: { ...barField, chart: { ...barField.chart, props: { items } } } });
+
+    expect(wrapper.findComponent(HorizontalBarChart).props('items')[0].label).toBe('1049.5');
+});
+
 test('insights stay visible on the other breakdown', async () => {
     const wrapper = mountCard({
         field: {
             ...field,
-            insights: [{ handle: 'average', component: 'form-summary-average-insight', props: { average: 3.2 } }],
+            insights: [{ handle: 'average', component: 'form-summary-average-insight', props: { average: 3.2, precision: 1 } }],
         },
     });
 
