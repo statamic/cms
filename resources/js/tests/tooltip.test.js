@@ -186,6 +186,7 @@ test('hide dismisses an interactive tooltip when the pointer is unknown and the 
 
     triggerEl.hovered = false;
     hide();
+    vi.advanceTimersByTime(50);
 
     expect(isVisible.value).toBe(false);
 });
@@ -206,6 +207,113 @@ test('a plain tooltip dismisses after a short hide delay', () => {
     vi.advanceTimersByTime(50);
 
     expect(isVisible.value).toBe(false);
+});
+
+test('a plain tooltip stays open while the pointer moves onto it', () => {
+    const { show, hide, isVisible, registerContentEl } = useTooltip();
+    const triggerEl = box(trigger);
+    const popperEl = box(popperAbove);
+    triggerEl.hovered = true;
+
+    show(triggerEl, 'Hello');
+    vi.advanceTimersByTime(200);
+    registerContentEl(popperEl);
+
+    triggerEl.hovered = false;
+    hide();
+    document.dispatchEvent(new MouseEvent('mousemove', { clientX: 150, clientY: 195, bubbles: true }));
+    popperEl.hovered = true;
+    document.dispatchEvent(new MouseEvent('mousemove', { clientX: 150, clientY: 175, bubbles: true }));
+    vi.advanceTimersByTime(50);
+
+    expect(isVisible.value).toBe(true);
+
+    popperEl.hovered = false;
+    document.dispatchEvent(new MouseEvent('mousemove', { clientX: 50, clientY: 50, bubbles: true }));
+
+    expect(isVisible.value).toBe(false);
+});
+
+test('a plain tooltip hides when the pointer leaves a trigger focused by a click', () => {
+    const { show, hide, isVisible, registerContentEl } = useTooltip();
+    const triggerEl = box(trigger);
+    const popperEl = box(popperAbove);
+    triggerEl.tabIndex = 0;
+    triggerEl.focus();
+    triggerEl.hovered = true;
+
+    show(triggerEl, 'Hello');
+    vi.advanceTimersByTime(200);
+    registerContentEl(popperEl);
+
+    triggerEl.hovered = false;
+    hide();
+    vi.advanceTimersByTime(50);
+
+    expect(isVisible.value).toBe(false);
+});
+
+test('escape dismisses a tooltip on the focused element without closing anything else', () => {
+    const { show, isVisible } = useTooltip();
+    const triggerEl = box(trigger);
+    const otherListener = vi.fn();
+    document.addEventListener('keydown', otherListener, true);
+    triggerEl.tabIndex = 0;
+    triggerEl.focus();
+
+    show(triggerEl, 'Hello');
+    vi.advanceTimersByTime(200);
+    triggerEl.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+
+    expect(isVisible.value).toBe(false);
+    expect(otherListener).not.toHaveBeenCalled();
+
+    triggerEl.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+
+    expect(otherListener).toHaveBeenCalledOnce();
+
+    document.removeEventListener('keydown', otherListener, true);
+});
+
+test('escape dismisses a hovered tooltip and still reaches the focused element', () => {
+    const { show, isVisible } = useTooltip();
+    const triggerEl = box(trigger);
+    const input = box(popperBelow);
+    const inputListener = vi.fn();
+    input.addEventListener('keydown', inputListener);
+    input.tabIndex = 0;
+    input.focus();
+
+    show(triggerEl, 'Hello');
+    vi.advanceTimersByTime(200);
+    input.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+
+    expect(isVisible.value).toBe(false);
+    expect(inputListener).toHaveBeenCalledOnce();
+});
+
+test('scrolling dismisses a tooltip', () => {
+    const { show, isVisible } = useTooltip();
+    const triggerEl = box(trigger);
+    triggerEl.hovered = true;
+
+    show(triggerEl, 'Hello');
+    vi.advanceTimersByTime(200);
+    document.body.dispatchEvent(new Event('scroll'));
+
+    expect(isVisible.value).toBe(false);
+});
+
+test('scrolling keeps a tooltip whose trigger has keyboard focus', () => {
+    const { show, isVisible } = useTooltip();
+    const triggerEl = box(trigger);
+    triggerEl.focused = true;
+
+    show(triggerEl, 'Hello');
+    vi.advanceTimersByTime(200);
+    document.body.dispatchEvent(new Event('scroll'));
+
+    expect(isVisible.value).toBe(true);
 });
 
 test('hopping between adjacent plain tooltips updates immediately', () => {

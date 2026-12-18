@@ -16,10 +16,6 @@ let pointer = null;
 const EDGE = 12;
 const GAP_SLACK = 16;
 
-function isInteractive() {
-    return html.value || copyable.value;
-}
-
 function popperRect() {
     const el = contentEl.value;
     if (!el?.isConnected) return null;
@@ -98,12 +94,13 @@ function isTriggerEngaged() {
     const el = targetEl.value;
     if (!el?.isConnected) return false;
 
-    return (
-        el.matches(':hover') ||
-        el.matches(':focus') ||
-        el.matches(':focus-visible') ||
-        el.contains(document.activeElement)
-    );
+    return el.matches(':hover') || hasKeyboardFocus(el);
+}
+
+function hasKeyboardFocus(el) {
+    const focused = document.activeElement;
+
+    return el.matches(':focus-visible') || (el.contains(focused) && focused.matches(':focus-visible'));
 }
 
 function isPopperEngaged() {
@@ -115,27 +112,58 @@ function isPopperEngaged() {
     return popper.matches(':hover') || popper.contains(document.activeElement);
 }
 
-function isOverInteractiveTooltip() {
+function isOverTooltip() {
     if (isTriggerEngaged() || isPopperEngaged()) return true;
 
-    if (pointer) {
-        return isInTooltipHoverRegion(pointer.x, pointer.y, triggerRect(), popperRect());
-    }
-
-    // Still mounting, and we have not seen a pointer yet.
-    return isVisible.value && isInteractive() && !popperRect();
+    return !!pointer && isInTooltipHoverRegion(pointer.x, pointer.y, triggerRect(), popperRect());
 }
 
 function onPointerMove(event) {
     pointer = { x: event.clientX, y: event.clientY };
 
-    if (!isOverInteractiveTooltip()) dismiss();
+    if (!isOverTooltip()) {
+        dismiss();
+        return;
+    }
+
+    if (hideTimeout) {
+        clearTimeout(hideTimeout);
+        hideTimeout = null;
+    }
+}
+
+function onKeydown(event) {
+    if (event.key !== 'Escape') return;
+
+    if (isFocusOnTooltip()) event.stopImmediatePropagation();
+
+    dismiss();
+}
+
+function isFocusOnTooltip() {
+    const focused = document.activeElement;
+
+    return !!targetEl.value?.contains(focused) || !!popperEl()?.contains(focused);
+}
+
+function popperEl() {
+    return contentEl.value?.closest?.('.v-popper__popper') ?? contentEl.value;
+}
+
+function onScroll(event) {
+    if (popperEl()?.contains(event.target)) return;
+
+    if (targetEl.value && hasKeyboardFocus(targetEl.value)) return;
+
+    dismiss();
 }
 
 function startTracking() {
     if (tracking) return;
     tracking = true;
+    window.addEventListener('keydown', onKeydown, true);
     document.addEventListener('mousemove', onPointerMove, true);
+    document.addEventListener('scroll', onScroll, true);
     document.addEventListener('mouseleave', dismiss);
     window.addEventListener('blur', dismiss);
 }
@@ -144,7 +172,9 @@ function stopTracking() {
     if (!tracking) return;
     tracking = false;
     pointer = null;
+    window.removeEventListener('keydown', onKeydown, true);
     document.removeEventListener('mousemove', onPointerMove, true);
+    document.removeEventListener('scroll', onScroll, true);
     document.removeEventListener('mouseleave', dismiss);
     window.removeEventListener('blur', dismiss);
 }
@@ -166,7 +196,7 @@ function setContent(el, options) {
         copyable.value = false;
     }
 
-    isInteractive() ? startTracking() : stopTracking();
+    content.value ? startTracking() : stopTracking();
 }
 
 function dismiss() {
@@ -222,14 +252,6 @@ function show(el, options) {
 }
 
 function hide() {
-    // Interactive tooltips (html / copyable) are kept alive by pointer tracking,
-    // so mouseleave on the trigger must not start a hide timer.
-    if (isInteractive()) {
-        if (isVisible.value && isOverInteractiveTooltip()) return;
-        dismiss();
-        return;
-    }
-
     if (showTimeout) {
         clearTimeout(showTimeout);
         showTimeout = null;
@@ -237,6 +259,8 @@ function hide() {
     }
 
     if (!isVisible.value) return;
+
+    if (isOverTooltip()) return;
 
     // Brief grace so mouseleave on A + mouseenter on B (e.g. Bard toolbar)
     // still sees isVisible and takes the instant-swap path in show().
@@ -252,9 +276,8 @@ function hide() {
 
 function dismissFor(el, event) {
     const next = event?.relatedTarget;
-    const popper = contentEl.value?.closest?.('.v-popper__popper') ?? contentEl.value;
 
-    if (next && popper?.contains?.(next)) return;
+    if (next && popperEl()?.contains(next)) return;
 
     if (targetEl.value === el || pendingEl === el) dismiss();
 }
@@ -262,7 +285,7 @@ function dismissFor(el, event) {
 function registerContentEl(el) {
     contentEl.value = el ?? null;
 
-    if (el && isVisible.value && isInteractive() && !isOverInteractiveTooltip()) {
+    if (el && isVisible.value && !isOverTooltip()) {
         dismiss();
     }
 }
