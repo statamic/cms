@@ -49,6 +49,18 @@ class ItemTest extends TestCase
     }
 
     #[Test]
+    public function it_gets_values_through_array_access()
+    {
+        $item = new Item(1, 'Foo', ['id' => 1, 'key' => 'abc', 'icon' => 'foo']);
+
+        $this->assertSame('abc', $item['key']);
+        $this->assertSame(1, $item['value']);
+        $this->assertSame('Foo', $item['label']);
+        $this->assertSame('foo', $item['icon']);
+        $this->assertSame('', $item['missing']);
+    }
+
+    #[Test]
     public function icon_is_null_when_not_set()
     {
         $item = new Item('apple', 'Apple', ['color' => 'red']);
