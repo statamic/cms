@@ -172,6 +172,34 @@ class NocacheRouteTest extends TestCase
             ->assertJsonValidationErrorFor('url');
     }
 
+    #[Test]
+    public function url_must_be_a_string()
+    {
+        $this
+            ->postJson('/!/nocache', ['url' => ['http://localhost/test']])
+            ->assertJsonValidationErrorFor('url');
+    }
+
+    #[Test]
+    public function it_ignores_a_query_string_url_when_the_body_has_one()
+    {
+        $this->createPage('test', ['with' => ['title' => 'Test']]);
+
+        $session = new Session('http://localhost/test');
+        $region = $session->pushRegion('Hello {{ title }}', [], 'antlers.html');
+        $session->write();
+
+        $this
+            ->postJson('/!/nocache?url[]=http://localhost/other', ['url' => 'http://localhost/test'])
+            ->assertOk()
+            ->assertExactJson([
+                'csrf' => csrf_token(),
+                'regions' => [
+                    $region->key() => 'Hello Test',
+                ],
+            ]);
+    }
+
     /**
      * @see https://github.com/statamic/cms/issues/10801
      */
