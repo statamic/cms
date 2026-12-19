@@ -1,10 +1,6 @@
 import { mount, flushPromises } from '@vue/test-utils';
 import { describe, expect, test, vi } from 'vitest';
 
-vi.mock('@inertiajs/vue3', () => ({
-    router: { on: () => () => {} },
-}));
-
 globalThis.__ = (key) => key;
 
 import RelationshipInput from '@/components/inputs/relationship/RelationshipInput.vue';
@@ -237,6 +233,25 @@ describe('RelationshipInput in-flight request deduplication', () => {
 
         a.unmount();
         b.unmount();
+    });
+
+    /** @see https://github.com/statamic/cms/issues/16270 */
+    test('still loads item data when a navigation is cancelled', async () => {
+        const d = signalAwareDeferred();
+        const post = vi.fn((url, body, config) => {
+            d.attach(config?.signal);
+            return d.promise;
+        });
+
+        const input = mountInput({ axiosPost: post, itemDataUrl: '/test/cancelled-navigation' });
+        input.vm.getDataForSelections(['1']);
+        document.dispatchEvent(new CustomEvent('inertia:before', { cancelable: true }));
+        d.resolve({ data: { data: [{ id: '1' }] } });
+        await flushPromises();
+
+        expect(input.emitted('item-data-updated')).toEqual([[[{ id: '1' }]]]);
+
+        input.unmount();
     });
 });
 
