@@ -14,6 +14,7 @@ use Statamic\Fieldtypes\AutocompleteEditor\Mentions;
 use Statamic\Forms\Exporters\ExporterRepository;
 use Statamic\Support\Arr;
 use Statamic\Support\Str;
+use Stringable;
 
 class FormRepository implements Contract
 {
@@ -88,7 +89,7 @@ class FormRepository implements Contract
         return $form;
     }
 
-    public function appendConfigFields($handles, string $display, array $fields, ?string $beforeSection = null, ?string $afterSection = null)
+    public function appendConfigFields($handles, string|Stringable $display, array $fields, ?string $beforeSection = null, ?string $afterSection = null)
     {
         if ($beforeSection && $afterSection) {
             throw new InvalidArgumentException('Pass only beforeSection or afterSection, not both.');
@@ -110,7 +111,7 @@ class FormRepository implements Contract
         return $this->configsFor($handle)
             ->flatMap(function ($config) use ($reserved) {
                 return [
-                    Str::snake($config['display']) => [
+                    Str::snake((string) $config['display']) => [
                         'display' => $config['display'],
                         'fields' => collect($config['fields'])
                             ->filter(fn ($field, $index) => ! in_array($field['handle'] ?? $index, $reserved))
@@ -125,7 +126,7 @@ class FormRepository implements Contract
     {
         return $this->configsFor($handle)
             ->flatMap(fn ($config) => [
-                Str::snake($config['display']) => Arr::only($config, ['beforeSection', 'afterSection']),
+                Str::snake((string) $config['display']) => Arr::only($config, ['beforeSection', 'afterSection']),
             ])
             ->filter(fn ($position) => $position['beforeSection'] || $position['afterSection'])
             ->all();

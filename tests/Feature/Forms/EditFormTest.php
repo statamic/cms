@@ -10,6 +10,8 @@ use Tests\FakesRoles;
 use Tests\PreventSavingStacheItemsToDisk;
 use Tests\TestCase;
 
+use function Statamic\trans_lazy;
+
 class EditFormTest extends TestCase
 {
     use FakesRoles;
@@ -272,5 +274,41 @@ class EditFormTest extends TestCase
             ->get(cp_route('forms.edit', $form->handle()))
             ->assertSuccessful()
             ->assertSeeInOrder(['Title', 'Injected into duplicate section', 'Store Submissions']);
+    }
+
+    #[Test]
+    public function lazy_translations_are_translated_into_the_users_preferred_locale()
+    {
+        $this->setTestRoles(['test' => ['access cp', 'configure forms']]);
+        $user = tap(User::make()->assignRole('test')->setPreference('locale', 'fr'))->save();
+        $form = tap(Form::make('test'))->save();
+
+        Form::appendConfigFields('*', trans_lazy('forms-pro::messages.spam_protection'), [
+            'captcha' => [
+                'type' => 'text',
+                'display' => trans_lazy('forms-pro::messages.captcha'),
+                'instructions' => trans_lazy('forms-pro::messages.captcha_instructions'),
+                'placeholder' => trans_lazy('forms-pro::messages.captcha_placeholder'),
+            ],
+        ]);
+
+        app('translator')->addLines([
+            'messages.spam_protection' => 'Protection anti-spam',
+            'messages.captcha' => 'Captcha FR',
+            'messages.captcha_instructions' => 'Instructions du captcha',
+            'messages.captcha_placeholder' => 'Saisissez la cle',
+        ], 'fr', 'forms-pro');
+
+        $this
+            ->actingAs($user)
+            ->get(cp_route('forms.edit', $form->handle()))
+            ->assertSuccessful()
+            ->assertSeeInOrder([
+                'Protection anti-spam',
+                'Captcha FR',
+                'Instructions du captcha',
+                'Saisissez la cle',
+            ])
+            ->assertDontSee('forms-pro::messages');
     }
 }
