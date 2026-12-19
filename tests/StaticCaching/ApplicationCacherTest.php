@@ -94,6 +94,61 @@ class ApplicationCacherTest extends TestCase
     }
 
     #[Test]
+    public function caching_pages_does_not_register_a_listener_for_each_one()
+    {
+        $cacher = new ApplicationCacher(app(Repository::class), ['base_url' => 'http://example.com']);
+
+        $listeners = count(Event::getRawListeners()[ResponsePrepared::class] ?? []);
+
+        foreach (['one', 'two', 'three'] as $page) {
+            $request = Request::create('http://example.com/'.$page);
+            $response = response($page);
+
+            $cacher->cachePage($request, $response);
+            event(new ResponsePrepared($request, $response));
+
+            $this->assertEquals($page, $cacher->getCachedPage($request)->content);
+        }
+
+        $this->assertCount($listeners, Event::getRawListeners()[ResponsePrepared::class] ?? []);
+        $this->assertEquals(['/one', '/two', '/three'], $cacher->getUrls()->values()->all());
+    }
+
+    #[Test]
+    public function a_page_is_only_stored_with_the_first_response_prepared_after_it_was_cached()
+    {
+        $cacher = new ApplicationCacher(app(Repository::class), ['base_url' => 'http://example.com']);
+        $request = Request::create('http://example.com/about');
+
+        $cacher->cachePage($request, response('about'));
+        event(new ResponsePrepared($request, response('about', 200, ['X-First' => 'yes'])));
+        event(new ResponsePrepared($request, response('other', 404, ['X-Second' => 'yes'])));
+
+        $page = $cacher->getCachedPage($request);
+        $this->assertEquals('about', $page->content);
+        $this->assertEquals(200, $page->status);
+        $this->assertArrayHasKey('x-first', $page->headers);
+        $this->assertArrayNotHasKey('x-second', $page->headers);
+    }
+
+    #[Test]
+    public function pages_waiting_for_a_response_are_forgotten_when_octane_receives_a_request()
+    {
+        $cacher = new ApplicationCacher(app(Repository::class), ['base_url' => 'http://example.com']);
+        $request = Request::create('http://example.com/about');
+
+        $cacher->cachePage($request, response('about'));
+
+        // Octane isn't a dependency, so its event is fired by name, as the listener is registered.
+        Event::dispatch('Laravel\Octane\Events\RequestReceived');
+
+        event(new ResponsePrepared(Request::create('http://example.com/next'), response('next')));
+
+        $this->assertFalse($cacher->hasCachedPage($request));
+        $this->assertEquals([], $cacher->getUrls()->all());
+    }
+
+    #[Test]
     public function reading_a_generation_date_does_not_load_the_cached_response()
     {
         $url = 'http://example.com/test?foo=bar';

@@ -54,6 +54,23 @@ class Cascade
         return $this;
     }
 
+    /**
+     * Forget everything about the current request, but keep the hydrated callbacks
+     * registered when the application booted. Under Octane, the cascade is shared
+     * by every request a worker handles, so it's reset when each one comes in.
+     */
+    public function reset(Request $request, Site $site)
+    {
+        $this->request = $request;
+        $this->site = $site;
+        $this->content = null;
+        $this->data([]);
+        $this->sections = collect();
+        $this->hydratedOnceCallbacks = [];
+
+        return $this;
+    }
+
     public function withContent($content)
     {
         $this->content = $content;

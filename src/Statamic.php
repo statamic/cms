@@ -320,7 +320,8 @@ class Statamic
 
     private static function cpVite()
     {
-        return Vite::getFacadeRoot()
+        // A copy, so the app's own Vite (shared between requests under Octane) keeps its settings.
+        return (clone Vite::getFacadeRoot())
             ->useHotFile('vendor/statamic/cp/hot')
             ->useBuildDirectory(
                 config('app.debug') && is_dir(public_path('vendor/statamic/cp-dev'))

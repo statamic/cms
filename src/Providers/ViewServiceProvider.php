@@ -4,6 +4,7 @@ namespace Statamic\Providers;
 
 use Illuminate\Contracts\Foundation\Application;
 use Illuminate\Support\Facades\Blade;
+use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\View as ViewFactory;
 use Illuminate\Support\ServiceProvider;
 use Illuminate\View\View;
@@ -46,6 +47,27 @@ class ViewServiceProvider extends ServiceProvider
 
         $this->app->singleton(Engine::class, function ($app) {
             return new Engine($app['files'], $app[ParserContract::class]);
+        });
+    }
+
+    /**
+     * The cascade is a singleton, and it's resolved while the app boots (to register
+     * hydrated callbacks), so under Octane every request a worker handles would
+     * otherwise see the request, content and data of the one before it.
+     */
+    private function resetCascadeBetweenOctaneRequests()
+    {
+        // Listened for by name, since Octane isn't necessarily installed.
+        Event::listen('Laravel\Octane\Events\RequestReceived', function ($event = null) {
+            // Octane handles each request in its own copy of the container.
+            $app = $event->sandbox ?? $this->app;
+
+            // When it hasn't been resolved yet, the request's copy of the container makes its own.
+            if (! $app->resolved(Cascade::class)) {
+                return;
+            }
+
+            $app[Cascade::class]->reset($event->request ?? $app['request'], Site::current());
         });
     }
 
@@ -432,6 +454,8 @@ PHP;
         Region::preserveContextKeys(IncludeTag::VIEW_DATA_KEYS);
 
         $this->registerBladeDirectives();
+
+        $this->resetCascadeBetweenOctaneRequests();
 
         Blade::precompiler(function ($content) {
             return (new StatamicTagCompiler())->compile($content);

@@ -50,10 +50,17 @@ class Dumper
     public function connection()
     {
         if (! app()->bound($key = 'fake-query-connection')) {
-            app()->instance($key, DB::connectUsing('fake', [
-                'driver' => 'sqlite',
-                'database' => ':memory:',
-            ]));
+            // The database manager can outlive this binding (under Octane each request
+            // gets its own copy of the container, but the manager is shared), so
+            // reuse its connection rather than trying to make it a second time.
+            $connection = array_key_exists('fake', DB::getConnections())
+                ? DB::connection('fake')
+                : DB::connectUsing('fake', [
+                    'driver' => 'sqlite',
+                    'database' => ':memory:',
+                ]);
+
+            app()->instance($key, $connection);
         }
 
         return app($key);
