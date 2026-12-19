@@ -525,12 +525,18 @@ class LocalizedTerm implements Arrayable, ArrayAccess, Augmentable, BulkAugmenta
 
     public function getBulkAugmentationReferenceKey(): ?string
     {
-        if ($this->augmentationReferenceKey) {
+        if (! $blueprint = $this->blueprint()) {
+            return null;
+        }
+
+        $prefix = 'LocalizedTerm::'.$blueprint->namespace().'::'.$blueprint->handle().'::';
+
+        if ($this->augmentationReferenceKey && str_starts_with($this->augmentationReferenceKey, $prefix)) {
             return $this->augmentationReferenceKey;
         }
 
         $dataPart = implode('|', $this->data()->keys()->sort()->all());
 
-        return $this->augmentationReferenceKey = 'LocalizedTerm::'.$this->blueprint()->namespace().'::'.$dataPart;
+        return $this->augmentationReferenceKey = $prefix.$dataPart;
     }
 }
