@@ -42,6 +42,7 @@ export interface SummaryField {
     fieldtype: string;
     number: number | null;
     responses: number;
+    decimals?: number | null;
     chart: ChartPayload;
     insights: InsightPayload[];
     layout: ChartConfig;

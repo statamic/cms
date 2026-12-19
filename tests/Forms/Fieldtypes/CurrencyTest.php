@@ -152,9 +152,9 @@ class CurrencyTest extends TestCase
         $minMax = new MinMax;
         $average = new Average;
 
-        $this->assertSame(['prefix' => '£', 'precision' => 2], $fieldtype->insightConfig($minMax));
-        $this->assertEquals(['min' => '5.00', 'max' => '15.00', 'prefix' => '£'], $minMax->setConfig($fieldtype->insightConfig($minMax))->props($this->responses([5, 15])));
-        $this->assertEquals(['average' => '10.00', 'prefix' => '£'], $average->setConfig($fieldtype->insightConfig($average))->props($this->responses([5, 15])));
+        $this->assertSame(['currency' => 'GBP', 'precision' => 2], $fieldtype->insightConfig($minMax));
+        $this->assertEquals(['min' => 5, 'max' => 15, 'precision' => 2, 'currency' => 'GBP'], $minMax->setConfig($fieldtype->insightConfig($minMax))->props($this->responses([5, 15])));
+        $this->assertEquals(['average' => 10, 'precision' => 2, 'currency' => 'GBP'], $average->setConfig($fieldtype->insightConfig($average))->props($this->responses([5, 15])));
     }
 
     #[Test]
@@ -165,7 +165,7 @@ class CurrencyTest extends TestCase
             'currency' => 'NOPE',
         ]));
 
-        $this->assertSame(['prefix' => null, 'precision' => 2], $fieldtype->insightConfig(new MinMax));
+        $this->assertSame(['currency' => null, 'precision' => 2], $fieldtype->insightConfig(new MinMax));
     }
 
     private function responses(iterable $values): FieldResponses

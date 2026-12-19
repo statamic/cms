@@ -32,7 +32,9 @@ const title = computed((): string => {
         : __(props.field.display);
 });
 
-const items = computed<ChartItem[]>(() => {
+const items = computed<ChartItem[]>(() => chartItems().map(withFormattedAmount));
+
+function chartItems(): ChartItem[] {
     if (showingDrilldown.value) {
         return drilldown.value!.items;
     }
@@ -42,7 +44,21 @@ const items = computed<ChartItem[]>(() => {
     }
 
     return chart.value.props.items.map((item) => (item.other ? { ...item, clickable: true } : item));
-});
+}
+
+function withFormattedAmount(item: ChartItem): ChartItem {
+    const decimals = props.field.decimals;
+    const amount = Number(item.key);
+
+    if (decimals == null || item.key.trim() === '' || Number.isNaN(amount)) {
+        return item;
+    }
+
+    return {
+        ...item,
+        label: numberFormatter.format(amount, { minimumFractionDigits: decimals, maximumFractionDigits: decimals }),
+    };
+}
 
 const accessibleLabel = computed(() => {
     const values = items.value
