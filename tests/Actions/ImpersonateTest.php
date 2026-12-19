@@ -48,6 +48,62 @@ class ImpersonateTest extends TestCase
     }
 
     #[Test]
+    public function it_restores_the_impersonators_elevated_session_when_impersonation_stops()
+    {
+        $impersonator = tap(User::make()->email('admin@example.com')->makeSuper()->password('secret1'))->save();
+        $impersonated = tap(User::make()->email('user@example.com')->password('secret2'))->save();
+        $elevatedAt = now()->subMinutes(2);
+
+        $this->actingAs($impersonator)->withElevatedSession($elevatedAt);
+
+        $this->impersonate($impersonated);
+
+        $this->assertEquals($impersonated->id(), auth()->id());
+        $this->assertFalse(request()->hasElevatedSession());
+
+        $this->get(cp_route('impersonation.stop'));
+
+        $this->assertEquals($impersonator->id(), auth()->id());
+        $this->assertTrue(request()->hasElevatedSession());
+        $this->assertEquals($elevatedAt->timestamp, session('statamic_elevated_session'));
+        $this->assertNull(session('statamic_impersonator_elevated_session'));
+    }
+
+    #[Test]
+    public function it_does_not_extend_the_impersonators_elevated_session()
+    {
+        $impersonator = tap(User::make()->email('admin@example.com')->makeSuper()->password('secret1'))->save();
+        $impersonated = tap(User::make()->email('user@example.com')->password('secret2'))->save();
+
+        $this->actingAs($impersonator)->withElevatedSession(now()->subMinutes(14));
+
+        $this->impersonate($impersonated);
+
+        $this->travel(2)->minutes();
+
+        $this->get(cp_route('impersonation.stop'));
+
+        $this->assertEquals($impersonator->id(), auth()->id());
+        $this->assertFalse(request()->hasElevatedSession());
+    }
+
+    #[Test]
+    public function it_does_not_elevate_the_session_when_stopping_if_it_was_not_elevated_before()
+    {
+        $impersonator = tap(User::make()->email('admin@example.com')->makeSuper()->password('secret1'))->save();
+        $impersonated = tap(User::make()->email('user@example.com')->password('secret2'))->save();
+
+        $this->actingAs($impersonator)
+            ->withSession(['statamic_impersonated_by' => $impersonator->id()])
+            ->actingAs($impersonated);
+
+        $this->get(cp_route('impersonation.stop'));
+
+        $this->assertEquals($impersonator->id(), auth()->id());
+        $this->assertFalse(request()->hasElevatedSession());
+    }
+
+    #[Test]
     public function it_cannot_be_run_when_impersonation_is_disabled()
     {
         config(['statamic.users.impersonate.enabled' => false]);
