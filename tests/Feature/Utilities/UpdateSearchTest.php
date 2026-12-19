@@ -3,10 +3,12 @@
 namespace Tests\Feature\Utilities;
 
 use Illuminate\Support\Facades\Event;
+use Illuminate\Support\Facades\Queue;
 use PHPUnit\Framework\Attributes\Test;
 use Statamic\Events\SearchIndexUpdated;
 use Statamic\Facades\User;
 use Statamic\Search\Index;
+use Statamic\Search\UpdateIndexJob;
 use Tests\PreventSavingStacheItemsToDisk;
 use Tests\TestCase;
 
@@ -61,9 +63,51 @@ class UpdateSearchTest extends TestCase
     {
         $this->setUpIndexes();
 
-        $this->update(['test::null', 'localized_fr::fr'])->assertSessionHas('success');
+        $this->update(['test::null', 'localized_fr::fr'])->assertSessionHas('success', 'Update successful.');
 
         $this->assertIndexesUpdated(['test', 'localized_fr']);
+    }
+
+    #[Test]
+    public function it_queues_the_selected_indexes_on_an_async_queue()
+    {
+        Queue::fake();
+
+        config([
+            'queue.default' => 'sync',
+            'statamic.search.queue_connection' => 'redis',
+            'statamic.search.queue' => 'indexing',
+        ]);
+
+        $this->setUpIndexes();
+
+        $this->update(['test::null', 'localized_fr::fr'])->assertSessionHas('success', 'Search index update queued.');
+
+        $this->assertIndexesUpdated([]);
+
+        $pushed = Queue::pushed(UpdateIndexJob::class);
+        $this->assertEquals([['test', null], ['localized', 'fr']], $pushed->map(fn ($job) => [$job->name, $job->locale])->all());
+        $this->assertEquals([['redis', 'indexing']], $pushed->map(fn ($job) => [$job->connection, $job->queue])->unique()->values()->all());
+
+        // Running the queued jobs performs the actual update.
+        $pushed->each->handle();
+
+        $this->assertIndexesUpdated(['test', 'localized_fr']);
+    }
+
+    #[Test]
+    public function it_updates_inline_when_the_configured_connection_uses_the_sync_driver()
+    {
+        config([
+            'statamic.search.queue_connection' => 'inline',
+            'queue.connections.inline.driver' => 'sync',
+        ]);
+
+        $this->setUpIndexes();
+
+        $this->update(['test::null'])->assertSessionHas('success', 'Update successful.');
+
+        $this->assertIndexesUpdated(['test']);
     }
 
     #[Test]
@@ -89,5 +133,18 @@ class UpdateSearchTest extends TestCase
         $this->expectExceptionMessage('Search index [unknown] is not defined.');
 
         $this->withoutExceptionHandling()->update(['unknown::null']);
+    }
+
+    #[Test]
+    public function it_queues_nothing_when_any_index_doesnt_exist()
+    {
+        Queue::fake();
+
+        $this->setUpIndexes();
+
+        $response = $this->update(['test::null', 'unknown::null'])->assertStatus(500);
+
+        $this->assertInstanceOf(\InvalidArgumentException::class, $response->exception);
+        Queue::assertNotPushed(UpdateIndexJob::class);
     }
 }
