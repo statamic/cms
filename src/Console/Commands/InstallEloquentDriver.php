@@ -17,11 +17,24 @@ use Symfony\Component\Process\PhpExecutableFinder;
 use function Laravel\Prompts\confirm;
 use function Laravel\Prompts\error;
 use function Laravel\Prompts\multiselect;
+use function Laravel\Prompts\select;
 use function Laravel\Prompts\spin;
 
 class InstallEloquentDriver extends Command
 {
     use EnhancesCommands, RunsInPlease;
+
+    private const PRODUCTION_CONTENT_REPOSITORIES = [
+        'assets',
+        'collection_trees',
+        'entries',
+        'forms',
+        'form_submissions',
+        'global_variables',
+        'nav_trees',
+        'terms',
+        'tokens',
+    ];
 
     /**
      * The name and signature of the console command.
@@ -57,8 +70,17 @@ class InstallEloquentDriver extends Command
             $this->infoMessage('Installed statamic/eloquent-driver package');
         }
 
-        if (! File::exists(config_path('statamic/eloquent-driver.php'))) {
+        $configPath = config_path('statamic/eloquent-driver.php');
+
+        if (! File::exists($configPath)) {
             $this->runArtisanCommand('vendor:publish --tag=statamic-eloquent-config');
+
+            if (! File::exists($configPath)) {
+                $this->components->error("Could not publish the Eloquent Driver configuration to [{$configPath}]. Verify that statamic/eloquent-driver is installed and its service provider is registered.");
+
+                return self::FAILURE;
+            }
+
             $this->infoMessage('Config file [config/statamic/eloquent-driver.php] published successfully.');
         }
 
@@ -112,11 +134,30 @@ class InstallEloquentDriver extends Command
                 ->all();
         }
 
+        $availableRepositories = $this->allRepositories()
+            ->reject(fn ($value, $key) => $this->repositoryHasBeenMigrated($key));
+        $productionRepositories = $availableRepositories->only(self::PRODUCTION_CONTENT_REPOSITORIES)->keys()->all();
+        $default = [];
+
+        if ($this->input->isInteractive()) {
+            if ($productionRepositories === []) {
+                $this->infoMessage('All recommended production content repositories are already using the Eloquent Driver.');
+            } elseif (select(
+                label: 'How would you like to choose repositories to migrate?',
+                options: [
+                    'production' => 'Production content (recommended)',
+                    'manual' => 'Choose repositories manually',
+                ],
+                hint: 'The production preset moves content into the database while keeping site definitions in flat files.'
+            ) === 'production') {
+                $default = $productionRepositories;
+            }
+        }
+
         return multiselect(
             label: 'Which repositories would you like to migrate?',
-            options: $this->allRepositories()
-                ->reject(fn ($value, $key) => $this->repositoryHasBeenMigrated($key))
-                ->all(),
+            options: $availableRepositories->all(),
+            default: $default,
             validate: fn (array $values) => count($values) === 0
                 ? 'You must select at least one repository to migrate.'
                 : null,
@@ -707,12 +748,20 @@ class InstallEloquentDriver extends Command
         $config = Str::of(File::get(config_path('statamic/eloquent-driver.php')));
 
         if (! $config->contains("'{$repository}' => [")) {
-            $baseConfig = File::get(base_path('vendor/statamic/eloquent-driver/config/eloquent-driver.php'));
+            $baseConfigPath = base_path('vendor/statamic/eloquent-driver/config/eloquent-driver.php');
+            $baseConfig = File::get($baseConfigPath);
 
-            $matches = [];
-            preg_match("/'{$repository}' => \[(.*?)],/s", $baseConfig, $matches);
+            if ($baseConfig === null) {
+                error("Could not read the Eloquent Driver's default configuration at [{$baseConfigPath}]. Verify that statamic/eloquent-driver is installed.");
+                exit(1);
+            }
 
-            $repositoryInBaseConfig = $this->qualifyImportedClasses($matches[0] ?? '', $baseConfig);
+            if (! preg_match("/'{$repository}' => \[(.*?)],/s", $baseConfig, $matches)) {
+                error("The Eloquent Driver's default configuration does not contain the [{$repository}] repository. Verify that statamic/eloquent-driver is up to date.");
+                exit(1);
+            }
+
+            $repositoryInBaseConfig = $this->qualifyImportedClasses($matches[0], $baseConfig);
 
             $config = $config->replace(
                 '];',
