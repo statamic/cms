@@ -11,6 +11,7 @@ use Statamic\Exceptions\CollectionNotFoundException;
 use Statamic\Facades\AssetContainer;
 use Statamic\Facades\Blink;
 use Statamic\Facades\GraphQL;
+use Statamic\Facades\Scope;
 use Statamic\Facades\Site;
 use Statamic\Facades\User;
 use Statamic\Fields\Field;
@@ -22,6 +23,7 @@ use Statamic\Fieldtypes\Link\LinkType;
 use Statamic\GraphQL\Types\BardSetsType;
 use Statamic\GraphQL\Types\BardTextType;
 use Statamic\GraphQL\Types\ReplicatorSetType;
+use Statamic\Query\Scopes\Filter;
 use Statamic\Query\Scopes\Filters\Fields\Bard as BardFilter;
 use Statamic\Support\Arr;
 use Statamic\Support\Str;
@@ -199,6 +201,20 @@ class Bard extends Replicator
                         'validate' => [
                             $this->containerRequiredRule(),
                         ],
+                    ],
+                    'image_query_scopes' => [
+                        'display' => __('Image Query Scopes'),
+                        'instructions' => __('statamic::fieldtypes.bard.config.image_query_scopes'),
+                        'type' => 'taggable',
+                        'options' => Scope::all()
+                            ->reject(fn ($scope) => $scope instanceof Filter)
+                            ->map->handle()
+                            ->values()
+                            ->all(),
+                        'if' => [
+                            'buttons' => 'contains image',
+                        ],
+                        'width' => 50,
                     ],
                 ],
             ],
