@@ -181,6 +181,7 @@ const itemClasses = cva({
         'w-full flex items-center gap-2 relative select-none cursor-pointer text-sm overflow-hidden',
         'py-1.5 px-2 antialiased rounded-lg',
         'data-disabled:text-gray-300 dark:data-disabled:text-gray-500 data-disabled:pointer-events-none data-highlighted:outline-hidden',
+        'data-limit-reached:text-gray-300 dark:data-limit-reached:text-gray-500 data-limit-reached:pointer-events-none',
     ],
     variants: {
         size: {
@@ -229,7 +230,7 @@ const getOptionPlainLabel = (option: Option): string => {
 const getOptionValue = (option: Option): OptionValue => option?.[props.optionValue];
 const matchOptionByValue = (option: Option, value: OptionValue): boolean => getOptionValue(option) === value;
 const isSelected = (option: Option): boolean => selectedOptions.value.some((item) => getOptionValue(item) === getOptionValue(option));
-const isDisabled = (option: Option): boolean => !isSelected(option) && props.multiple && limitReached.value;
+const isPastLimit = (option: Option): boolean => !isSelected(option) && props.multiple && limitReached.value;
 
 const selectedOptions = computed<Option[]>(() => {
     let selections = props.modelValue === null ? [] : props.modelValue;
@@ -356,8 +357,11 @@ function deselect(value: OptionValue) {
     emit('update:modelValue', (props.modelValue as OptionValue[]).filter((item) => item !== value));
 }
 
-function updateModelValue(value: ModelValue) {
+function updateModelValue(selection: ModelValue | Option[]) {
     let originalValue: ModelValue = props.modelValue === null ? [] : props.modelValue;
+    let value: ModelValue = Array.isArray(selection)
+        ? selection.map((item: OptionValue | Option) => (typeof item === 'object' ? getOptionValue(item) : item))
+        : selection;
 
     searchQuery.value = '';
     emit('update:modelValue', value);
@@ -496,6 +500,7 @@ defineExpose({
                 :open="dropdownOpen"
                 :model-value="modelValue"
                 :by="matchOptionByValue"
+                :max="maxSelections"
                 :disabled="disabled || readOnly"
                 :reset-search-term-on-blur="false"
                 :reset-search-term-on-select="false"
@@ -629,10 +634,9 @@ defineExpose({
                                     <div class="py-1 px-2 w-full overflow-x-hidden">
                                         <ComboboxItem
                                             as="button"
-                                            :key="`${getOptionValue(option)}-${isDisabled(option)}`"
                                             :value="getOptionValue(option)"
                                             :text-value="getOptionPlainLabel(option)"
-                                            :disabled="isDisabled(option)"
+                                            :data-limit-reached="isPastLimit(option) || undefined"
                                             :class="itemClasses({ size: size, selected: isSelected(option) })"
                                             :data-ui-combobox-item="getOptionValue(option)"
                                             :title="getOptionPlainLabel(option)"
