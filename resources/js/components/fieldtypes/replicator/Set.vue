@@ -51,7 +51,8 @@ const props = defineProps({
 const {
     setFieldValue,
     setFieldMeta,
-    previews
+    previews,
+    hiddenFields,
 } = injectContainerContext();
 const fieldPathPrefix = computed(() => `${props.fieldPath}.${props.index}`);
 const metaPathPrefix = computed(() => `${props.metaPath}.existing.${props.id}`);
@@ -94,6 +95,7 @@ const previewText = computed(() => {
             handle = handle.substr(0, handle.length - 1); // Remove the trailing underscore.
             const config = props.config.fields.find((f) => f.handle === handle);
             if (!config) return false;
+            if (hiddenFields.value[`${fieldPathPrefix.value}.${handle}`]?.omitValue) return false;
             return config.replicator_preview === undefined ? props.showFieldPreviews : config.replicator_preview;
         })
         .map(([handle, value]) => value)

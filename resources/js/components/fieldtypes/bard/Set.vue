@@ -190,7 +190,15 @@ export default {
         },
 
         previews() {
-            return data_get(this.publishContainer.previews.value, this.fieldPathPrefix) || {};
+            return data_get(this.publishContainer.previews.value, this.previewPath) || {};
+        },
+
+        previewPath() {
+            return this.fieldPathPrefix;
+        },
+
+        hiddenFields() {
+            return this.publishContainer.hiddenFields.value;
         },
 
         collapsed() {
