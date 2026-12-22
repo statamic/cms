@@ -17,11 +17,22 @@ export default {
             type: Object,
             required: true,
         },
+        value: {},
     },
 
     computed: {
         classes() {
-            return [this.fieldtypeComponent, this.field.classes];
+            return [this.fieldtypeComponent, this.field.classes, { 'has-sets': this.hasSets }];
+        },
+
+        // From the saved value, so the column has room before the editor loads
+        hasSets() {
+            if (!Array.isArray(this.value)) return false;
+
+            const component = this.field.component || this.field.type;
+            if (component === 'bard') return this.value.some((node) => node.type === 'set');
+
+            return component === 'replicator' && this.value.length > 0;
         },
 
         fieldtypeComponent() {

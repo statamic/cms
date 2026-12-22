@@ -52,6 +52,7 @@ use Statamic\Statamic;
 use Statamic\Support\Arr;
 use Statamic\Support\Str;
 use Statamic\Support\Traits\FluentlyGetsAndSets;
+use Statamic\Tags\Structure as StructureTag;
 use Statamic\View\Cascade;
 
 class Entry implements Arrayable, ArrayAccess, Augmentable, BulkAugmentable, ContainsQueryableValues, Contract, Localization, Protectable, ResolvesValuesContract, Responsable, SearchableContract
@@ -185,7 +186,7 @@ class Entry implements Arrayable, ArrayAccess, Augmentable, BulkAugmentable, Con
 
     public function blueprint($blueprint = null)
     {
-        $key = "entry-{$this->id()}-blueprint";
+        $key = 'entry-'.($this->id() ?? 'obj-'.spl_object_id($this)).'-blueprint';
 
         return $this
             ->fluentlyGetOrSet('blueprint')
@@ -281,9 +282,13 @@ class Entry implements Arrayable, ArrayAccess, Augmentable, BulkAugmentable, Con
 
         Facades\Entry::delete($this);
 
+        $this->flushDescendantsCache($this);
+
         if ($withEvents) {
             EntryDeleted::dispatch($this);
         }
+
+        $withEvents ? $this->deleteRevisions() : $this->deleteRevisionsQuietly();
 
         return true;
     }
@@ -295,7 +300,7 @@ class Entry implements Arrayable, ArrayAccess, Augmentable, BulkAugmentable, Con
             $withEvents ? $entry->delete() : $entry->deleteQuietly();
         });
 
-        Blink::forget('entry-descendants-'.$this->id());
+        $this->flushDescendantsCache($this);
 
         return true;
     }
@@ -313,7 +318,7 @@ class Entry implements Arrayable, ArrayAccess, Augmentable, BulkAugmentable, Con
                     ->save();
             });
 
-        Blink::forget('entry-descendants-'.$this->id());
+        $this->flushDescendantsCache($this);
 
         return true;
     }
@@ -399,6 +404,8 @@ class Entry implements Arrayable, ArrayAccess, Augmentable, BulkAugmentable, Con
 
     public function save()
     {
+        $originalOrigin = $this->getOriginal('origin');
+
         $isNew = is_null(Facades\Entry::find($this->id()));
 
         $withEvents = $this->withEvents;
@@ -436,9 +443,26 @@ class Entry implements Arrayable, ArrayAccess, Augmentable, BulkAugmentable, Con
             Blink::store('structure-entries')->forget($this->id());
             Blink::forget($this->getOriginBlinkKey());
             Blink::store('collection-mounts')->flush();
+            StructureTag::forgetTrees();
         }
 
-        $this->ancestors()->each(fn ($entry) => Blink::forget('entry-descendants-'.$entry->id()));
+        if ($origin = $this->origin()) {
+            $this->flushDescendantsCache($origin);
+        }
+
+        if ($originalOrigin && $originalOrigin !== $origin?->id() && ($previousOrigin = Facades\Entry::find($originalOrigin))) {
+            $this->flushDescendantsCache($previousOrigin);
+        }
+
+        if ($isNew && $this->collection()->hasStructure()) {
+            // The entry only gets appended to the tree when it's read, so anything that
+            // read it before now would have cached a version without this entry in it.
+            $this->collection()->structure()->flushCache($this->locale());
+
+            if ($this->collection()->orderable()) {
+                $this->collection()->updateEntryOrder([$this->id()]);
+            }
+        }
 
         $stack = InitiatorStack::entry($this)->push();
 
@@ -508,7 +532,9 @@ class Entry implements Arrayable, ArrayAccess, Augmentable, BulkAugmentable, Con
             return;
         }
 
-        if (empty($ids = $page->flattenedPages()->pluck('id'))) {
+        $ids = $page->flattenedPages()->pluck('id');
+
+        if ($ids->isEmpty()) {
             return;
         }
 
@@ -559,10 +585,7 @@ class Entry implements Arrayable, ArrayAccess, Augmentable, BulkAugmentable, Con
             return $this->value('order');
         }
 
-        return $this->structure()->in($this->locale())
-            ->flattenedPages()
-            ->map->reference()
-            ->flip()->get($this->id) + 1;
+        return $this->structure()->in($this->locale())->entryOrder($this->id) + 1;
     }
 
     public function template($template = null)
@@ -581,7 +604,10 @@ class Entry implements Arrayable, ArrayAccess, Augmentable, BulkAugmentable, Con
 
     protected function inferTemplateFromBlueprint()
     {
-        $template = $this->collection()->handle().'.'.$this->blueprint();
+        $handle = $this->collection()->handle();
+        $prefix = config('statamic.system.blueprint_templates.'.$handle, $handle);
+
+        $template = $prefix.'.'.$this->blueprint();
 
         $slugifiedTemplate = str_replace('_', '-', $template);
 
@@ -752,7 +778,7 @@ class Entry implements Arrayable, ArrayAccess, Augmentable, BulkAugmentable, Con
             'id' => $this->id(),
             'slug' => $this->slug(),
             'published' => $this->published(),
-            'date' => $this->collection()->dated() ? $this->date()->timestamp : null,
+            'date' => $this->collection()->dated() && (! $this->hasOrigin() || $this->hasExplicitDate()) ? $this->date()->timestamp : null,
             'data' => $this->data()->except(['updated_by', 'updated_at'])->all(),
         ];
     }
@@ -772,8 +798,14 @@ class Entry implements Arrayable, ArrayAccess, Augmentable, BulkAugmentable, Con
             ->data($attrs['data'])
             ->slug($attrs['slug']);
 
-        if ($this->collection()->dated() && ($date = Arr::get($attrs, 'date'))) {
-            $entry->date(Carbon::createFromTimestamp($date, config('app.timezone')));
+        if ($this->collection()->dated()) {
+            $date = Arr::get($attrs, 'date');
+
+            if ($date !== null && ($this->isRoot() || $this->blueprint()->field('date')->isLocalizable())) {
+                $entry->date(Carbon::createFromTimestamp($date, config('app.timezone')));
+            } elseif ($date === null && $this->hasOrigin()) {
+                $entry->date(null);
+            }
         }
 
         return $entry;
@@ -850,7 +882,7 @@ class Entry implements Arrayable, ArrayAccess, Augmentable, BulkAugmentable, Con
 
     public function directDescendants()
     {
-        return Blink::once('entry-descendants-'.$this->id(), function () {
+        return clone Blink::once('entry-descendants-'.$this->id(), function () {
             return Facades\Entry::query()
                 ->where('collection', $this->collectionHandle())
                 ->where('origin', $this->id())->get()
@@ -860,13 +892,41 @@ class Entry implements Arrayable, ArrayAccess, Augmentable, BulkAugmentable, Con
 
     public function descendants()
     {
-        $localizations = $this->directDescendants();
+        return clone Blink::once('entry-all-descendants-'.$this->id(), function () {
+            $localizations = $this->directDescendants();
 
-        foreach ($localizations as $loc) {
-            $localizations = $localizations->merge($loc->descendants());
-        }
+            // Breadth-first: fetch each level in one batched query instead of one query per node.
+            $origins = $localizations->map->id()->values()->all();
+            $seen = array_merge($origins, [$this->id()]);
 
-        return $localizations;
+            while (! empty($origins)) {
+                $children = Facades\Entry::query()
+                    ->where('collection', $this->collectionHandle())
+                    ->whereIn('origin', $origins)
+                    ->get()
+                    // Guard against cyclic or duplicate origin data, which would
+                    // otherwise loop forever as the same entries reappear.
+                    ->reject(fn ($entry) => in_array($entry->id(), $seen, true));
+
+                if ($children->isEmpty()) {
+                    break;
+                }
+
+                $localizations = $localizations->merge($children->keyBy->locale());
+                $origins = $children->map->id()->values()->all();
+                $seen = array_merge($seen, $origins);
+            }
+
+            return $localizations;
+        });
+    }
+
+    private function flushDescendantsCache($entry): void
+    {
+        $entry->ancestors()->prepend($entry)->each(function ($entry) {
+            Blink::forget('entry-descendants-'.$entry->id());
+            Blink::forget('entry-all-descendants-'.$entry->id());
+        });
     }
 
     public function existsIn($locale)
@@ -877,8 +937,8 @@ class Entry implements Arrayable, ArrayAccess, Augmentable, BulkAugmentable, Con
     public function makeLocalization($site)
     {
         $localization = Facades\Entry::make()
-            ->collection($this->collection)
             ->origin($this)
+            ->collection($this->collection)
             ->locale($site)
             ->published($this->published)
             ->slug($this->slug());
@@ -961,7 +1021,12 @@ class Entry implements Arrayable, ArrayAccess, Augmentable, BulkAugmentable, Con
 
     public function routeData()
     {
-        $data = $this->values()->merge([
+        // This uses the `getValues(true)` method instead of values()
+        // This is so we can wrap computed fields in Value so we
+        // can delay their execution. If the computed value
+        // triggers the routeData() method, we will end
+        // up in an infinite loop that is not fun.
+        $data = $this->getValues(true)->merge([
             'id' => $this->id(),
             'slug' => $this->slug(),
             'published' => $this->published(),
@@ -984,6 +1049,10 @@ class Entry implements Arrayable, ArrayAccess, Augmentable, BulkAugmentable, Con
 
     public function uri()
     {
+        if (! $this->id() && $uri = $this->getSupplement('live_preview_uri')) {
+            return $uri;
+        }
+
         if ($this->id() && Blink::store('entry-uris')->has($this->id())) {
             return Blink::store('entry-uris')->get($this->id());
         }
@@ -1072,13 +1141,7 @@ class Entry implements Arrayable, ArrayAccess, Augmentable, BulkAugmentable, Con
 
     public function autoGeneratedTitle()
     {
-        $format = $this->collection()->titleFormat($this->locale());
-
-        if (! Str::contains($format, '{{')) {
-            $format = preg_replace_callback('/{\s*([a-zA-Z0-9_\-\:\.]+)\s*}/', function ($match) {
-                return "{{ {$match[1]} }}";
-            }, $format);
-        }
+        $format = $this->antlersTitleFormat();
 
         // Since the slug is generated from the title, we'll avoid augmenting
         // the slug which could result in an infinite loop in some cases.
@@ -1089,6 +1152,24 @@ class Entry implements Arrayable, ArrayAccess, Augmentable, BulkAugmentable, Con
         });
 
         return trim($title);
+    }
+
+    public function autoGeneratedTitleFields()
+    {
+        return Antlers::identifiers($this->antlersTitleFormat());
+    }
+
+    private function antlersTitleFormat()
+    {
+        $format = $this->collection()->titleFormat($this->locale());
+
+        if (Str::contains($format, '{{')) {
+            return $format;
+        }
+
+        return preg_replace_callback('/{\s*([a-zA-Z0-9_\-\:\.]+)\s*}/', function ($match) {
+            return "{{ {$match[1]} }}";
+        }, $format);
     }
 
     public function previewTargets()
@@ -1134,12 +1215,17 @@ class Entry implements Arrayable, ArrayAccess, Augmentable, BulkAugmentable, Con
             return $this->value('authors');
         }
 
+        // Avoid resolving the Site object.
+        if ($field === 'site') {
+            return $this->locale();
+        }
+
         // Reset the cached uri so it gets recalculated.
         if ($field === 'uri') {
             Blink::store('entry-uris')->forget($this->id());
         }
 
-        if (method_exists($this, $method = Str::camel($field))) {
+        if (in_array($method = Str::camel($field), $this->queryableMethods())) {
             return $this->{$method}();
         }
 
@@ -1150,6 +1236,16 @@ class Entry implements Arrayable, ArrayAccess, Augmentable, BulkAugmentable, Con
         }
 
         return $field->fieldtype()->toQueryableValue($value);
+    }
+
+    private function queryableMethods(): array
+    {
+        return [
+            'apiUrl', 'blueprint', 'collection', 'collectionHandle', 'date', 'editUrl', 'hasDate', 'hasExplicitDate', 'hasOrigin',
+            'hasSeconds', 'hasStructure', 'hasTime', 'id', 'isRedirect', 'isRoot', 'lastModified', 'lastModifiedBy',
+            'layout', 'locale', 'order', 'path', 'private', 'published', 'redirectUrl', 'reference', 'site', 'sites', 'slug',
+            'status', 'template', 'uri', 'url', 'urlWithoutRedirect',
+        ];
     }
 
     public function getSearchValue(string $field)

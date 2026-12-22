@@ -7,6 +7,7 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Inertia\Inertia;
 use Statamic\Facades\URL;
+use Statamic\Http\Middleware\CP\HandleInertiaRequests;
 use Statamic\Statamic;
 
 trait RendersControlPanelExceptions
@@ -23,6 +24,7 @@ trait RendersControlPanelExceptions
             Statamic::$isRenderingCpException = true;
 
             return Inertia::render('errors/Error', ['status' => $response->getStatusCode()])
+                ->rootView(HandleInertiaRequests::ROOT_VIEW)
                 ->toResponse($request)
                 ->setStatusCode($response->getStatusCode());
         }
@@ -33,10 +35,11 @@ trait RendersControlPanelExceptions
     protected function getAuthExceptionRedirectUrl()
     {
         $referrer = request()->header('referer');
+        $loginUrl = config('statamic.cp.auth.enabled', true) ? cp_route('login') : null;
 
         // If we came to this URL from another, we'll send them back, but not
         // if it was the login page otherwise there'd be a redirect loop.
-        if ($referrer && $referrer != cp_route('login') && ! URL::isExternalToApplication($referrer)) {
+        if ($referrer && $referrer != $loginUrl && ! URL::isExternalToApplication($referrer)) {
             return $referrer;
         }
 

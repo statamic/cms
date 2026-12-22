@@ -17,7 +17,7 @@
                 </div>
             </div>
 
-            <div v-if="!loading" class="flex-1 overflow-auto px-1 pt-4">
+            <div v-if="!loading" class="flex-1 overflow-auto px-1 pt-4 [--sticky-offset:calc(var(--spacing)*-4)]">
                 <div
                     v-if="saving"
                     class="absolute inset-0 z-10 flex items-center justify-center bg-white bg-opacity-75 dark:bg-gray-600"
@@ -93,6 +93,7 @@ export default {
         blueprint: Object,
         handle: String,
         editEntryUrl: String,
+        depth: Number,
         creating: Boolean,
         readOnly: Boolean,
     },
@@ -128,8 +129,13 @@ export default {
             return computed(() => this.$refs.container);
         },
 
-        saving() {
-            return this.savingRef.value;
+        saving: {
+            get() {
+                return this.savingRef.value;
+            },
+            set(value) {
+                this.savingRef.value = value;
+            },
         },
 
         errors() {
@@ -284,7 +290,7 @@ export default {
             this.originValues = info.originValues;
             this.meta = info.meta;
             this.originMeta = info.originMeta;
-            this.extraValues = info.extraValues;
+            this.extraValues = { ...info.extraValues, depth: this.depth };
             this.localizedFields = info.localizedFields;
         },
 
@@ -303,7 +309,7 @@ export default {
     },
 
     created() {
-        this.saveKeyBinding = this.$keys.bindGlobal(['mod+enter', 'mod+s'], (e) => {
+        this.saveKeyBinding = this.$keys.bindGlobal(['mod+enter', 'mod+s', 'mod+shift+s'], (e) => {
             e.preventDefault();
             this.submit();
         });

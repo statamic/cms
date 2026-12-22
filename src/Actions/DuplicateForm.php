@@ -8,6 +8,8 @@ use Statamic\Rules\Handle;
 use Statamic\Rules\UniqueFormHandle;
 use Statamic\Statamic;
 
+use function Statamic\trans as __;
+
 class DuplicateForm extends Action
 {
     protected $icon = 'duplicate';
@@ -41,25 +43,22 @@ class DuplicateForm extends Action
 
     public function visibleTo($item)
     {
-        return $item instanceof Form && Statamic::pro();
+        return $item instanceof Form && (Statamic::pro() || Statamic::formsProInstalled());
     }
 
     public function run($items, $values)
     {
         $items->each(function (Form $original) use ($values) {
-            $originalBlueprintContents = $original->blueprint()->contents();
-
             $form = Forms::make()
                 ->handle($values['handle'])
                 ->title($values['title'])
                 ->honeypot($original->honeypot())
                 ->store($original->store())
-                ->email($original->email())
+                ->connections($original->connections())
+                ->formFields($original->formFields()->contents())
                 ->data($original->data());
 
             $form->save();
-
-            $form->blueprint()->setContents($originalBlueprintContents)->save();
         });
     }
 

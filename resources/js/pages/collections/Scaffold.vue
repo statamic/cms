@@ -9,8 +9,8 @@ const props = defineProps({
     route: String,
 });
 
-const index = `${props.collection.handle}/index`;
-const show = `${props.collection.handle}/show`;
+const index = ref(`${props.collection.handle}/index`);
+const show = ref(`${props.collection.handle}/show`);
 
 const selected = ref({
     index: true,
@@ -25,11 +25,11 @@ const files = computed(() => {
     var files = {};
 
     if (selected.value.index) {
-        files.index = index;
+        files.index = index.value;
     }
 
     if (selected.value.show) {
-        files.show = show;
+        files.show = show.value;
     }
 
     return files;
@@ -71,6 +71,7 @@ onUnmounted(() => submitKeyBinding.destroy());
                             v-model="selected.index"
                             size="sm"
                             id="field_index"
+                            :label="__('Index Template')"
                         />
                         <label for="field_index" v-text="__('Index Template')" />
                     </div>
@@ -86,6 +87,7 @@ onUnmounted(() => submitKeyBinding.destroy());
                             v-model="selected.show"
                             size="sm"
                             id="field_template"
+                            :label="__('Show Template')"
                         />
                         <label for="field_template" v-text="__('Show Template')" />
                     </div>

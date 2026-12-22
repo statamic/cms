@@ -341,8 +341,8 @@ class LocalizedTerm implements Arrayable, ArrayAccess, Augmentable, BulkAugmenta
 
             $template = $this->taxonomy()->termTemplate();
 
-            if ($collection = $this->collection()) {
-                $template = $collection->handle().'.'.$template;
+            if ($this->collection() && ! $this->taxonomy()->hasCustomTermTemplate()) {
+                $template = $this->collection()->handle().'.'.$template;
             }
 
             return $template;
@@ -485,7 +485,12 @@ class LocalizedTerm implements Arrayable, ArrayAccess, Augmentable, BulkAugmenta
 
     public function getQueryableValue(string $field)
     {
-        if (method_exists($this, $method = Str::camel($field))) {
+        // Avoid resolving the Site object.
+        if ($field === 'site') {
+            return $this->locale();
+        }
+
+        if (in_array($method = Str::camel($field), $this->queryableMethods())) {
             return $this->{$method}();
         }
 
@@ -496,6 +501,16 @@ class LocalizedTerm implements Arrayable, ArrayAccess, Augmentable, BulkAugmenta
         }
 
         return $field->fieldtype()->toQueryableValue($value);
+    }
+
+    private function queryableMethods(): array
+    {
+        return [
+            'absoluteUrl', 'apiUrl', 'blueprint', 'editUrl', 'entriesCount', 'hasOrigin', 'id', 'isRedirect',
+            'isRoot', 'lastModified', 'lastModifiedBy', 'layout', 'locale', 'path', 'private', 'published',
+            'redirectUrl', 'reference', 'site', 'slug', 'status', 'taxonomy', 'taxonomyHandle', 'template', 'title',
+            'uri', 'url', 'urlWithoutRedirect', 'values',
+        ];
     }
 
     public function getCpSearchResultBadge()

@@ -2,9 +2,12 @@
 
 namespace Statamic\Fieldtypes;
 
+use Faker\Generator;
 use Statamic\Facades\GraphQL;
 use Statamic\Fields\Fieldtype;
 use Statamic\Query\Scopes\Filters\Fields\Floatval as FloatFilter;
+
+use function Statamic\trans as __;
 
 class Floatval extends Fieldtype
 {
@@ -88,14 +91,26 @@ class Floatval extends Fieldtype
     {
         $rules = ['numeric'];
 
-        if ($min = $this->config('min')) {
+        if (! is_null($min = $this->config('min'))) {
             $rules[] = 'min:'.$min;
         }
 
-        if ($max = $this->config('max')) {
+        if (! is_null($max = $this->config('max'))) {
             $rules[] = 'max:'.$max;
         }
 
         return $rules;
+    }
+
+    public function previewValue(): mixed
+    {
+        $min = $this->field()->get('min');
+
+        return is_numeric($min) ? $min + 0 : 1;
+    }
+
+    public function fakeValue(Generator $faker): mixed
+    {
+        return $faker->randomFloat(2, 1, 1000);
     }
 }

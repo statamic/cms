@@ -11,6 +11,8 @@ use Statamic\Facades\User;
 use Statamic\Fields\Fieldset;
 use Statamic\Support\Arr;
 
+use function Statamic\trans as __;
+
 class Palette
 {
     protected $items;
@@ -112,10 +114,6 @@ class Palette
 
         Facades\GlobalSet::all()
             ->map(fn ($set) => $set->blueprintCommandPaletteLink())
-            ->each(fn (Link $link) => $this->addCommand($link));
-
-        Facades\Form::all()
-            ->map(fn ($form) => $form->blueprintCommandPaletteLink())
             ->each(fn (Link $link) => $this->addCommand($link));
 
         $this->addCommand(Facades\User::blueprintCommandPaletteLink());

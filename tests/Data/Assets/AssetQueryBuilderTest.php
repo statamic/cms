@@ -3,6 +3,7 @@
 namespace Tests\Data\Assets;
 
 use Illuminate\Support\Facades\Storage;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
 use Statamic\Facades\Asset;
 use Statamic\Facades\AssetContainer;
@@ -39,6 +40,31 @@ class AssetQueryBuilderTest extends TestCase
 
         $this->assertCount(6, $assets);
         $this->assertEquals(['a', 'b', 'c', 'd', 'e', 'f'], $assets->map->filename()->all());
+    }
+
+    #[Test]
+    #[DataProvider('operatorValueProvider')]
+    public function where_with_two_arguments_treats_an_operator_like_value_as_the_value($value)
+    {
+        foreach (['a.jpg', 'b.txt', 'c.txt'] as $path) {
+            $this->container->makeAsset($path)->data(['test' => $path === 'b.txt' ? $value : 'foo'])->save();
+        }
+
+        $this->assertEquals(['b'], $this->container->queryAssets()->where('test', $value)->get()->map->filename()->all());
+        $this->assertEquals(['b'], $this->container->queryAssets()->where('test', 'nope')->orWhere('test', $value)->get()->map->filename()->all());
+    }
+
+    public static function operatorValueProvider()
+    {
+        return [
+            '=' => ['='],
+            '<>' => ['<>'],
+            '!=' => ['!='],
+            'like' => ['like'],
+            'not like' => ['not like'],
+            '>' => ['>'],
+            '<' => ['<'],
+        ];
     }
 
     #[Test]
@@ -173,6 +199,7 @@ class AssetQueryBuilderTest extends TestCase
         $this->assertEquals(['a', 'd'], $assets->map->filename()->all());
     }
 
+    #[Test]
     public function assets_are_found_using_where_null()
     {
         Asset::find('test::a.jpg')->data(['text' => 'Text 1'])->save();
@@ -782,6 +809,17 @@ class AssetQueryBuilderTest extends TestCase
 
         // Assert returns null when there's no results.
         $this->assertNull($this->container->queryAssets()->where('type', 'c')->average('quantity'));
+    }
+
+    #[Test]
+    public function sorting_by_unsafe_method_does_not_invoke_it()
+    {
+        $count = $this->container->assets()->count();
+        $this->assertGreaterThan(0, $count);
+
+        $this->container->queryAssets()->orderBy('delete', 'asc')->get();
+
+        $this->assertCount($count, $this->container->assets());
     }
 }
 

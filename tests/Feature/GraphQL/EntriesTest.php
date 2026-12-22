@@ -79,12 +79,12 @@ GQL;
     #[Test]
     public function it_queries_all_entries_in_a_specific_site()
     {
-        $this->createEntries();
-
         $this->setSites([
             'en' => ['url' => 'http://localhost/', 'locale' => 'en'],
             'fr' => ['url' => 'http://localhost/fr/', 'locale' => 'fr'],
         ]);
+
+        $this->createEntries();
 
         Collection::find('events')->routes('/events/{slug}')->sites(['en', 'fr'])->save();
 
@@ -394,6 +394,82 @@ GQL;
                     'extensions' => [
                         'validation' => [
                             'filter' => ['Forbidden: title'],
+                        ],
+                    ],
+                ]],
+                'data' => [
+                    'entries' => null,
+                ],
+            ]);
+    }
+
+    #[Test]
+    public function it_cannot_filter_entries_by_collection()
+    {
+        $this->createEntries();
+
+        config()->set('statamic.graphql.resources.collections', [
+            'blog' => ['enabled' => true, 'allowed_filters' => ['collection', 'title']],
+            'events' => false,
+        ]);
+
+        $query = <<<'GQL'
+{
+    entries(filter: { collection: "events" }) {
+        data {
+            id
+        }
+    }
+}
+GQL;
+
+        $this
+            ->withoutExceptionHandling()
+            ->post('/graphql', ['query' => $query])
+            ->assertJson([
+                'errors' => [[
+                    'message' => 'validation',
+                    'extensions' => [
+                        'validation' => [
+                            'filter' => ['Forbidden: collection'],
+                        ],
+                    ],
+                ]],
+                'data' => [
+                    'entries' => null,
+                ],
+            ]);
+    }
+
+    #[Test]
+    public function it_cannot_filter_entries_by_collections()
+    {
+        $this->createEntries();
+
+        config()->set('statamic.graphql.resources.collections', [
+            'blog' => ['enabled' => true, 'allowed_filters' => ['collections']],
+            'events' => false,
+        ]);
+
+        $query = <<<'GQL'
+{
+    entries(filter: { collections: { in: ["events"] } }) {
+        data {
+            id
+        }
+    }
+}
+GQL;
+
+        $this
+            ->withoutExceptionHandling()
+            ->post('/graphql', ['query' => $query])
+            ->assertJson([
+                'errors' => [[
+                    'message' => 'validation',
+                    'extensions' => [
+                        'validation' => [
+                            'filter' => ['Forbidden: collections'],
                         ],
                     ],
                 ]],

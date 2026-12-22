@@ -45,7 +45,7 @@
 
             <div class="hidden items-center md:flex">
                 <save-button-options v-if="!readOnly" :show-options="!isInline" :preferences-prefix="preferencesPrefix">
-                    <Button :disabled="!canSave" variant="primary" @click.prevent="save" :text="saveText" />
+                    <Button :disabled="!canSave" variant="primary" @click.prevent="save" :text="saveText" v-tooltip="saveAndCloseTooltip" />
                 </save-button-options>
             </div>
 
@@ -55,8 +55,9 @@
         <PublishContainer
             v-if="fieldset"
             ref="container"
+            :key="site"
             :name="publishContainer"
-            :reference="initialReference"
+            :reference="reference"
             :blueprint="fieldset"
             v-model="values"
             :meta="meta"
@@ -64,6 +65,7 @@
             :origin-meta="originMeta"
             :errors="errors"
             :site="site"
+            :read-only="readOnly"
             v-model:modified-fields="localizedFields"
             :sync-field-confirmation-text="syncFieldConfirmationText"
             :remember-tab="!isInline"
@@ -145,10 +147,12 @@ import {
     StatusIndicator,
 } from '@ui';
 import resetValuesFromResponse from '@/util/resetValuesFromResponse.js';
+import resetMetaFromResponse from '@/util/resetMetaFromResponse.js';
 import { ref, computed } from 'vue';
 import { Pipeline, Request, BeforeSaveHooks, AfterSaveHooks, PipelineStopped } from '@ui/Publish/SavePipeline.js';
 import ItemActions from '@/components/actions/ItemActions.vue';
 import { router } from '@inertiajs/vue3';
+import shortcutLabel from '@/util/shortcutLabel.js';
 
 export default {
     mixins: [HasPreferences, HasActions],
@@ -215,6 +219,7 @@ export default {
             originValues: this.initialOriginValues || {},
             originMeta: this.initialOriginMeta || {},
             site: this.initialSite,
+            reference: this.initialReference,
             isPreviewing: false,
             state: 'new',
             published: this.initialPublished,
@@ -223,7 +228,9 @@ export default {
             preferencesPrefix: `taxonomies.${this.taxonomyHandle}`,
             saveKeyBinding: null,
             quickSaveKeyBinding: null,
+            saveAndCloseKeyBinding: null,
             quickSave: false,
+            closeAfterSave: false,
             syncFieldConfirmationText: __('messages.sync_term_field_confirmation_text'),
             pendingLocalization: null,
         };
@@ -244,8 +251,13 @@ export default {
             return computed(() => this.$refs.container);
         },
 
-        saving() {
-            return this.savingRef.value;
+        saving: {
+            get() {
+                return this.savingRef.value;
+            },
+            set(value) {
+                this.savingRef.value = value;
+            },
         },
 
         errors() {
@@ -264,12 +276,18 @@ export default {
             return !this.readOnly && !this.somethingIsLoading;
         },
 
+        saveAndCloseTooltip() {
+            if (!this.isInline) return null;
+
+            return __('Save & Close (:shortcut)', { shortcut: shortcutLabel('mod+shift+s') });
+        },
+
         livePreviewUrl() {
             return this.localizations.find((l) => l.active).livePreviewUrl;
         },
 
         showLivePreviewButton() {
-            return !this.isCreating && this.isBase && this.livePreviewUrl && this.showVisitUrlButton;
+            return !this.isPreviewing && !this.readOnly && !this.isCreating && this.isBase && this.livePreviewUrl && this.showVisitUrlButton;
         },
 
         showVisitUrlButton() {
@@ -301,7 +319,7 @@ export default {
         },
 
         afterSaveOption() {
-            return this.getPreference('after_save') ?? 'listing';
+            return this.getPreference('after_save') ?? this.$config.get('afterSave');
         },
 
         direction() {
@@ -382,12 +400,14 @@ export default {
                     // the hooks are resolved because if this form is being shown in a stack, we only
                     // want to close it once everything's done.
                     else {
-                        this.$nextTick(() => this.$emit('saved', response));
+                        this.emitSaved(response);
                     }
 
                     this.quickSave = false;
                 })
                 .catch((e) => {
+                    this.closeAfterSave = false;
+
                     if (!(e instanceof PipelineStopped)) {
                         this.$toast.error(__('Something went wrong'));
                         console.error(e);
@@ -414,14 +434,10 @@ export default {
         switchToLocalization(localization) {
             this.localizing = localization.handle;
 
-            if (localization.exists) {
+            if (localization.exists || this.isCreating) {
                 this.editLocalization(localization);
             } else {
                 this.createLocalization(localization);
-            }
-
-            if (this.publishContainer === 'base') {
-                window.history.replaceState({}, '', localization.url);
             }
         },
 
@@ -440,8 +456,13 @@ export default {
                 this.actions = data.actions;
                 this.fieldset = data.blueprint;
                 this.site = localization.handle;
+                this.reference = data.reference;
                 this.localizing = false;
                 this.$nextTick(() => this.$refs.container.clearDirtyState());
+
+                if (this.publishContainer === 'base' && localization.url) {
+                    window.history.replaceState({}, '', localization.url + window.location.hash);
+                }
             });
         },
 
@@ -465,6 +486,7 @@ export default {
                 this.title = response.data.title;
                 this.permalink = response.data.permalink;
                 this.values = resetValuesFromResponse(response.data.values, this.$refs.container);
+                this.meta = resetMetaFromResponse(response.data.meta, this.$refs.container);
             }
         },
 
@@ -495,7 +517,15 @@ export default {
 
         redirectTo(location) {
             router.get(location);
-        }
+        },
+
+        emitSaved(response) {
+            this.$nextTick(() => {
+                this.$emit('saved', response);
+                if (this.closeAfterSave) this.$emit('close');
+                this.closeAfterSave = false;
+            });
+        },
     },
 
     mounted() {
@@ -510,6 +540,16 @@ export default {
             this.save();
         });
 
+        if (this.isInline) {
+            this.saveAndCloseKeyBinding = this.$keys.bindGlobal(['mod+shift+s'], (e) => {
+                e.preventDefault();
+                if (!this.canSave) return;
+                this.quickSave = true;
+                this.closeAfterSave = true;
+                this.save();
+            });
+        }
+
         this.addToCommandPalette();
     },
 
@@ -520,6 +560,7 @@ export default {
 	beforeUnmount() {
         this.saveKeyBinding.destroy();
         this.quickSaveKeyBinding.destroy();
+        this.saveAndCloseKeyBinding?.destroy();
     },
 };
 </script>

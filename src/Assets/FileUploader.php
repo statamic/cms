@@ -3,9 +3,13 @@
 namespace Statamic\Assets;
 
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Str;
 use Statamic\Facades\AssetContainer;
 use Symfony\Component\HttpFoundation\File\UploadedFile;
 
+/**
+ * @phpstan-consistent-constructor
+ */
 class FileUploader extends Uploader
 {
     protected $container;
@@ -22,12 +26,16 @@ class FileUploader extends Uploader
 
     protected function uploadPath(UploadedFile $file)
     {
-        return now()->timestamp.'/'.$file->getClientOriginalName();
+        do {
+            $path = Str::random(16).'/'.now()->timestamp.'/'.$file->getClientOriginalName();
+        } while ($this->disk()->exists($this->uploadPathPrefix().$path));
+
+        return $path;
     }
 
     protected function uploadPathPrefix()
     {
-        return 'statamic/file-uploads/';
+        return config('statamic.system.file_uploads_path', 'statamic/file-uploads').'/';
     }
 
     protected function preset()
@@ -37,6 +45,6 @@ class FileUploader extends Uploader
 
     protected function disk()
     {
-        return Storage::disk('local');
+        return Storage::disk(config('statamic.system.file_uploads_disk', 'local'));
     }
 }

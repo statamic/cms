@@ -53,7 +53,7 @@
                             :is-fullscreen="false"
                             @toggle-dark-mode="toggleDarkMode"
                             @button-click="handleButtonClick"
-                            class="sticky z-(--z-index-portal) top-0 sm:-top-2 mb-2 [&~*]:-mt-2"
+                            class="sticky z-(--z-index-portal) mb-2 [&~*]:-mt-2"
                         />
 
                         <div class="drag-notification" v-show="dragging">
@@ -73,7 +73,7 @@
                                 @drop="draggingFile = false"
                                 @keydown="shortcut"
                             >
-                                <div class="editor relative top-[0.5px] z-(--z-index-above) st-text-legibility" ref="codemirror" :class="{ 'focus-within:focus-outline': !fullScreenMode }">
+                                <div class="editor relative top-[0.5px] st-text-legibility" ref="codemirror" :class="{ 'focus-within:focus-outline': !fullScreenMode }">
                                     <div
                                         v-if="showFloatingToolbar && toolbarIsFloating && !isReadOnly"
                                         class="markdown-floating-toolbar absolute z-50 flex items-center gap-1 rounded-lg border border-gray-300 bg-white px-2 py-1 shadow-lg dark:border-white/10 dark:bg-gray-900"
@@ -127,6 +127,7 @@
                                 v-show="mode == 'preview'"
                                 v-html="markdownPreviewText"
                                 class="markdown-preview p-3 prose prose-sm @md/markdown:prose-base"
+                                :dir="contentDirection"
                             ></div>
                         </div>
                     </div>
@@ -184,6 +185,8 @@ import AssetSelector from '../../assets/Selector.vue';
 import Uploader from '../../assets/Uploader.vue';
 import Uploads from '../../assets/Uploads.vue';
 import MarkdownToolbar from './MarkdownToolbar.vue';
+import { useContentDirection } from '@/composables/content-direction';
+import { dedupeInFlight } from '@/util/dedupeInFlight.js';
 // Keymaps
 import 'codemirror/keymap/sublime';
 
@@ -240,6 +243,12 @@ export default {
 	    Stack,
     },
 
+    setup() {
+        const { direction: contentDirection } = useContentDirection();
+
+        return { contentDirection };
+    },
+
     data() {
         return {
             data: this.value || '',
@@ -259,6 +268,7 @@ export default {
                 words: 0,
             },
             escBinding: null,
+            fullScreenOpener: null,
             markdownPreviewText: null,
             showFloatingToolbar: false,
             floatingToolbarX: 0,
@@ -313,9 +323,25 @@ export default {
             this.fullScreenMode = false;
             this.escBinding.destroy();
             this.trackHeightUpdates();
+            this.returnFocusFromFullScreen();
+        },
+
+        // Back into the editor, where CodeMirror keeps the cursor, or to whatever opened fullscreen when the editor can't take focus
+        returnFocusFromFullScreen() {
+            const opener = this.fullScreenOpener;
+            this.fullScreenOpener = null;
+
+            this.$nextTick(() => {
+                if (!this.isReadOnly) {
+                    this.codemirror?.focus();
+                } else if (opener?.isConnected && opener !== document.body) {
+                    opener.focus();
+                }
+            });
         },
 
         openFullScreen() {
+            this.fullScreenOpener = document.activeElement;
             this.fullScreenMode = true;
             this.escBinding = this.$keys.bindGlobal('esc', this.closeFullScreen);
             this.trackHeightUpdates();
@@ -347,18 +373,23 @@ export default {
 
         toggleInline(type) {
             const elements = {
-                bold: { pattern: /^\*{2}(.*)\*{2}$/, delimiter: '**' },
-                code: { pattern: /^\`(.*)\`$/, delimiter: '`' },
-                italic: { pattern: /^\_(.*)\_$/, delimiter: '_' },
-                strikethrough: { pattern: /^\~\~(.*)\~\~$/, delimiter: '~~' },
+                bold: { pattern: /^\*{2}(.*)\*{2}$/s, delimiter: '**' },
+                code: { pattern: /^\`(.*)\`$/s, delimiter: '`' },
+                italic: { pattern: /^\_(.*)\_$/s, delimiter: '_' },
+                strikethrough: { pattern: /^\~\~(.*)\~\~$/s, delimiter: '~~' },
             };
 
             const replacements = this.selections.map(selection => {
-                const text = this.getText(selection);
                 const { delimiter, pattern } = elements[type];
-                return text.match(pattern)
-                    ? this.removeInline(selection, delimiter)
+                const selected = this.getText(selection);
+                // Markdown ignores emphasis delimiters next to whitespace (code spans don't), so keep it outside of them.
+                const [, before, text, after] = type === 'code' || !selected.trim()
+                    ? [null, '', selected, '']
+                    : selected.match(/^(\s*)(.*?)(\s*)$/s);
+                const toggled = text.match(pattern)
+                    ? text.slice(delimiter.length, -delimiter.length)
                     : `${delimiter}${text}${delimiter}`;
+                return before + toggled + after;
             });
 
             this.codemirror.replaceSelections(replacements, 'around');
@@ -381,6 +412,26 @@ export default {
         removeInline(selection, delimiter) {
             const text = this.getText(selection);
             return text.slice(delimiter.length, -delimiter.length);
+        },
+
+        toggleHeading(level) {
+            const startPoint = this.codemirror.getCursor('start');
+            const endPoint = this.codemirror.getCursor('end');
+            const pattern = /^(\s*)(#{1,6})(?:\s+|$)/;
+            const delimiter = '#'.repeat(level);
+            const prefix = delimiter + ' ';
+
+            for (let i = startPoint.line; i <= endPoint.line; i++) {
+                const text = this.codemirror.getLine(i);
+                const heading = text.match(pattern);
+                const newText = heading
+                    ? text.replace(pattern, heading[2] === delimiter ? '$1' : '$1' + prefix)
+                    : text.replace(/^(\s*)/, '$1' + prefix);
+
+                this.codemirror.replaceRange(newText, { line: i, ch: 0 }, { line: i, ch: Infinity });
+            }
+
+            this.codemirror.focus();
         },
 
         toggleLine(type) {
@@ -579,8 +630,12 @@ export default {
             this.closeAssetSelector();
             this.selectedAssets = [];
 
-            this.$axios.post(cp_url('assets-fieldtype'), { assets }).then(({ data }) => {
-                data.forEach(asset => {
+            const cacheKey = JSON.stringify([...assets].slice().sort());
+
+            dedupeInFlight('assets-fieldtype', cacheKey, () =>
+                this.$axios.post(cp_url('assets-fieldtype'), { assets }),
+            ).then(({ data }) => {
+                data.forEach((asset) => {
                     const alt = asset.values.alt || '';
                     const url = encodeURI(`statamic://${asset.reference}`);
                     const method = assets.length === 1 ? 'insert' : 'append';
@@ -654,7 +709,6 @@ export default {
                     mode: 'gfm',
                     dragDrop: false,
                     keyMap: 'sublime',
-                    direction: document.querySelector('html').getAttribute('dir') ?? 'ltr',
                     lineWrapping: true,
                     viewportMargin: Infinity,
                     tabindex: 0,

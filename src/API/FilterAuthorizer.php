@@ -3,10 +3,16 @@
 namespace Statamic\API;
 
 use Statamic\Support\Arr;
+use Statamic\Support\Str;
 
 class FilterAuthorizer extends AbstractAuthorizer
 {
     protected $configKey = 'allowed_filters';
+
+    protected $subResourceKeys = [
+        'collections' => ['collection', 'collections'],
+        'taxonomies' => ['taxonomy', 'taxonomies'],
+    ];
 
     /**
      * Get allowed filters for resource.
@@ -71,6 +77,14 @@ class FilterAuthorizer extends AbstractAuthorizer
             ->reduce(function ($carry, $allowedFilters) use ($config) {
                 return $carry->intersect($allowedFilters)->merge($config['*'][$this->configKey] ?? []);
             }, collect($config[$resources[0] ?? ''][$this->configKey] ?? []))
+            ->reject(fn ($filter) => $this->isSubResourceKey($queriedResource, $filter))
+            ->values()
             ->all();
+    }
+
+    private function isSubResourceKey($queriedResource, $filter)
+    {
+        return collect($this->subResourceKeys[$queriedResource] ?? [])
+            ->contains(fn ($key) => $filter === $key || Str::startsWith($filter, $key.':'));
     }
 }

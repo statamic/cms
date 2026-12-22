@@ -20,6 +20,11 @@ class ThumbnailExtractor
         );
     }
 
+    public static function available()
+    {
+        return static::enabled() && app(Ffmpeg::class)->available();
+    }
+
     public static function cachePath()
     {
         return config(
@@ -28,17 +33,30 @@ class ThumbnailExtractor
         );
     }
 
+    public static function getFileName(Asset $asset)
+    {
+        return 'thumb_'.md5($asset->id()).'.jpg';
+    }
+
     public static function getCachePath(Asset $asset)
     {
-        $fileName = 'thumb_'.md5($asset->id()).'.jpg';
         $cacheDirectory = static::cachePath();
-        $finalPath = Path::tidy($cacheDirectory.'/'.$fileName);
+        $finalPath = Path::tidy($cacheDirectory.'/'.static::getFileName($asset));
 
         if (! file_exists($cacheDirectory)) {
             mkdir($cacheDirectory, 0755, true);
         }
 
         return $finalPath;
+    }
+
+    public static function clearThumbnail(Asset $asset)
+    {
+        $path = Path::tidy(static::cachePath().'/'.static::getFileName($asset));
+
+        if (file_exists($path)) {
+            unlink($path);
+        }
     }
 
     public static function canGenerateThumbnail(Asset $asset)

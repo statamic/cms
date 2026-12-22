@@ -91,7 +91,11 @@ class Parse
             return $val;
         }
 
-        return str_replace($matches[0], env($matches[1]), $val);
+        $replacement = in_array(strtoupper(trim(Str::before($matches[1], '='))), ['APP_KEY', 'APP_PREVIOUS_KEYS'])
+            ? ''
+            : env($matches[1]);
+
+        return str_replace($matches[0], $replacement, $val);
     }
 
     /**
@@ -109,7 +113,9 @@ class Parse
         return preg_replace_callback('/\{\{\s*config[\.:]([\w\.\:]+)\s*\}\}/', function ($matches) {
             $key = str_replace(':', '.', $matches[1]);
 
-            if (strtolower($key) === 'app.key') {
+            $lowerKey = strtolower($key);
+
+            if ($lowerKey === 'app.key' || $lowerKey === 'app.previous_keys' || str_starts_with($lowerKey, 'app.previous_keys.')) {
                 return '';
             }
 

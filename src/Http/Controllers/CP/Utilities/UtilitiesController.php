@@ -59,10 +59,6 @@ class UtilitiesController extends CpController
         if ($statamicDiv = $dom->getElementById('statamic')) {
             $content = '';
             foreach ($statamicDiv->childNodes as $node) {
-                // Skip the blade-title div
-                if ($node->nodeType === XML_ELEMENT_NODE && $node->getAttribute('id') === 'blade-title') {
-                    continue;
-                }
                 $content .= $dom->saveHTML($node);
             }
 

@@ -7,6 +7,8 @@ use Statamic\Facades\User;
 use Statamic\Http\Controllers\CP\CpController;
 use Statamic\Revisions\Revision;
 
+use function Statamic\trans as __;
+
 class RestoreEntryRevisionController extends CpController
 {
     public function __invoke(Request $request, $collection, $entry)
@@ -16,10 +18,9 @@ class RestoreEntryRevisionController extends CpController
         }
 
         /** @var $target Revision */
-        if (! $target = $entry->revision($request->revision)) {
-            dd('no such revision', $request->revision);
-            // todo: handle invalid revision reference
-        }
+        $target = $entry->revision($request->revision);
+
+        abort_unless($target, 404);
 
         if ($entry->published()) {
             $target->toWorkingCopy()->date(now())->save();

@@ -12,7 +12,7 @@ withDefaults(defineProps<{
 <template>
     <div
         class="flex-1 overflow-auto"
-        :class="{ 'p-6': !inset }"
+        :class="{ 'p-6 [--sticky-offset:calc(var(--spacing)*-6)]': !inset }"
         data-ui-stack-content
     >
         <slot />

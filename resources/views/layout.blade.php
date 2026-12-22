@@ -1,6 +1,10 @@
+@php
+    use function Statamic\trans as __;
+@endphp
+
 <!DOCTYPE html>
 <html
-    lang="{{ Statamic::cpLocale() }}"
+    lang="{{ str_replace('_', '-', Statamic::cpLocale()) }}"
     dir="{{ Statamic::cpDirection() }}"
 >
     <head>
@@ -14,10 +18,6 @@
             id="statamic"
             data-page="{{ json_encode($page ?? Statamic::nonInertiaPageData()) }}"
         >
-            <div id="blade-title" data-title="
-                @yield('title', $title ?? __('Here')) {{ Statamic::cpDirection() === 'ltr' ? '‹' : '›' }}
-                {{ __(Statamic::pro() ? config('statamic.cp.custom_cms_name', 'Statamic') : 'Statamic') }}
-            "></div>
             @yield('content')
         </div>
 

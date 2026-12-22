@@ -18,3 +18,8 @@ export { default as HasActionsMixin } from '../../components/publish/HasActions.
 export { default as resetValuesFromResponse } from '../../util/resetValuesFromResponse.js';
 export { requireElevatedSession, requireElevatedSessionIf } from '../../components/elevated-sessions';
 export { default as clone, deepClone } from '../../util/clone.js';
+export { default as debounce } from '../../util/debounce.js';
+export { default as ConnectionFields } from '../../components/forms/connections/ConnectionFields.vue';
+export { default as ConnectionList } from '../../components/forms/connections/ConnectionList.vue';
+export { default as ConnectionRules } from '../../components/forms/connections/ConnectionRules.vue';
+export { default as ConnectionSummary } from '../../components/forms/connections/ConnectionSummary.vue';

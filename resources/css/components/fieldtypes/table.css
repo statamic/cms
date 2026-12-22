@@ -3,7 +3,7 @@ Table Fieldtype
 ========================================================================== */
 
 .table-contained {
-    @apply relative mb-4 w-full rounded-lg border shadow-ui-sm outline-hidden dark:border-gray-700 with-contrast:border-gray-500 text-start;
+    @apply relative mb-4 w-full rounded-lg bg-content-bg border shadow-ui-sm outline-hidden dark:border-gray-700 with-contrast:border-gray-500 text-start;
     border-collapse: separate;
     border-spacing: 0;
     table-layout: fixed;
@@ -18,12 +18,8 @@ Table Fieldtype
                 dark:border-gray-800 dark:border-b-gray-700 with-contrast:border-gray-500
                 text-sm font-medium text-gray-900
                 dark:text-gray-100
-                -top-2
             ;
-            /* Bard field with a fixed toolbar > Table fieldtype */
-            .bard-fieldtype:has(> .bard-fixed-toolbar) .bard-content & {
-                @apply top-8;
-            }
+            top: var(--sticky-below, var(--sticky-offset));
             display: table-cell;
             position: sticky;
             text-align: left;
@@ -107,6 +103,10 @@ Table Fieldtype
                 @apply border-e-0;
             }
 
+            &:has(+ .visibility-controls) {
+                @apply border-e-0;
+            }
+
             &.table-drag-handle {
                 @apply w-3 p-2 bg-white dark:bg-gray-850;
                 &:hover {
@@ -122,9 +122,45 @@ Table Fieldtype
         @apply border-none bg-white dark:bg-gray-900 text-sm shadow-none;
     }
 
-    .row-controls {
+    /* Rich text cells: a static copy of the HTML, or the one editor while a cell is being edited. Both look alike. */
+    .table-rich-text {
+        @apply min-h-9 w-full p-2 text-sm bg-white dark:bg-gray-900 outline-hidden cursor-text whitespace-pre-wrap break-words;
+
+        a {
+            @apply text-blue-600 underline dark:text-blue-400;
+        }
+
+        /* Matches Bard's inline code. */
+        code {
+            @apply rounded-sm bg-purple-100 dark:bg-blue-900 text-purple-700 dark:text-blue-100 font-mono text-xs px-1 py-0.5;
+        }
+    }
+
+    /* On the cell's content, not the td, whose own white content would cover an inset outline. */
+    .table-rich-text.ProseMirror-focused,
+    .table-rich-text:focus-visible {
+        @apply outline-2 outline-solid -outline-offset-2 outline-blue-400;
+    }
+
+    /* Fields configured as read only get the same grey surface as other read-only controls. */
+    [data-ui-field-read-only] & tbody td:not(.table-drag-handle),
+    [data-ui-field-read-only] & tbody td .input-text,
+    [data-ui-field-read-only] & [data-ui-control]:read-only:enabled,
+    [data-ui-field-read-only] & .table-rich-text {
+        @apply not-dark:bg-gray-100 text-gray-600 dark:text-gray-500;
+    }
+
+    [data-ui-field-read-only] & .table-rich-text {
+        @apply cursor-default;
+    }
+
+    .row-controls,
+    .visibility-controls {
         @apply w-8 text-center ps-0;
         vertical-align: middle;
+    }
+
+    .row-controls {
         &:focus-within {
             @apply bg-gray-100 dark:bg-gray-700;
             button {

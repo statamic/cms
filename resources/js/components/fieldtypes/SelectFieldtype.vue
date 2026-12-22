@@ -1,5 +1,6 @@
 <template>
     <Combobox
+        :id="id"
         :clearable="config.clearable"
         :disabled="config.disabled"
         :label-html="config.label_html"
@@ -11,7 +12,7 @@
         :read-only="isReadOnly"
         :searchable="config.searchable || config.taggable"
         :taggable="config.taggable"
-        :id="id"
+        :close-on-select="(config.taggable && !options.length) || !config.multiple"
         @update:modelValue="comboboxUpdated"
     />
 </template>
@@ -24,7 +25,8 @@ import { computed } from 'vue';
 
 const emit = defineEmits(Fieldtype.emits);
 const props = defineProps(Fieldtype.props);
-const { isReadOnly, defineReplicatorPreview, update } = Fieldtype.use(emit, props);
+const { isReadOnly, defineReplicatorPreview, update, expose } = Fieldtype.use(emit, props);
+defineExpose(expose);
 
 const selectedOptions = computed(() => {
     let selections = props.value === null ? [] : props.value;

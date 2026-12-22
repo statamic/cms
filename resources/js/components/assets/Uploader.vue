@@ -2,6 +2,7 @@
 import { Upload } from 'upload';
 import { nanoid as uniqid } from 'nanoid';
 import { h } from 'vue';
+import { isFileDrag } from './isFileDrag.js';
 
 export default {
     emits: ['updated', 'upload-complete', 'error'],
@@ -14,17 +15,23 @@ export default {
             ref: 'nativeFileField',
         });
 
+        const events = this.enabled
+            ? {
+                  onDragenter: this.dragenter,
+                  onDragover: this.dragover,
+                  onDragleave: this.dragleave,
+                  onDrop: this.drop,
+              }
+            : {};
+
         return h(
             'div',
             {
                 class: 'h-full',
-                onDragenter: this.dragenter,
-                onDragover: this.dragover,
-                onDragleave: this.dragleave,
-                onDrop: this.drop,
+                ...events,
             },
             [
-                h('div', { class: { 'pointer-events-none': this.dragging } }, [
+                h('div', { class: ['h-full', { 'pointer-events-none': this.dragging }] }, [
                     fileField,
                     ...this.$slots.default({ dragging: this.enabled ? this.dragging : false }),
                 ]),
@@ -89,24 +96,31 @@ export default {
         },
 
         dragenter(e) {
+            if (!isFileDrag(e)) return;
+
             e.stopPropagation();
             e.preventDefault();
             this.dragging = true;
         },
 
         dragover(e) {
+            if (!isFileDrag(e)) return;
+
             e.stopPropagation();
             e.preventDefault();
         },
 
         dragleave(e) {
-            // When dragging over a child, the parent will trigger a dragleave.
-            if (e.target !== e.currentTarget) return;
+            // Moving between elements inside the uploader (like onto a folder) isn't leaving it. A cancelled
+            // drag or one that leaves the window has no related target, wherever it started.
+            if (e.currentTarget.contains(e.relatedTarget)) return;
 
             this.dragging = false;
         },
 
-        drop(e) {
+        drop(e, folder = this.path) {
+            if (!isFileDrag(e)) return;
+
             e.stopPropagation();
             e.preventDefault();
             this.dragging = false;
@@ -115,37 +129,37 @@ export default {
 
             // Handle DataTransferItems if browser supports dropping of folders
             if (items && items.length && items[0].webkitGetAsEntry) {
-                this.addFilesFromDataTransferItems(items);
+                this.addFilesFromDataTransferItems(items, folder);
             } else {
-                this.addFilesFromFileList(files);
+                this.addFilesFromFileList(files, folder);
             }
         },
 
-        addFilesFromFileList(files) {
+        addFilesFromFileList(files, folder) {
             for (let i = 0; i < files.length; i++) {
-                this.addFile(files[i]);
+                this.addFile(files[i], { folder });
             }
         },
 
-        addFilesFromDataTransferItems(items) {
+        addFilesFromDataTransferItems(items, folder) {
             for (let i = 0; i < items.length; i++) {
                 let item = items[i];
                 if (item.webkitGetAsEntry) {
                     const entry = item.webkitGetAsEntry();
                     if (entry?.isFile) {
-                        this.addFile(item.getAsFile());
+                        this.addFile(item.getAsFile(), { folder });
                     } else if (entry?.isDirectory) {
-                        this.addFilesFromDirectory(entry, entry.name);
+                        this.addFilesFromDirectory(entry, entry.name, folder);
                     }
                 } else if (item.getAsFile) {
                     if (item.kind === 'file' || !item.kind) {
-                        this.addFile(item.getAsFile());
+                        this.addFile(item.getAsFile(), { folder });
                     }
                 }
             }
         },
 
-        addFilesFromDirectory(directory, path) {
+        addFilesFromDirectory(directory, path, folder) {
             const reader = directory.createReader();
             const readEntries = () =>
                 reader.readEntries((entries) => {
@@ -155,11 +169,11 @@ export default {
                             entry.file((file) => {
                                 if (!file.name.startsWith('.')) {
                                     file.relativePath = path;
-                                    this.addFile(file);
+                                    this.addFile(file, { folder });
                                 }
                             });
                         } else if (entry.isDirectory) {
-                            this.addFilesFromDirectory(entry, `${path}/${entry.name}`);
+                            this.addFilesFromDirectory(entry, `${path}/${entry.name}`, folder);
                         }
                     }
                     // Handle directories with more than 100 files in Chrome
@@ -171,6 +185,10 @@ export default {
         addFile(file, data = {}) {
             if (!this.enabled) return;
 
+            this.queueFile(file, data);
+        },
+
+        queueFile(file, data = {}) {
             const id = uniqid();
             const upload = this.makeUpload(id, file, data);
 
@@ -181,6 +199,7 @@ export default {
                 percent: 0,
                 errorMessage: null,
                 errorStatus: null,
+                canOverwrite: this.can(`edit ${this.container} assets`) || this.can('configure asset containers'),
                 instance: upload,
                 retry: (opts) => this.retry(id, opts),
             });
@@ -225,14 +244,11 @@ export default {
                 container: this.container,
                 folder: this.path,
                 _token: Statamic.$config.get('csrfToken'),
+                ...data,
             };
 
             for (let key in parameters) {
                 form.append(key, parameters[key]);
-            }
-
-            for (let key in data) {
-                form.append(key, data[key]);
             }
 
             return form;
@@ -291,6 +307,7 @@ export default {
 
             upload.errorMessage = msg;
             upload.errorStatus = status;
+            upload.existingId = response?.existing;
             this.$emit('error', upload, this.uploads);
             this.processUploadQueue();
         },
@@ -300,8 +317,9 @@ export default {
         },
 
         retry(id, args) {
-            let file = this.findUpload(id).instance.form.get('file');
-            this.addFile(file, args);
+            const { form } = this.findUpload(id).instance;
+
+            this.queueFile(form.get('file'), { folder: form.get('folder'), ...args });
             this.uploads.splice(this.findUploadIndex(id), 1);
         },
     },

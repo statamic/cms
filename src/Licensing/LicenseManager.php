@@ -7,6 +7,9 @@ use Illuminate\Support\MessageBag;
 use Statamic\Events\LicensesRefreshed;
 use Statamic\Support\Arr;
 
+use function Statamic\trans as __;
+use function Statamic\trans_choice;
+
 class LicenseManager
 {
     protected $outpost;
@@ -19,7 +22,7 @@ class LicenseManager
 
     public function requestFailed()
     {
-        return (bool) $this->requestErrorCode();
+        return Arr::has($this->response(), 'error');
     }
 
     public function requestErrorCode()

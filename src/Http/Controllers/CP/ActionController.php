@@ -9,6 +9,8 @@ use Statamic\Facades\User;
 use Statamic\Support\Arr;
 use Symfony\Component\HttpFoundation\Response;
 
+use function Statamic\trans as __;
+
 abstract class ActionController extends CpController
 {
     public function run(Request $request)
@@ -49,13 +51,13 @@ abstract class ActionController extends CpController
             $successful = false;
         }
 
-        if ($redirect = $action->redirect($items, $values)) {
+        if ($successful && $redirect = $action->redirect($items, $values)) {
             return [
                 'redirect' => $redirect,
                 'bypassesDirtyWarning' => $action->bypassesDirtyWarning(),
                 'triggersFullPageRefresh' => $action->triggersFullPageRefresh(),
             ];
-        } elseif ($download = $action->download($items, $values)) {
+        } elseif ($successful && $download = $action->download($items, $values)) {
             return $download instanceof Response ? $download : response()->download($download);
         }
 

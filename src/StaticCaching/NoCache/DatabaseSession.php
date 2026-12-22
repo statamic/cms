@@ -6,7 +6,7 @@ class DatabaseSession extends Session
 {
     public function write()
     {
-        // Nothing to write. Session gets compiled by querying regions.
+        $this->storePendingRegions();
     }
 
     public function restore()
@@ -24,13 +24,27 @@ class DatabaseSession extends Session
 
     public function region(string $key): Region
     {
+        if ($region = $this->pendingRegion($key)) {
+            return $region;
+        }
+
         $region = DatabaseRegion::where('key', $key)->first();
 
         if (! $region) {
             throw new RegionNotFound($key);
         }
 
-        return unserialize($region->region, ['allowed_classes' => true]);
+        // Fall back to treating the value as a raw serialized string for rows
+        // written before base64 encoding was introduced. Strict base64_decode
+        // reliably detects legacy rows because any serialized PHP value always
+        // contains ":" or ";", neither of which are in the base64 alphabet.
+        $decoded = base64_decode($region->region, true);
+
+        if ($decoded === false) {
+            $decoded = $region->region;
+        }
+
+        return unserialize($decoded, ['allowed_classes' => true]);
     }
 
     protected function cacheRegion(Region $region)
@@ -39,7 +53,7 @@ class DatabaseSession extends Session
             'key' => $region->key(),
         ], [
             'url' => md5($this->url),
-            'region' => serialize($region),
+            'region' => base64_encode(serialize($region)),
         ]);
     }
 }

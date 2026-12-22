@@ -1,5 +1,6 @@
 <template>
     <one-or-many-sites-field
+        :id
         :handle="handle"
         :value="value"
         @update:value="update"

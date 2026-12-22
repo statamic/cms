@@ -21,15 +21,9 @@ class StringUtilities
         }
     }
 
-    protected static $methodCache = [];
-
     protected static function getMethod($text)
     {
-        if (! array_key_exists($text, self::$methodCache)) {
-            self::$methodCache[$text] = mb_strlen($text, 'utf-8') < strlen($text);
-        }
-
-        return self::$methodCache[$text];
+        return mb_strlen($text, 'utf-8') < strlen($text);
     }
 
     public static function substr($string, $start = null, $length = null)
@@ -74,11 +68,15 @@ class StringUtilities
     /**
      * Replaces PHP opening tags with their HTML-entity equivalents.
      *
-     * @param  string  $text  The content to sanitize.
+     * @param  string|null  $text  The content to sanitize.
      * @return string
      */
     public static function sanitizePhp($text)
     {
+        if ($text === null) {
+            return '';
+        }
+
         $xmlPlaceholder = '__XML_PLACEHOLDER'.Str::uuid();
         $text = str_replace('<?xml', $xmlPlaceholder, $text);
         $text = str_replace('<?', '&lt;?', $text);

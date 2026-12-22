@@ -19,6 +19,7 @@
             :read-only="isReadOnly"
             :name="slug"
             :disabled="config.disabled"
+            :input-attrs="{ dir: contentDirection }"
             @focus="$emit('focus')"
             @blur="$emit('blur')"
         >
@@ -29,7 +30,7 @@
                     variant="ghost"
                     @click="sync"
                     :loading="syncing"
-                    v-tooltip="__('Regenerate from: :field', { field: config.from })"
+                    v-tooltip="__('Regenerate from: :field', { field: sourceDisplay })"
                 />
             </template>
         </Input>
@@ -40,6 +41,7 @@
 import { data_get } from '../../bootstrap/globals';
 import Fieldtype from './Fieldtype.vue';
 import { Input, Button, Icon } from '@/components/ui';
+import { useContentDirection } from '@/composables/content-direction';
 
 export default {
     mixins: [Fieldtype],
@@ -48,6 +50,12 @@ export default {
         Input,
         Button,
         Icon,
+    },
+
+    setup() {
+        const { direction: contentDirection } = useContentDirection();
+
+        return { contentDirection };
     },
 
     data() {
@@ -77,6 +85,19 @@ export default {
             return data_get(this.publishContainer?.values, key);
         },
 
+        sourceDisplay() {
+            const handle = this.config.from || 'title';
+
+            if (this.fieldPathPrefix) return handle;
+
+            const field = (this.publishContainer?.blueprint?.tabs ?? [])
+                .flatMap((tab) => tab.sections)
+                .flatMap((section) => section.fields)
+                .find((field) => field.handle === handle);
+
+            return field?.display || handle;
+        },
+
         language() {
             if (!this.publishContainer) return;
             const targetSite = this.publishContainer.site;
@@ -104,6 +125,13 @@ export default {
 
     mounted() {
         if (this.config.required && !this.value) this.update(this.$refs.slugify.slug);
+
+        // Lets the publish form know whether the user has taken ownership of the slug.
+        this.$watch(
+            () => this.$refs.slugify.shouldSlugify,
+            (auto) => this.updateMeta({ ...this.meta, auto }),
+            { immediate: true },
+        );
     },
 
     methods: {

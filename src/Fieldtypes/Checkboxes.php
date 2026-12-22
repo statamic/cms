@@ -2,13 +2,19 @@
 
 namespace Statamic\Fieldtypes;
 
+use Faker\Generator;
 use Statamic\Fields\Fieldtype;
+use Statamic\Fields\SampleValue;
+use Statamic\Fieldtypes\Concerns\MigratesLegacyInlineConfig;
+
+use function Statamic\trans as __;
 
 class Checkboxes extends Fieldtype
 {
     use HasSelectOptions {
         process as traitProcess;
     }
+    use MigratesLegacyInlineConfig;
 
     protected $categories = ['controls'];
     protected $selectableInForms = true;
@@ -26,6 +32,7 @@ class Checkboxes extends Fieldtype
                         'type' => 'array',
                         'expand' => true,
                         'value_header' => __('Label').' ('.__('Optional').')',
+                        'add_button' => __('Add Option'),
                         'field' => [
                             'type' => 'text',
                         ],
@@ -35,10 +42,12 @@ class Checkboxes extends Fieldtype
             [
                 'display' => __('Appearance'),
                 'fields' => [
-                    'inline' => [
-                        'display' => __('Inline'),
-                        'instructions' => __('statamic::fieldtypes.checkboxes.config.inline'),
-                        'type' => 'toggle',
+                    'appearance' => [
+                        'display' => __('Appearance'),
+                        'instructions' => __('statamic::fieldtypes.checkboxes.config.appearance'),
+                        'type' => 'control_appearance',
+                        'default' => 'default',
+                        'control' => 'checkbox',
                     ],
                 ],
             ],
@@ -71,5 +80,15 @@ class Checkboxes extends Fieldtype
             ->reject(fn ($value) => $value === null)
             ->values()
             ->all();
+    }
+
+    public function previewValue(): mixed
+    {
+        return array_slice(SampleValue::optionKeys($this->field()), 0, 1);
+    }
+
+    public function fakeValue(Generator $faker): mixed
+    {
+        return SampleValue::randomKeys(SampleValue::optionKeys($this->field()), $faker);
     }
 }

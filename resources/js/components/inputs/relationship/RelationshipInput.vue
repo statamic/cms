@@ -1,7 +1,7 @@
 <template>
     <div class="relationship-input @container w-full" :class="{ 'relationship-input-empty': items.length == 0 }">
         <RelationshipSelectField
-            v-if="!initializing && usesSelectField"
+            v-if="showSelectDropdown"
             :config="config"
             :items="items"
             :multiple="maxItems > 1"
@@ -20,9 +20,17 @@
 
         <template v-if="shouldShowSelectedItems">
             <div
+                v-if="readOnly && items.length === 0 && !usesSelectField"
+                class="rounded-lg border border-dashed border-gray-300 bg-gray-50 px-3 py-3 text-center text-sm text-gray-400 dark:border-gray-600 dark:bg-gray-900 dark:text-gray-400"
+                data-relationship-readonly-empty
+            >
+                {{ __('None') }}
+            </div>
+            <div
                 v-if="items.length"
                 ref="items"
-                :class="{ 'mt-2': usesSelectField && items.length }"
+                class="relationship-input-items h-full"
+                :class="{ 'mt-2': showSelectDropdown && items.length }"
             >
                 <component
                     :is="itemComponent"
@@ -79,7 +87,6 @@
                     :filters-url="filtersUrl"
                     :selections-url="selectionsUrl"
                     :site="site"
-                    :initial-columns="columns"
                     :initial-sort-column="initialSortColumn"
                     :initial-sort-direction="initialSortDirection"
                     :initial-selections="value"
@@ -108,12 +115,25 @@ import { Button, Icon, Stack } from '@/components/ui';
 import { router } from '@inertiajs/vue3';
 import axios from 'axios';
 
+const inFlightRequests = new Map();
+
+function detachFromInFlightRequest(component) {
+    const entry = component._activeRequest;
+    if (!entry) return;
+    component._activeRequest = null;
+    entry.subscribers--;
+    if (entry.subscribers > 0) return;
+    entry.controller.abort();
+    if (inFlightRequests.get(entry.cacheKey) === entry) {
+        inFlightRequests.delete(entry.cacheKey);
+    }
+}
+
 export default {
     props: {
         canCreate: { type: Boolean },
         canEdit: { type: Boolean },
         canReorder: { type: Boolean },
-        columns: { type: Array, default: () => [] },
         config: { type: Object },
         creatables: { type: Array },
         data: { type: Array },
@@ -161,12 +181,19 @@ export default {
             loading: true,
             inline: false,
             sortable: null,
-            abortController: null,
             removeNavigationListener: null,
         };
     },
 
     computed: {
+        /** Select combobox: hidden in read-only single-select when items render below (avoids double height). */
+        showSelectDropdown() {
+            if (this.initializing || !this.usesSelectField) return false;
+            if (this.readOnly && this.maxItems === 1 && this.items.length > 0) return false;
+
+            return true;
+        },
+
         icon() {
             if (this.config.type === 'taxonomies') {
                 return 'add-tag';
@@ -238,7 +265,9 @@ export default {
         shouldShowSelectedItems() {
             if (this.initializing) return false;
 
-            if (this.usesSelectField && this.maxItems === 1) return false;
+            // Hide duplicate stack under single-select combobox while editing; keep it in read-only
+            // so the selected item(s) stay visible when the combobox is disabled.
+            if (this.usesSelectField && this.maxItems === 1 && !this.readOnly) return false;
 
             return true;
         },
@@ -246,7 +275,7 @@ export default {
 
     created() {
         this.removeNavigationListener = router.on('before', () => {
-            if (this.abortController) this.abortController.abort();
+            detachFromInFlightRequest(this);
         });
     },
 
@@ -260,7 +289,7 @@ export default {
     },
 
     beforeUnmount() {
-        if (this.abortController) this.abortController.abort();
+        detachFromInFlightRequest(this);
         if (this.removeNavigationListener) this.removeNavigationListener();
         if (this.sortable) {
             this.sortable.destroy();
@@ -287,6 +316,16 @@ export default {
             this.$emit('item-data-updated', data);
         },
 
+        value(value) {
+            if (this.initializing || this.loading) return;
+
+            // A value set from outside (e.g. a save response normalizing a typed term) may
+            // reference an id we have no data for yet, which would render as a raw id.
+            if (value?.some((selection) => !this.data?.find((item) => item.id == selection))) {
+                this.getDataForSelections(value);
+            }
+        },
+
         items(items, oldItems) {
             if (items.length > 0 && oldItems.length === 0) {
                 if (this.canReorder) {
@@ -306,9 +345,10 @@ export default {
             this.update([...this.value.slice(0, index), ...this.value.slice(index + 1)]);
         },
 
-	    openSelector() {
-			this.isSelecting = true;
-	    },
+        openSelector() {
+            if (this.readOnly) return;
+            this.isSelecting = true;
+        },
 
         selectionsUpdated(selections) {
             this.getDataForSelections(selections).then(() => {
@@ -328,19 +368,39 @@ export default {
         getDataForSelections(selections) {
             this.loading = true;
 
-            if (this.abortController) this.abortController.abort();
-            this.abortController = new AbortController();
+            detachFromInFlightRequest(this);
 
-            return this.$axios
-                .post(this.itemDataUrl, { site: this.site, selections }, { signal: this.abortController.signal })
+            const cacheKey = JSON.stringify([this.itemDataUrl, this.site, selections?.slice().sort()]);
+            let entry = inFlightRequests.get(cacheKey);
+
+            if (!entry) {
+                const controller = new AbortController();
+                entry = { cacheKey, controller, subscribers: 0 };
+                entry.promise = this.$axios
+                    .post(this.itemDataUrl, { site: this.site, selections }, { signal: controller.signal })
+                    .finally(() => {
+                        if (inFlightRequests.get(cacheKey) === entry) {
+                            inFlightRequests.delete(cacheKey);
+                        }
+                    });
+                inFlightRequests.set(cacheKey, entry);
+            }
+
+            entry.subscribers++;
+            this._activeRequest = entry;
+
+            return entry.promise
                 .then((response) => {
+                    if (this._activeRequest !== entry) return;
                     this.$emit('item-data-updated', response.data.data);
                 })
                 .catch((e) => {
                     if (axios.isCancel(e)) return;
+                    if (this._activeRequest !== entry) return;
                     throw e;
                 })
                 .finally(() => {
+                    if (this._activeRequest !== entry) return;
                     this.loading = false;
                 });
         },
@@ -369,11 +429,13 @@ export default {
         },
 
         itemCreated(item) {
+            if (this.readOnly) return;
             this.$emit('item-data-updated', [...this.data, item]);
             this.update([...this.value, item.id]);
         },
 
         selectFieldSelected(selectedItemData) {
+            if (this.readOnly) return;
             this.$emit('item-data-updated', selectedItemData);
             this.update(selectedItemData.map((item) => item.id));
         },

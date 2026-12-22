@@ -7,6 +7,7 @@ use Facades\Statamic\API\ResourceAuthorizer;
 use Facades\Statamic\CP\LivePreview;
 use Facades\Statamic\Fields\BlueprintRepository;
 use Facades\Tests\Factories\EntryFactory;
+use Orchestra\Testbench\Attributes\DefineEnvironment;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\Attributes\Test;
@@ -91,7 +92,7 @@ GQL;
 
     #[Test]
     #[DataProvider('findEventOneByArgProvider')]
-    public function it_cannot_query_against_non_allowed_sub_resource_with_other_args($arg)
+    public function it_does_not_find_entries_in_non_allowed_sub_resources_with_other_args($arg)
     {
         $query = <<<"GQL"
 {
@@ -109,19 +110,8 @@ GQL;
         $this
             ->withoutExceptionHandling()
             ->post('/graphql', ['query' => $query])
-            ->assertJson([
-                'errors' => [[
-                    'message' => 'validation',
-                    'extensions' => [
-                        'validation' => [
-                            'collection' => ['Forbidden: events'],
-                        ],
-                    ],
-                ]],
-                'data' => [
-                    'entry' => null,
-                ],
-            ]);
+            ->assertGqlOk()
+            ->assertExactJson(['data' => ['entry' => null]]);
     }
 
     #[Test]
@@ -269,13 +259,9 @@ GQL;
     }
 
     #[Test]
+    #[DefineEnvironment('useMultipleSites')]
     public function it_queries_an_entry_in_a_specific_site()
     {
-        $this->setSites([
-            'en' => ['url' => 'http://localhost/', 'locale' => 'en'],
-            'fr' => ['url' => 'http://localhost/fr/', 'locale' => 'fr'],
-        ]);
-
         Collection::find('events')->routes('/events/{slug}')->sites(['en', 'fr'])->save();
 
         EntryFactory::collection('events')->locale('fr')->origin('4')->id('44')->slug('event-two')->create();
@@ -372,7 +358,7 @@ GQL;
 GQL;
 
         FilterAuthorizer::shouldReceive('allowedForSubResources')
-            ->with('graphql', 'collections', 'blog')
+            ->with('graphql', 'collections', '*')
             ->andReturn([])
             ->once();
 
@@ -413,7 +399,7 @@ GQL;
 GQL;
 
         FilterAuthorizer::shouldReceive('allowedForSubResources')
-            ->with('graphql', 'collections', 'blog')
+            ->with('graphql', 'collections', '*')
             ->andReturn(['status'])
             ->once();
 
@@ -445,7 +431,7 @@ GQL;
 GQL;
 
         FilterAuthorizer::shouldReceive('allowedForSubResources')
-            ->with('graphql', 'collections', 'blog')
+            ->with('graphql', 'collections', '*')
             ->andReturn(['status'])
             ->once();
 
@@ -482,7 +468,7 @@ GQL;
 GQL;
 
         FilterAuthorizer::shouldReceive('allowedForSubResources')
-            ->with('graphql', 'collections', 'blog')
+            ->with('graphql', 'collections', '*')
             ->andReturn(['title'])
             ->once();
 
@@ -623,6 +609,14 @@ GQL;
             ->assertJson(['errors' => [[
                 'message' => 'Cannot query field "one" on type "EntryInterface". Did you mean to use an inline fragment on "Entry_Blog_ArtDirected"?',
             ]]]);
+    }
+
+    protected function useMultipleSites()
+    {
+        $this->setSites([
+            'en' => ['url' => 'http://localhost/', 'locale' => 'en'],
+            'fr' => ['url' => 'http://localhost/fr/', 'locale' => 'fr'],
+        ]);
     }
 
     private function createStructuredCollection()
@@ -830,6 +824,233 @@ GQL;
         $this
             ->withoutExceptionHandling()
             ->post('/graphql?token=test-token', ['query' => $query])
+            ->assertGqlOk()
+            ->assertExactJson(['data' => ['entry' => null]]);
+    }
+
+    #[Test]
+    public function it_can_filter_entry_using_filters_allowed_for_the_given_collection()
+    {
+        config()->set('statamic.graphql.resources.collections', [
+            'blog' => ['enabled' => true, 'allowed_filters' => ['title']],
+            'events' => ['enabled' => true],
+        ]);
+
+        $query = <<<'GQL'
+{
+    entry(collection: "blog", id: "1", filter: { title: { contains: "Standard" } }) {
+        title
+    }
+}
+GQL;
+
+        $this
+            ->withoutExceptionHandling()
+            ->post('/graphql', ['query' => $query])
+            ->assertGqlOk()
+            ->assertExactJson(['data' => ['entry' => [
+                'title' => 'Standard Blog Post',
+            ]]]);
+    }
+
+    #[Test]
+    public function it_only_allows_filters_allowed_for_all_collections_when_no_collection_is_given()
+    {
+        config()->set('statamic.graphql.resources.collections', [
+            'blog' => ['enabled' => true, 'allowed_filters' => ['title']],
+            'events' => ['enabled' => true],
+        ]);
+
+        $query = <<<'GQL'
+{
+    entry(id: "1", filter: { title: { contains: "Standard" } }) {
+        title
+    }
+}
+GQL;
+
+        $this
+            ->withoutExceptionHandling()
+            ->post('/graphql', ['query' => $query])
+            ->assertJson([
+                'errors' => [[
+                    'message' => 'validation',
+                    'extensions' => [
+                        'validation' => [
+                            'filter' => ['Forbidden: title'],
+                        ],
+                    ],
+                ]],
+                'data' => [
+                    'entry' => null,
+                ],
+            ]);
+    }
+
+    #[Test]
+    public function it_forbids_filters_that_are_not_allowed_even_when_no_entry_matches()
+    {
+        EntryFactory::collection('blog')
+            ->id('6')
+            ->slug('that-was-so-rad')
+            ->data(['title' => 'That was so rad!'])
+            ->published(false)
+            ->create();
+
+        $query = <<<'GQL'
+{
+    entry(id: "6", filter: { title: { starts_with: "Nope" }, status: "draft" }) {
+        title
+    }
+}
+GQL;
+
+        $this
+            ->withoutExceptionHandling()
+            ->post('/graphql', ['query' => $query])
+            ->assertJson([
+                'errors' => [[
+                    'message' => 'validation',
+                    'extensions' => [
+                        'validation' => [
+                            'filter' => ['Forbidden: title, status'],
+                        ],
+                    ],
+                ]],
+                'data' => [
+                    'entry' => null,
+                ],
+            ]);
+    }
+
+    #[Test]
+    public function it_does_not_find_unpublished_entries_using_allowed_filters()
+    {
+        config()->set('statamic.graphql.resources.collections', [
+            '*' => ['enabled' => true, 'allowed_filters' => ['title']],
+        ]);
+
+        EntryFactory::collection('blog')
+            ->id('6')
+            ->slug('that-was-so-rad')
+            ->data(['title' => 'That was so rad!'])
+            ->published(false)
+            ->create();
+
+        $query = <<<'GQL'
+{
+    entry(id: "6", filter: { title: { starts_with: "That" } }) {
+        title
+    }
+}
+GQL;
+
+        $this
+            ->withoutExceptionHandling()
+            ->post('/graphql', ['query' => $query])
+            ->assertGqlOk()
+            ->assertExactJson(['data' => ['entry' => null]]);
+    }
+
+    #[Test]
+    public function it_cannot_filter_entry_by_collection()
+    {
+        config()->set('statamic.graphql.resources.collections', [
+            'blog' => ['enabled' => true, 'allowed_filters' => ['collection', 'title']],
+            'events' => false,
+        ]);
+
+        $query = <<<'GQL'
+{
+    entry(filter: { collection: "events", title: { starts_with: "Event" } }) {
+        title
+    }
+}
+GQL;
+
+        $this
+            ->withoutExceptionHandling()
+            ->post('/graphql', ['query' => $query])
+            ->assertJson([
+                'errors' => [[
+                    'message' => 'validation',
+                    'extensions' => [
+                        'validation' => [
+                            'filter' => ['Forbidden: collection'],
+                        ],
+                    ],
+                ]],
+                'data' => [
+                    'entry' => null,
+                ],
+            ]);
+    }
+
+    #[Test]
+    public function it_shows_unpublished_entries_with_token_when_querying_by_collection_and_filter()
+    {
+        config()->set('statamic.graphql.resources.collections', [
+            'blog' => ['enabled' => true, 'allowed_filters' => ['slug']],
+            'events' => ['enabled' => true],
+        ]);
+
+        $entry = EntryFactory::collection('blog')
+            ->id('6')
+            ->slug('that-was-so-rad')
+            ->data(['title' => 'That was so rad!'])
+            ->published(false)
+            ->create();
+
+        LivePreview::tokenize('test-token', $entry);
+
+        $query = <<<'GQL'
+{
+    entry(collection: "blog", filter: { slug: "that-was-so-rad" }) {
+        id
+        title
+    }
+}
+GQL;
+
+        $this
+            ->withoutExceptionHandling()
+            ->post('/graphql', ['query' => $query])
+            ->assertGqlOk()
+            ->assertExactJson(['data' => ['entry' => null]]);
+
+        $this
+            ->withoutExceptionHandling()
+            ->post('/graphql?token=test-token', ['query' => $query])
+            ->assertGqlOk()
+            ->assertExactJson(['data' => ['entry' => [
+                'id' => '6',
+                'title' => 'That was so rad!',
+            ]]]);
+    }
+
+    #[Test]
+    public function it_does_not_return_entries_outside_the_allowed_collections()
+    {
+        config()->set('statamic.graphql.resources.collections', [
+            'blog' => ['enabled' => true],
+            'events' => false,
+        ]);
+
+        FilterAuthorizer::shouldReceive('allowedForSubResources')
+            ->with('graphql', 'collections', '*')
+            ->andReturn(['collections']);
+
+        $query = <<<'GQL'
+{
+    entry(id: "3", filter: { collections: { in: ["events"] } }) {
+        title
+    }
+}
+GQL;
+
+        $this
+            ->withoutExceptionHandling()
+            ->post('/graphql', ['query' => $query])
             ->assertGqlOk()
             ->assertExactJson(['data' => ['entry' => null]]);
     }

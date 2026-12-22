@@ -7,6 +7,7 @@ import { colorMode as colorModeApi } from '@api';
 // Addons
 import 'codemirror/addon/edit/matchbrackets';
 import 'codemirror/addon/display/fullscreen';
+import 'codemirror/addon/display/placeholder';
 import 'codemirror/addon/display/rulers';
 
 // Keymaps
@@ -51,7 +52,7 @@ const props = defineProps({
     lineNumbers: { type: Boolean, default: true },
     /** When `true`, long lines will wrap */
     lineWrapping: { type: Boolean, default: true },
-    /** The syntax highlighting mode. Options: `clike`, `css`, `diff`, `go`, `haml`, `handlebars`, `htmlmixed`, `less`, `markdown`, `gfm`, `nginx`, `text/x-java`, `javascript`, `jsx`, `text/x-objectivec`, `php`, `python`, `ruby`, `scss`, `shell`, `sql`, `twig`, `vue`, `xml`, `yaml-frontmatter` */
+    /** The syntax highlighting mode. Options: `clike`, `css`, `diff`, `go`, `haml`, `handlebars`, `htmlmixed`, `less`, `markdown`, `gfm`, `nginx`, `text/x-java`, `javascript`, `application/json`, `application/ld+json`, `jsx`, `text/x-objectivec`, `php`, `python`, `ruby`, `scss`, `shell`, `sql`, `twig`, `vue`, `xml`, `yaml-frontmatter` */
     mode: { type: String, default: 'javascript' },
     /** The controlled value of the code editor */
     modelValue: { type: String, default: '' },
@@ -64,6 +65,8 @@ const props = defineProps({
     tabSize: { type: Number, required: false },
     /** Theme of the code editor. Options: `system`, `light`, `dark` */
     colorMode: { type: String, default: 'system' },
+    /** Placeholder shown when the editor is empty */
+    placeholder: { type: String, default: '' },
     /** Title displayed in fullscreen mode */
     title: { type: String, default: () => __('Code Editor') },
 });
@@ -82,6 +85,8 @@ const modes = ref([
     { value: 'nginx', label: 'Nginx' },
     { value: 'text/x-java', label: 'Java' },
     { value: 'javascript', label: 'JavaScript' },
+    { value: 'application/json', label: 'JSON' },
+    { value: 'application/ld+json', label: 'JSON-LD' },
     { value: 'jsx', label: 'JSX' },
     { value: 'text/x-objectivec', label: 'Objective-C' },
     { value: 'php', label: 'PHP' },
@@ -130,6 +135,7 @@ function initCodeMirror() {
     codemirror.value = markRaw(
         CodeMirror(codemirrorElement.value, {
             value: props.modelValue || '',
+            placeholder: props.placeholder,
             mode: props.mode,
             direction: document.querySelector('html').getAttribute('dir') ?? 'ltr',
             addModeClass: true,
@@ -178,9 +184,12 @@ function initVisibilityObserver() {
 }
 
 watch(
-    () => props.disabled,
-    (value) => {
-        codemirror.value?.setOption('readOnly', value ? 'nocursor' : false);
+    () => [props.disabled, props.readOnly],
+    () => {
+        codemirror.value?.setOption(
+            'readOnly',
+            props.disabled || props.readOnly ? 'nocursor' : false,
+        );
     },
     { immediate: true },
 );
@@ -253,16 +262,35 @@ function toggleFullscreen() {
     fullScreenMode.value = !fullScreenMode.value;
 }
 
+let fullScreenOpener = null;
+
 watch(
     () => fullScreenMode.value,
     (fullScreenMode) => {
+        if (fullScreenMode) fullScreenOpener = document.activeElement;
+
         codemirror.value.setOption('fullScreen', fullScreenMode);
 
         if (!fullScreenMode) {
             codemirrorElement.value.removeAttribute('style');
+            returnFocusFromFullscreen();
         }
     },
 );
+
+// Back into the editor, where CodeMirror keeps the cursor, or to whatever opened fullscreen when the editor can't take focus
+function returnFocusFromFullscreen() {
+    const opener = fullScreenOpener;
+    fullScreenOpener = null;
+
+    nextTick(() => {
+        if (!props.readOnly && !props.disabled) {
+            codemirror.value?.focus();
+        } else if (opener?.isConnected && opener !== document.body) {
+            opener.focus();
+        }
+    });
+}
 </script>
 
 <template>
@@ -274,6 +302,7 @@ watch(
                 'shadow-ui-sm appearance-none antialiased disabled:shadow-none',
                 themeClass,
                 { 'code-fullscreen': fullScreenMode },
+                readOnly ? 'read-only-field:not-dark:bg-gray-100 read-only-field:not-dark:shadow-none' : '',
             ]"
         >
             <publish-field-fullscreen-header
@@ -288,6 +317,7 @@ watch(
                     v-if="allowModeSelection"
                     :options="modes"
                     :disabled="disabled"
+                    :adaptive-width="true"
                     :model-value="mode"
                     @update:modelValue="$emit('update:mode', $event)"
                 />
@@ -305,6 +335,7 @@ watch(
                         v-if="allowModeSelection"
                         :options="modes"
                         :disabled="disabled"
+                        :adaptive-width="true"
                         :model-value="mode"
                         searchable
                         @update:modelValue="$emit('update:mode', $event)"
@@ -313,7 +344,14 @@ watch(
                     <span v-else v-text="modeLabel" class="font-mono text-xs text-gray-700 dark:text-gray-300" />
                 </div>
             </div>
-            <div ref="codemirrorElement" class="font-mono text-xs border border-gray-300 dark:border dark:border-gray-700 dark:bg-gray-900 rounded-lg [&_.CodeMirror]:rounded-lg" :class="{ 'dark:border-t-0 rounded-t-none [&_.CodeMirror]:rounded-t-none': showToolbar }"></div>
+            <div
+                ref="codemirrorElement"
+                class="font-mono text-xs border border-gray-300 dark:border dark:border-gray-700 dark:bg-gray-900 rounded-lg [&_.CodeMirror]:rounded-lg"
+                :class="{
+                    'dark:border-t-0 rounded-t-none [&_.CodeMirror]:rounded-t-none': showToolbar,
+                    'border-dashed with-contrast:border-gray-500 dark:border-gray-700': readOnly,
+                }"
+            ></div>
         </div>
     </portal>
 </template>

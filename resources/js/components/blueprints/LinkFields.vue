@@ -24,12 +24,12 @@
                             @update:modelValue="reference = $event"
                         >
                             <template #option="option">
-                                <div class="flex items-center">
+                                <div class="flex items-center text-start w-full">
                                     <span
                                         v-text="option.fieldset"
-                                        class="text-2xs text-gray-500 dark:text-gray-300 ltr:mr-2 rtl:ml-2"
+                                        class="text-2xs line-clamp-2 text-gray-500 dark:text-gray-300 ltr:mr-2 rtl:ml-2 max-w-[50%]"
                                     />
-                                    <span v-text="option.label" />
+                                    <span class="text-xs line-clamp-2" v-text="option.label" />
                                 </div>
                             </template>
                             <template #no-options>
@@ -83,6 +83,18 @@
                         <Input v-model="importPrefix" :placeholder="__('e.g. hero_')" />
                     </Field>
 
+                    <Field
+                        v-if="canChooseSectionBehavior"
+                        :label="__('Section Behavior')"
+                        :instructions="__('messages.fieldset_import_section_behavior_instructions')"
+                        class="mt-6"
+                    >
+                        <RadioGroup v-model="sectionBehavior">
+                            <Radio :label="__('Preserve')" :description="__('Keep imported sections as-is.')" value="preserve" />
+                            <Radio :label="__('Flatten')" :description="__('Merge all fields into this section.')" value="flatten" />
+                        </RadioGroup>
+                    </Field>
+
                     <Button
                         class="w-full mt-6"
                         variant="primary"
@@ -98,11 +110,14 @@
 
 <script>
 import { nanoid as uniqid } from 'nanoid';
-import { Combobox, Button, Input, Heading, Field, Stack, StackClose } from '@/components/ui';
+import { Combobox, Button, Input, Heading, Field, Stack, StackClose, RadioGroup, Radio } from '@/components/ui';
 import { usePage } from '@inertiajs/vue3';
+import PreservesImportedSections from './PreservesImportedSections.js';
 
 export default {
-    components: { Heading, Combobox, Button, Input, Field, Stack, StackClose },
+    mixins: [PreservesImportedSections],
+
+    components: { Heading, Combobox, Button, Input, Field, Stack, StackClose, RadioGroup, Radio },
 
     props: {
         excludeFieldset: String,
@@ -134,6 +149,7 @@ export default {
             reference: null,
             fieldset: null,
             importPrefix: null,
+            sectionBehavior: 'preserve',
             fieldSuggestions,
             fieldsetSuggestions: fieldsets.map((fieldset) => ({
                 value: fieldset.handle,
@@ -141,6 +157,26 @@ export default {
             })),
             fieldsets,
         };
+    },
+
+    computed: {
+        selectedFieldsetHasSections() {
+            if (!this.fieldset) return false;
+
+            return this.fieldsets.find((f) => f.handle === this.fieldset)?.has_sections === true;
+        },
+
+        canChooseSectionBehavior() {
+            return this.selectedFieldsetHasSections && this.canPreserveImportedSections;
+        },
+    },
+
+    watch: {
+        fieldset() {
+            if (!this.selectedFieldsetHasSections) {
+                this.sectionBehavior = 'preserve';
+            }
+        },
     },
 
     mounted() {
@@ -171,12 +207,18 @@ export default {
         },
 
         linkFieldset() {
-            this.linkAndClose({
+            const field = {
                 _id: uniqid(),
                 type: 'import',
                 fieldset: this.fieldset,
                 prefix: this.importPrefix,
-            });
+            };
+
+            if (this.canChooseSectionBehavior) {
+                field.section_behavior = this.sectionBehavior;
+            }
+
+            this.linkAndClose(field);
         },
 
         linkAndClose(field) {
@@ -185,6 +227,7 @@ export default {
             this.reference = null;
             this.fieldset = null;
             this.importPrefix = null;
+            this.sectionBehavior = 'preserve';
         },
 
         addToCommandPalette() {

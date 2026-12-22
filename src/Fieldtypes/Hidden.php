@@ -4,6 +4,8 @@ namespace Statamic\Fieldtypes;
 
 use Statamic\Fields\Fieldtype;
 
+use function Statamic\trans as __;
+
 class Hidden extends Fieldtype
 {
     protected $categories = ['special'];
@@ -22,5 +24,10 @@ class Hidden extends Fieldtype
                 ],
             ],
         ];
+    }
+
+    public function previewValue(): mixed
+    {
+        return $this->field()->defaultValue();
     }
 }

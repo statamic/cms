@@ -1,4 +1,4 @@
-<script setup>
+<script setup lang="ts">
 import { cva } from 'cva';
 import {
     ComboboxAnchor,
@@ -9,74 +9,140 @@ import {
     ComboboxRoot,
     ComboboxTrigger,
     ComboboxPortal,
-    ComboboxViewport,
     ComboboxVirtualizer,
     FocusScope
 } from 'reka-ui';
-import { computed, nextTick, ref, useAttrs, useTemplateRef, watch } from 'vue';
+import { computed, nextTick, ref, toRef, useAttrs, useTemplateRef, watch } from 'vue';
 import { twMerge } from 'tailwind-merge';
 import Button from '../Button/Button.vue';
 import Icon from '../Icon/Icon.vue';
 import Badge from '../Badge.vue';
 import fuzzysort from 'fuzzysort';
-import DOMPurify from 'dompurify';
+import DOMPurify, { type Config } from 'dompurify';
 import { SortableList } from '@/components/sortable/Sortable.js';
-import Scrollbar from "@ui/Combobox/Scrollbar.vue";
+import { useUiFieldId } from '@/composables/ui-field-id.js';
 
-const emit = defineEmits(['update:modelValue', 'search', 'selected', 'added']);
+type OptionValue = string | number;
 
-const props = defineProps({
-	id: { type: String },
-	/** When `true`, the selected value will be clearable. */
-	clearable: { type: Boolean, default: false },
-	/** When `true`, the options dropdown will close after selecting an option. */
-	closeOnSelect: { type: Boolean, default: undefined },
-	disabled: { type: Boolean, default: false },
-	/** When `true`, the focus outline will be more discrete. */
-	discreteFocusOutline: { type: Boolean, default: false },
-	/** Icon name. [Browse available icons](/?path=/story/components-icon--all-icons) */
-	icon: { type: String, default: null },
-	/** When `true`, the Combobox will avoid filtering options, allowing you to handle filtering yourself by listening to the `search` event and updating the `options` prop. */
-	ignoreFilter: { type: Boolean, default: false },
-	/** When `true`, the option labels will be rendered with `v-html` instead of `v-text`. */
-	labelHtml: { type: Boolean, default: false },
-	/** The maximum number of selectable options. */
-	maxSelections: { type: Number, default: null },
-	/** The controlled value of the select. */
-	modelValue: { type: [Object, String, Number], default: null },
-	/** When `true`, multiple options are allowed. */
-	multiple: { type: Boolean, default: false },
-	/** Key of the option's label in the option's object. */
-	optionLabel: { type: String, default: 'label' },
-	/** Array of option objects */
-	options: { type: Array, default: () => [] },
-	/** Key of the option's value in the option's object. */
-	optionValue: { type: String, default: 'value' },
-	placeholder: { type: String, default: () => __('Select...') },
-	readOnly: { type: Boolean, default: false },
-	/** When `true`, the options will be searchable. */
-	searchable: { type: Boolean, default: true },
-	/** Controls the size of the select. <br><br> Options: `xs`, `sm`, `base`, `lg`, `xl` */
-	size: { type: String, default: 'base' },
-	/** When `true`, additional options can be added by typing in the search input and pressing enter. */
-	taggable: { type: Boolean, default: false },
-	/** Controls the appearance of the select. <br><br> Options: `default`, `filled`, `ghost`, `subtle` */
-	variant: { type: String, default: 'default' },
+type ModelValue = OptionValue | OptionValue[] | null;
+
+interface Option {
+    /** Icon name displayed next to the label. */
+    icon?: string;
+    /** Image URL displayed next to the label. */
+    image?: string;
+    /** Set on the "Add" option shown while searching a `taggable` combobox. */
+    create?: boolean;
+    /** The label and value live under the keys set by `optionLabel` and `optionValue`. */
+    [key: string]: any;
+}
+
+interface Props {
+    /** When `true`, the dropdown will expand to fit longer option labels. Not recommended for large datasets. */
+    adaptiveWidth?: boolean;
+    /** The preferred alignment against the trigger. May change when collisions occur. <br><br> Options: `start`, `center`, `end` */
+    align?: 'start' | 'center' | 'end';
+    /** When `true`, the selected value will be clearable. */
+    clearable?: boolean;
+    /** When `true`, the options dropdown will close after selecting an option. */
+    closeOnSelect?: boolean;
+    disabled?: boolean;
+    /** When `true`, a `taggable` combobox only shows its search input while the dropdown is open, so the selected option is displayed while it's closed. */
+    hideInputWhenClosed?: boolean;
+    /** When `true`, the focus outline will be more discrete. */
+    discreteFocusOutline?: boolean;
+    /** Icon name. [Browse available icons](/?path=/story/components-icon--all-icons) */
+    icon?: string | null;
+    /** ID attribute for the input element. Inherits from parent `Field` when omitted. */
+    id?: string | null;
+    /** When `true`, the Combobox will avoid filtering options, allowing you to handle filtering yourself by listening to the `search` event and updating the `options` prop. */
+    ignoreFilter?: boolean;
+    /** When `true`, the option labels will be rendered with `v-html` instead of `v-text`. */
+    labelHtml?: boolean;
+    /** The maximum number of selectable options. */
+    maxSelections?: number | null;
+    /** The controlled value of the combobox. A single option value, or an array of option values when `multiple` is `true`. */
+    modelValue?: ModelValue;
+    /** When `true`, multiple options are allowed. */
+    multiple?: boolean;
+    /** Key of the option's label in the option's object. */
+    optionLabel?: string;
+    /** Array of option objects, like `{ label: 'Apple', value: 'apple' }`. The label and value keys can be changed with `optionLabel` and `optionValue`. Options may also have an `icon` name or an `image` URL. */
+    options?: Option[];
+    /** Key of the option's value in the option's object. */
+    optionValue?: string;
+    /** The delimiter used to split pasted text into multiple tags. Only used when `taggable` is `true`. */
+    pasteDelimiter?: string;
+    placeholder?: string;
+    readOnly?: boolean;
+    /** When `true`, the options will be searchable. */
+    searchable?: boolean;
+    /** Keys of the option object to search against. Defaults to just `optionLabel`. */
+    searchKeys?: string[] | null;
+    /** Determines if the dropdown should open */
+    shouldOpenDropdown?: (open: boolean) => boolean;
+    /** Controls the size of the combobox. <br><br> Options: `xs`, `sm`, `base`, `lg`, `xl` */
+    size?: 'xs' | 'sm' | 'base' | 'lg' | 'xl';
+    /** When `true`, additional options can be added by typing in the search input and pressing enter. */
+    taggable?: boolean;
+    /** Controls the appearance of the combobox. <br><br> Options: `default`, `filled`, `ghost`, `subtle` */
+    variant?: 'default' | 'filled' | 'ghost' | 'subtle';
+    /** When `true`, skip the elevated z-index override while a modal/stack is open. Use when this combobox can remain open behind an unrelated overlay (e.g. a confirmation modal). */
+    excludeZManipulation?: boolean;
+}
+
+const emit = defineEmits<{
+    'update:modelValue': [value: ModelValue];
+    search: [query: string, loading: () => void];
+    selected: [value: OptionValue];
+    added: [value: OptionValue];
+}>();
+
+const props = withDefaults(defineProps<Props>(), {
+    adaptiveWidth: false,
+    align: 'start',
+    clearable: false,
+    closeOnSelect: undefined,
+    disabled: false,
+    discreteFocusOutline: false,
+    hideInputWhenClosed: false,
+    icon: null,
+    id: null,
+    ignoreFilter: false,
+    labelHtml: false,
+    maxSelections: null,
+    modelValue: null,
+    multiple: false,
+    optionLabel: 'label',
+    options: () => [],
+    optionValue: 'value',
+    pasteDelimiter: ',',
+    placeholder: () => __('Select...'),
+    readOnly: false,
+    searchable: true,
+    searchKeys: null,
+    shouldOpenDropdown: () => true,
+    size: 'base',
+    taggable: false,
+    variant: 'default',
+    excludeZManipulation: false,
 });
 
 defineOptions({
     inheritAttrs: false,
 });
 
+const { id, labelId, describedBy, invalid } = useUiFieldId(toRef(props, 'id'));
+
 const attrs = useAttrs();
 
-const wrapperClasses = computed(() => twMerge('w-full min-w-0', attrs.class));
+const wrapperClasses = computed(() => twMerge('w-full min-w-0', attrs.class as string));
 const wrapperAttrs = computed(() => {
     const { class: _, ...rest } = attrs;
     return rest;
 });
 
-const triggerClasses = cva({
+const triggerClasses = computed(() => cva({
     base: 'w-full flex items-center justify-between antialiased cursor-pointer',
     variants: {
         variant: {
@@ -96,7 +162,7 @@ const triggerClasses = cva({
             xs: 'px-2 h-6 text-[0.8125rem] rounded-md',
         },
         readOnly: {
-            true: 'border-dashed',
+            true: 'border-dashed read-only-field:not-dark:bg-none read-only-field:not-dark:bg-gray-100 read-only-field:text-gray-600 read-only-field:not-dark:shadow-none dark:read-only-field:text-gray-500',
         },
         disabled: {
             true: 'opacity-50 cursor-not-allowed',
@@ -108,13 +174,13 @@ const triggerClasses = cva({
     'discrete-focus-outline': props.discreteFocusOutline,
     readOnly: props.readOnly,
     disabled: props.disabled,
-});
+}));
 
 const itemClasses = cva({
     base: [
-        'w-full flex items-center gap-2 relative select-none cursor-pointer text-sm',
+        'w-full flex items-center gap-2 relative select-none cursor-pointer text-sm overflow-hidden',
         'py-1.5 px-2 antialiased rounded-lg',
-        'data-disabled:text-gray-300 data-disabled:pointer-events-none data-highlighted:outline-hidden',
+        'data-disabled:text-gray-300 dark:data-disabled:text-gray-500 data-disabled:pointer-events-none data-highlighted:outline-hidden',
     ],
     variants: {
         size: {
@@ -123,13 +189,49 @@ const itemClasses = cva({
             xs: 'text-xs',
         },
         selected: {
-            false: 'text-gray-900 dark:text-gray-300 data-highlighted:bg-gray-100 data-highlighted:text-gray-900 dark:data-highlighted:bg-gray-700 dark:data-highlighted:text-gray-300',
+            false: 'text-gray-900 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-700 data-highlighted:bg-gray-100 dark:data-highlighted:bg-gray-700',
             true: 'bg-blue-50 dark:bg-blue-600 text-blue-600! dark:text-blue-50!',
         },
     },
 });
 
-const selectedOptions = computed(() => {
+const searchQuery = ref<string>('');
+const dropdownOpen = ref(false);
+const focusedByPointer = ref(false);
+const rootRef = useTemplateRef('root');
+const wrapperRef = useTemplateRef('wrapper');
+const triggerRef = useTemplateRef('trigger');
+const searchInputRef = useTemplateRef('search');
+
+watch(searchQuery, (value) => emit('search', value, () => {}));
+
+watch(dropdownOpen, (open) => {
+    if (!open) searchQuery.value = '';
+});
+
+const labelSanitizeConfig: Config = { USE_PROFILES: { html: true, svg: true } };
+
+const getOptionLabel = (option: Option): string => {
+    const label = option?.[props.optionLabel];
+    if (props.labelHtml) {
+        return DOMPurify.sanitize(label ?? '', labelSanitizeConfig);
+    }
+    return label;
+};
+
+const getOptionPlainLabel = (option: Option): string => {
+    if (!props.labelHtml) return getOptionLabel(option);
+
+    return DOMPurify.sanitize(option?.[props.optionLabel] ?? '', { ...labelSanitizeConfig, RETURN_DOM_FRAGMENT: true })
+        .textContent.replace(/\s+/g, ' ').trim();
+};
+
+const getOptionValue = (option: Option): OptionValue => option?.[props.optionValue];
+const matchOptionByValue = (option: Option, value: OptionValue): boolean => getOptionValue(option) === value;
+const isSelected = (option: Option): boolean => selectedOptions.value.some((item) => getOptionValue(item) === getOptionValue(option));
+const isDisabled = (option: Option): boolean => !isSelected(option) && props.multiple && limitReached.value;
+
+const selectedOptions = computed<Option[]>(() => {
     let selections = props.modelValue === null ? [] : props.modelValue;
 
     if (typeof selections === 'string' || typeof selections === 'number') {
@@ -137,36 +239,18 @@ const selectedOptions = computed(() => {
     }
 
     return selections.map((value) => {
-        return props.options.find((option) => getOptionValue(option) === value) ?? { label: value, value };
+        return props.options.find((option) => getOptionValue(option) === value)
+            ?? { [props.optionLabel]: value, [props.optionValue]: value };
     });
 });
 
-const selectedOption = computed(() => {
-    if (props.multiple || !props.modelValue || selectedOptions.value.length !== 1) {
+const selectedOption = computed<Option | null>(() => {
+    if (props.multiple || props.modelValue === null || selectedOptions.value.length !== 1) {
         return null;
     }
 
     return selectedOptions.value[0];
 });
-
-const getOptionLabel = (option) => {
-    const label = option?.[props.optionLabel];
-    if (props.labelHtml) {
-        return DOMPurify.sanitize(label ?? '', {
-            USE_PROFILES: { html: true, svg: true },
-        });
-    }
-    return label;
-};
-const getOptionValue = (option) => option?.[props.optionValue];
-const isSelected = (option) => selectedOptions.value.some((item) => getOptionValue(item) === getOptionValue(option));
-
-const isOptionDisabled = (option) => {
-    if (isSelected(option)) return false;
-    if (props.multiple && limitReached.value) return true;
-
-    return false;
-};
 
 const limitReached = computed(() => {
     if (! props.maxSelections) return false;
@@ -190,40 +274,70 @@ const limitIndicatorColor = computed(() => {
     return 'text-gray';
 });
 
-const triggerRef = useTemplateRef('trigger');
-const viewportRef = useTemplateRef('viewport');
-const scrollbarRef = useTemplateRef('scrollbar');
-const searchQuery = ref('');
-const searchInputRef = useTemplateRef('search');
+const canClearSelection = computed(() => props.clearable && props.modelValue !== null);
+const shouldCloseOnSelect = computed(() => props.closeOnSelect ?? !props.multiple);
+const shouldShowOptionsChevron = computed(() => props.options.length > 0 || props.ignoreFilter);
+const shouldShowLimitIndicator = computed(() => props.multiple && props.maxSelections && props.maxSelections !== Infinity);
 
-watch(searchQuery, (value) => {
-    emit('search', value, () => {});
-});
+const shouldShowInput = computed(() => {
+    if (!props.searchable) return false;
 
-const filteredOptions = computed(() => {
-    if (!props.searchable || props.ignoreFilter) {
-        return props.options;
+    if (props.taggable) {
+        return props.hideInputWhenClosed ? dropdownOpen.value : true;
     }
 
-    const results = fuzzysort
-        .go(searchQuery.value, props.options, {
-            all: true,
-            key: props.optionLabel,
-        })
-        .map((result) => result.obj);
+    return dropdownOpen.value || props.modelValue === null || (props.multiple && props.placeholder);
+});
 
-    if (props.taggable && searchQuery.value && results.length === 0) {
-        results.push({
+// The search input is the combobox whenever it's rendered, so the trigger wrapping it has to give up
+// the role, the tab stop and the popup attributes that reka-ui puts on every trigger.
+const triggerAttrs = computed(() => shouldShowInput.value
+    ? { 'aria-label': undefined, 'aria-haspopup': undefined, 'aria-expanded': undefined }
+    : { role: 'combobox', tabindex: props.disabled || props.readOnly ? -1 : 0 });
+
+const placeholder = computed(() => {
+    if (props.multiple && selectedOptions.value.length > 0) {
+        return __n(':count item selected|:count items selected', selectedOptions.value.length);
+    }
+
+    if (selectedOption.value) {
+        return getOptionPlainLabel(selectedOption.value);
+    }
+
+    return props.placeholder;
+});
+
+const filteredOptions = computed<Option[]>(() => {
+    let results: Option[] = [...props.options];
+
+    if (props.searchable && !props.ignoreFilter) {
+        const searchResults = props.searchKeys?.length
+            ? fuzzysort.go(searchQuery.value, props.options, { all: true, keys: props.searchKeys })
+            : fuzzysort.go(searchQuery.value, props.options, { all: true, key: props.optionLabel });
+
+        const matches = new Set<Option>(searchResults.map((result) => result.obj));
+
+        results = props.options.filter((option) => matches.has(option));
+    }
+
+    if (shouldShowCreateOption.value) {
+        results.unshift({
             [props.optionLabel]: searchQuery.value,
             [props.optionValue]: searchQuery.value,
+            create: true,
         });
     }
 
     return results;
 });
 
-watch(filteredOptions, () => {
-	nextTick(() => scrollbarRef.value?.update());
+const shouldShowCreateOption = computed(() => {
+    if (!props.taggable || !searchQuery.value) return false;
+
+    const matchesSearchQuery = (option: Option): boolean =>
+        getOptionPlainLabel(option) === searchQuery.value || String(getOptionValue(option)) === searchQuery.value;
+
+    return !props.options.some(matchesSearchQuery) && !selectedOptions.value.some(matchesSearchQuery);
 });
 
 function clear() {
@@ -231,76 +345,19 @@ function clear() {
     emit('update:modelValue', null);
 }
 
-function deselect(option) {
-    emit('update:modelValue', props.modelValue.filter((item) => item !== option));
+function select(option: Option) {
+    if (option.create) emit('added', getOptionValue(option));
+
+    dropdownOpen.value = !shouldCloseOnSelect.value;
+    if (shouldCloseOnSelect.value) triggerRef.value?.$el?.focus();
 }
 
-const dropdownOpen = ref(false);
-const virtualizerReady = ref(false);
-const closeOnSelect = computed(() => props.closeOnSelect || !props.multiple);
-const optionWidth = ref(null);
-
-function updateDropdownOpen(open) {
-    if (props.disabled) return;
-
-    // Prevent dropdown from opening when it's a taggable combobox with no options.
-    if (props.taggable && props.options.length === 0) {
-        return;
-    }
-
-    dropdownOpen.value = open;
-
-    if (!open) {
-        virtualizerReady.value = false;
-    }
-
-    if (open) {
-        nextTick(() => {
-            measureOptionWidths();
-	        scrollbarRef.value?.update();
-            virtualizerReady.value = true;
-        });
-    }
+function deselect(value: OptionValue) {
+    emit('update:modelValue', (props.modelValue as OptionValue[]).filter((item) => item !== value));
 }
 
-function measureOptionWidths() {
-    if (!filteredOptions.value || filteredOptions.value.length === 0) return;
-
-    // Find the options with the longest labels by character count.
-    // We only measure these candidates rather than all options for performance.
-    const candidates = [...filteredOptions.value]
-        .sort((a, b) => (getOptionLabel(b)?.length || 0) - (getOptionLabel(a)?.length || 0))
-        .slice(0, 5);
-
-    let maxWidth = 0;
-    const measurementCanvas = document.createElement('canvas');
-    const context = measurementCanvas.getContext('2d');
-
-    // Get computed font from a rendered item or use a reasonable default
-    // This matches the itemClasses styling
-    context.font = '14px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif';
-
-    candidates.forEach(option => {
-        const label = getOptionLabel(option);
-        const metrics = context.measureText(label);
-        const textWidth = metrics.width;
-
-        // Add padding and icon space
-        // py-1.5 px-2 = 0.375rem top/bottom, 0.5rem left/right = 8px left/right = 16px total
-        // gap-2 = 0.5rem = 8px for icon/text gap
-        // icon size-4 = 1rem = 16px
-        let totalWidth = textWidth + 32; // Base padding
-
-        if (option.image) totalWidth += 20; // icon (20px) + gap (8px)
-        if (totalWidth > maxWidth) maxWidth = totalWidth;
-    });
-
-    // Add ComboboxContent padding (p-2 = 0.5rem * 2 = 16px on each side = 32px total)
-    optionWidth.value = Math.ceil(maxWidth + 32);
-}
-
-function updateModelValue(value) {
-    let originalValue = props.modelValue || [];
+function updateModelValue(value: ModelValue) {
+    let originalValue: ModelValue = props.modelValue === null ? [] : props.modelValue;
 
     searchQuery.value = '';
     emit('update:modelValue', value);
@@ -313,216 +370,306 @@ function updateModelValue(value) {
         .forEach((option) => emit('selected', option));
 }
 
-function onPaste(e) {
-    if (!props.taggable) {
-        return;
-    }
+function updateDropdownOpen(open: boolean) {
+    if (open && ! props.shouldOpenDropdown(open)) return;
+    if (props.disabled || props.readOnly) return;
 
-    const pastedValue = e.clipboardData.getData('text');
+    dropdownOpen.value = open;
 
-    updateModelValue([...props.modelValue, ...pastedValue.split(',').map((v) => v.trim())]);
-}
-
-// When it's a taggable combobox with no options, we need to push the value here as updateModelValue won't be called.
-function pushTaggableOption(e) {
-    if (props.taggable && props.options.length === 0) {
-        if (e.target.value === '') return;
-
-        if (props.modelValue.includes(e.target.value)) {
-            searchQuery.value = '';
-            return;
-        }
-
-        emit('added', e.target.value);
-
-        updateModelValue([...props.modelValue, e.target.value]);
+    if (open) {
+        nextTick(() => searchInputRef?.value?.$el?.focus());
+        requestAnimationFrame(() => requestAnimationFrame(() => scrollToSelectedOption()));
     }
 }
 
-function openDropdown(e) {
+function openDropdown(e: KeyboardEvent) {
     if (dropdownOpen.value) return;
+    if (e.key === ' ' && (e.target as HTMLElement).tagName === 'INPUT') return;
     if (typeof e.preventDefault === 'function') e.preventDefault();
 
     updateDropdownOpen(true);
-
-    nextTick(() => searchInputRef?.value?.$el?.focus());
 }
 
-function selectOption(option) {
-    dropdownOpen.value = !closeOnSelect.value;
-    if (closeOnSelect.value) triggerRef.value.$el.focus();
+function onFocus(e: FocusEvent) {
+    const byPointer = focusedByPointer.value;
+    focusedByPointer.value = false;
+
+    if (!props.taggable || byPointer || dropdownOpen.value) return;
+    if (!focusCameFromOutside(e)) return;
+
+    updateDropdownOpen(true);
+}
+
+function focusCameFromOutside(e: FocusEvent): boolean {
+    const relatedTarget = e.relatedTarget as HTMLElement | null;
+
+    if (!relatedTarget) return false;
+    if ('rekaCollectionItem' in relatedTarget.dataset) return false;
+
+    return !wrapperRef.value?.contains(relatedTarget);
+}
+
+function onBlur(e: FocusEvent) {
+    if (!props.taggable) return;
+
+    let isInsideDropdown = 'rekaCollectionItem' in ((e.relatedTarget as HTMLElement | null)?.dataset ?? {});
+    if (isInsideDropdown) return;
+
+    // Selecting an option moves focus to the trigger while the search query is still in the input.
+    let isMovingToTrigger = e.relatedTarget === triggerRef.value?.$el;
+    if (isMovingToTrigger) return;
+
+    pushTaggableOption(e);
+}
+
+function onPaste(e: ClipboardEvent) {
+    if (!props.taggable || !props.multiple) return;
+
+    e.preventDefault();
+
+    const pastedValue = e.clipboardData.getData('text');
+
+    const tags = pastedValue
+        .split(props.pasteDelimiter)
+        .map((v) => v.trim())
+        .filter((v) => v !== '');
+
+    updateModelValue([...((props.modelValue as OptionValue[]) ?? []), ...tags]);
+}
+
+function pushTaggableOption(e: KeyboardEvent | FocusEvent) {
+    if (!props.taggable) return;
+    if (e.defaultPrevented) return; // Reka prevents the event's default when it selects a highlighted option.
+
+    const value = (e.target as HTMLInputElement).value;
+
+    if (value === '') return;
+
+    e.preventDefault();
+
+    const alreadySelected = props.multiple
+        ? (props.modelValue as OptionValue[] | null)?.includes(value)
+        : props.modelValue === value;
+
+    if (!alreadySelected) {
+        emit('added', value);
+        updateModelValue(props.multiple ? [...((props.modelValue as OptionValue[]) ?? []), value] : value);
+    }
+
+    searchQuery.value = '';
+
+    if (!props.multiple) dropdownOpen.value = false;
+}
+
+function scrollToSelectedOption() {
+    if (props.multiple || props.modelValue === null) return;
+
+    rootRef.value?.highlightSelected?.();
+}
+
+function focus() {
+    shouldShowInput.value
+        ? nextTick(() => searchInputRef.value?.$el.focus())
+        : nextTick(() => triggerRef.value?.$el.focus());
 }
 
 defineExpose({
     searchQuery,
     filteredOptions,
+    focus,
 });
 </script>
 
 <template>
-    <div :class="wrapperClasses" v-bind="wrapperAttrs">
+    <div
+        ref="wrapper"
+        :class="wrapperClasses"
+        v-bind="wrapperAttrs"
+        @pointerdown="focusedByPointer = true"
+        @click="focusedByPointer = false"
+    >
         <div class="flex w-full min-w-0">
             <ComboboxRoot
-                :disabled="disabled || readOnly"
-                :model-value="modelValue"
+                ref="root"
+                class="cursor-pointer flex-1 min-w-0"
                 :multiple
                 :open="dropdownOpen"
+                :model-value="modelValue"
+                :by="matchOptionByValue"
+                :disabled="disabled || readOnly"
                 :reset-search-term-on-blur="false"
                 :reset-search-term-on-select="false"
-                @update:model-value="updateModelValue"
-                @update:open="updateDropdownOpen"
-                class="cursor-pointer flex-1 min-w-0"
                 data-ui-combobox
                 ignore-filter
+                @update:open="updateDropdownOpen"
+                @update:model-value="updateModelValue"
             >
                 <ComboboxAnchor class="block w-full" data-ui-combobox-anchor>
                     <ComboboxTrigger
                         as="div"
                         ref="trigger"
+                        v-bind="triggerAttrs"
+                        :id="shouldShowInput ? undefined : id"
+                        :aria-labelledby="shouldShowInput ? undefined : labelId"
+                        :aria-describedby="shouldShowInput ? undefined : describedBy"
+                        :aria-invalid="!shouldShowInput && invalid ? 'true' : undefined"
                         :class="triggerClasses"
+                        data-ui-combobox-trigger
                         @keydown.enter="openDropdown"
                         @keydown.space="openDropdown"
-                        data-ui-combobox-trigger
                     >
                         <div class="flex-1 min-w-0">
-                            <!-- Dropdown open: search input -->
                             <ComboboxInput
-                                v-if="searchable && (dropdownOpen || !modelValue || (multiple && placeholder))"
-                                ref="search"
-                                class="w-full bg-transparent text-gray-900 dark:text-gray-300 opacity-100 focus:outline-none placeholder-gray-500 dark:placeholder-gray-400 [&::-webkit-search-cancel-button]:hidden"
-                                type="search"
-                                :id="id"
-                                v-model="searchQuery"
+                                v-if="shouldShowInput"
+                                :id
                                 :placeholder
+                                :aria-describedby="describedBy"
+                                :aria-invalid="invalid ? 'true' : undefined"
+                                ref="search"
+                                class="w-full bg-transparent text-gray-900 dark:text-gray-300 opacity-100 focus:outline-none placeholder-gray-500 dark:placeholder-gray-400 [&::-webkit-search-cancel-button]:hidden cursor-pointer"
+                                :class="{
+                                    'placeholder-gray-900! dark:placeholder-gray-300!': selectedOption && !multiple && !dropdownOpen
+                                }"
+                                type="search"
                                 autocomplete="off"
-                                @paste.prevent="onPaste"
-                                @keydown.enter.prevent="pushTaggableOption"
-                                @blur="pushTaggableOption"
-                                @keydown.space="openDropdown"
+                                v-model="searchQuery"
+                                @focus="onFocus"
+                                @blur="onBlur"
+                                @paste="onPaste"
+                                @keydown.enter="pushTaggableOption"
                             />
 
-                            <!-- Dropdown open: placeholder -->
-                            <div
-                                v-else-if="!searchable && (dropdownOpen || !modelValue)"
-                                class="w-full text-start flex items-center gap-2 bg-transparent cursor-pointer focus:outline-none"
-                                data-ui-combobox-placeholder
-                            >
-                                <Icon v-if="icon" :name="icon" class="text-gray-500 dark:text-white dark:opacity-50" />
-                                <span class="block truncate text-gray-500 dark:text-gray-400 select-none" v-text="placeholder" />
-                            </div>
-
-                            <!-- Dropdown closed: selected option -->
                             <div
                                 v-else
-                                class="w-full text-start bg-transparent flex items-center gap-2 cursor-pointer focus:outline-none"
+                                class="w-full text-start bg-transparent flex items-center gap-2 cursor-pointer focus:outline-none select-none"
                                 data-ui-combobox-selected-option
                             >
                                 <slot v-if="selectedOption" name="selected-option" v-bind="{ option: selectedOption }">
-                                    <div v-if="icon" class="size-4">
-                                        <Icon :name="icon" class="text-white/85 dark:text-white dark:opacity-50" />
+                                    <div v-if="selectedOption.icon || icon" class="size-4">
+                                        <Icon :name="selectedOption.icon ?? icon" class="text-gray-900 dark:text-white dark:opacity-50" />
                                     </div>
                                     <span v-if="labelHtml" v-html="getOptionLabel(selectedOption)" class="block truncate" />
                                     <span v-else v-text="getOptionLabel(selectedOption)" class="block truncate" />
                                 </slot>
+                                <span v-else class="block truncate text-gray-500 dark:text-gray-400" v-text="placeholder" />
                             </div>
                         </div>
 
-                        <div v-if="(clearable && modelValue) || (options.length || ignoreFilter)" class="flex gap-1.5 items-center ms-1.5 -me-1">
-                            <Button v-if="clearable && modelValue" icon="x" variant="ghost" size="xs" round @click="clear" data-ui-combobox-clear-button />
-                            <Icon v-if="options.length || ignoreFilter" name="chevron-down" class="text-gray-400 dark:text-white/40 size-4" data-ui-combobox-chevron />
+                        <div v-if="canClearSelection || shouldShowOptionsChevron" class="flex gap-1.5 items-center ms-1.5 -me-1">
+                            <Button
+                                v-if="canClearSelection"
+                                icon="x"
+                                variant="ghost"
+                                size="xs"
+                                round
+                                :disabled="disabled || readOnly"
+                                :aria-label="__('Clear selection')"
+                                data-ui-combobox-clear-button
+                                @click="clear"
+                            />
+                            <Icon
+                                v-if="shouldShowOptionsChevron"
+                                name="chevron-down"
+                                class="text-gray-400 dark:text-white/40 size-4"
+                                aria-hidden="true"
+                                data-ui-combobox-chevron
+                            />
                         </div>
                     </ComboboxTrigger>
                 </ComboboxAnchor>
 
                 <ComboboxPortal>
                     <ComboboxContent
-                        :hidden="!dropdownOpen"
-                        position="popper"
+                        :align
                         :side-offset="5"
-                        align="start"
+                        position="popper"
                         :class="[
-                            'shadow-ui-sm z-(-well-z-index-above) rounded-lg border border-gray-200 bg-white p-2 dark:border-white/10 dark:bg-gray-800',
-                            'max-h-[var(--reka-combobox-content-available-height)] min-w-[var(--reka-combobox-trigger-width)]',
-                            'overflow-hidden'
+                            'shadow-ui-sm z-(--z-index-above) rounded-lg border border-gray-200 bg-white dark:border-white/10 dark:bg-gray-800',
+                            'max-h-[var(--reka-combobox-content-available-height)] min-w-[var(--reka-combobox-trigger-width)] overflow-hidden',
+                            adaptiveWidth && 'w-max max-w-md',
                         ]"
-                        :style="optionWidth ? { width: `${optionWidth}px` } : {}"
                         data-ui-combobox-content
-                        @escape-key-down="nextTick(() => $refs.trigger.$el.focus())"
+                        :data-ui-exclude-z-manipulation="excludeZManipulation ? '' : undefined"
+                        @escape-key-down="focus"
                     >
                         <FocusScope
                             :trapped="!searchable"
                             @mount-auto-focus.prevent
                             @unmount-auto-focus="(event) => {
                                 if (event.defaultPrevented) return;
-                                nextTick(() => $refs.trigger?.$el?.focus());
+                                focus();
                                 event.preventDefault();
                             }"
                         >
-                            <div class="relative">
-                                <ComboboxViewport
-                                    ref="viewport"
-                                    class="max-h-[calc(var(--reka-combobox-content-available-height)-2rem)] overflow-y-scroll"
-                                    :class="{
-										'min-h-[2.25px]': filteredOptions.length === 0,
-										'min-h-[2.5rem]': filteredOptions.length === 1,
-										'min-h-[5rem]': filteredOptions.length === 2,
-										'min-h-[7.5rem]': filteredOptions.length >= 3,
-                                        'pr-3': scrollbarRef?.isVisible,
-                                    }"
-                                    data-ui-combobox-viewport
-                                >
-                                    <ComboboxEmpty class="p-2 text-sm" data-ui-combobox-empty>
+                            <div class="relative max-h-[300px] overflow-y-auto py-2" data-ui-combobox-viewport>
+                                <!-- Hidden width measurer for wide dropdown mode. Icons and images get an empty space of the same size, so options with one are measured wide enough. -->
+                                <div v-if="adaptiveWidth" aria-hidden="true" class="h-0 overflow-y-clip px-2">
+                                    <div v-for="option in filteredOptions" :key="getOptionValue(option)" class="flex items-center gap-2 py-1.5 px-2 text-sm whitespace-nowrap">
+                                        <span v-if="option.image" class="size-5 shrink-0" />
+                                        <span v-else-if="option.icon" class="size-4 shrink-0" />
+                                        <span v-if="option.create">{{ __('Add ":value"', { value: getOptionLabel(option) }) }}</span>
+                                        <span v-else-if="labelHtml" v-html="getOptionLabel(option)" />
+                                        <span v-else>{{ __(getOptionLabel(option)) }}</span>
+                                    </div>
+                                </div>
+
+                                <ComboboxEmpty class="py-1 px-4 text-sm" role="status" aria-live="polite" data-ui-combobox-empty>
                                     <slot name="no-options" v-bind="{ searchQuery }">
                                         {{ __('No options available.') }}
                                     </slot>
                                 </ComboboxEmpty>
 
                                 <ComboboxVirtualizer
-                                    v-if="virtualizerReady && filteredOptions.length"
-                                    v-slot="{ option, virtualItem }"
-                                    :options="filteredOptions"
+                                    v-if="filteredOptions.length"
                                     :estimate-size="40"
-                                    :text-content="(opt) => getOptionLabel(opt)"
+                                    :options="filteredOptions"
+                                    :text-content="getOptionPlainLabel"
+                                    v-slot="{ option }"
                                 >
-                                    <div class="py-1 w-full overflow-x-hidden">
+                                    <div class="py-1 px-2 w-full overflow-x-hidden">
                                         <ComboboxItem
-                                            :key="virtualItem.index + JSON.stringify(modelValue)"
-                                            :value="getOptionValue(option)"
-                                            :text-value="getOptionLabel(option)"
-                                            :disabled="isOptionDisabled(option)"
-                                            :class="itemClasses({ size: size, selected: isSelected(option) })"
                                             as="button"
+                                            :key="`${getOptionValue(option)}-${isDisabled(option)}`"
+                                            :value="getOptionValue(option)"
+                                            :text-value="getOptionPlainLabel(option)"
+                                            :disabled="isDisabled(option)"
+                                            :class="itemClasses({ size: size, selected: isSelected(option) })"
                                             :data-ui-combobox-item="getOptionValue(option)"
-                                            @select="selectOption(option)"
+                                            :title="getOptionPlainLabel(option)"
+                                            @select="select(option)"
                                         >
                                             <slot name="option" v-bind="option">
-                                                <img v-if="option.image" :src="option.image" class="size-5 rounded-full" />
-                                                <span v-if="labelHtml" v-html="getOptionLabel(option)" />
-                                                <span v-else>{{ __(getOptionLabel(option)) }}</span>
+                                                <span v-if="option.create" class="truncate">{{ __('Add ":value"', { value: getOptionLabel(option) }) }}</span>
+                                                <template v-else>
+                                                    <img v-if="option.image" :src="option.image" class="size-5 rounded-full" :alt="getOptionPlainLabel(option)">
+                                                    <Icon v-else-if="option.icon" :name="option.icon" />
+                                                    <span v-if="labelHtml" class="truncate" v-html="getOptionLabel(option)" />
+                                                    <span class="truncate" v-else>{{ __(getOptionLabel(option)) }}</span>
+                                                </template>
                                             </slot>
                                         </ComboboxItem>
                                     </div>
                                 </ComboboxVirtualizer>
-                            </ComboboxViewport>
-
-	                        <!--
-	                            Custom Scrollbar
-	                            (we can't use the browser's scrollbar here because of virtualization, so we need to create our own).
-	                        -->
-	                       <Scrollbar ref="scrollbar" :viewport="viewportRef" />
-                        </div>
+                            </div>
                         </FocusScope>
                     </ComboboxContent>
                 </ComboboxPortal>
             </ComboboxRoot>
 
-            <div v-if="maxSelections && maxSelections !== Infinity && multiple" class="ms-2 mt-3 text-xs" :class="limitIndicatorColor" data-ui-combobox-limit-indicator>
+            <div
+                v-if="shouldShowLimitIndicator"
+                class="ms-2 mt-3 text-xs"
+                :class="limitIndicatorColor"
+                :aria-label="__(':count of :max selections', { count: selectedOptions.length, max: maxSelections })"
+                aria-live="polite"
+                data-ui-combobox-limit-indicator
+            >
                 <span v-text="selectedOptions.length"></span>/<span v-text="maxSelections"></span>
             </div>
         </div>
 
-        <slot name="selected-options" v-bind="{ disabled, readOnly, getOptionLabel, getOptionValue, labelHtml, deselect }">
-            <sortable-list
+        <slot name="selected-options" v-bind="{ disabled, readOnly, getOptionLabel, getOptionPlainLabel, getOptionValue, labelHtml, deselect }">
+            <SortableList
                 v-if="multiple"
                 data-ui-combobox-selected-options
                 item-class="sortable-item"
@@ -533,13 +680,14 @@ defineExpose({
                 :model-value="modelValue"
                 @update:modelValue="updateModelValue"
             >
-                <div class="flex flex-wrap gap-2">
+                <div class="flex flex-wrap gap-2" :class="{ 'mt-2.5': selectedOptions.length }">
                     <div
                         v-for="option in selectedOptions"
                         :key="getOptionValue(option)"
-                        class="sortable-item mt-2"
+                        class="sortable-item cursor-grab active:cursor-grabbing"
                     >
-                        <Badge pill size="lg" class="[&>*]:st-text-trim-ex-alphabetic">
+                        <Badge pill size="lg" class="[&>*:not(svg)]:st-text-trim-optical">
+                            <Icon v-if="option.icon" :name="option.icon" />
                             <div v-if="labelHtml" v-html="getOptionLabel(option)"></div>
                             <div v-else>{{ __(getOptionLabel(option)) }}</div>
 
@@ -547,26 +695,19 @@ defineExpose({
                                 v-if="!disabled && !readOnly"
                                 type="button"
                                 class="opacity-75 hover:opacity-100 cursor-pointer"
-                                :aria-label="__('Deselect option')"
-                                @click="deselect(option.value)"
+                                :aria-label="__('Remove :label', { label: getOptionPlainLabel(option) })"
+                                @click="deselect(getOptionValue(option))"
                             >
                                 &times;
                             </button>
-                            <button v-else type="button" class="opacity-75">
+                            <span v-else class="opacity-75" aria-hidden="true">
                                 &times;
-                            </button>
+                            </span>
                         </Badge>
                     </div>
                 </div>
-            </sortable-list>
+            </SortableList>
         </slot>
     </div>
 </template>
 
-<style scoped>
-    @supports(text-box: ex alphabetic) {
-        [data-ui-badge] {
-            padding-block: 0.65rem;
-        }
-    }
-</style>

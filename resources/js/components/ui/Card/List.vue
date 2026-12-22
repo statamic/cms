@@ -15,7 +15,7 @@ const props = defineProps({
     <Panel>
         <PanelHeader v-if="heading">
             <Heading v-html="heading" />
-            <Subheading v-if="subheading" v-html="subheading" />
+            <Subheading v-if="subheading" :text="subheading" />
         </PanelHeader>
         <Card inset class="divide-y dark:divide-y-[0.75px] divide-gray-200 dark:divide-gray-700">
             <slot />
