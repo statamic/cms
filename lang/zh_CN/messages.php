@@ -242,7 +242,7 @@ return [
     'user_groups_title_instructions' => '通常为复数名词，例如 Editors 或 Photographers',
     'user_wizard_account_created' => '该用户帐户已创建。',
     'user_wizard_intro' => '可以将用户分配给在整个控制面板中自定义其权限，访问和功能的角色。',
-    'user_wizard_invitation_body' => '在:site上激活您的新Statamic帐户，以开始管理该网站。为了您的安全，以下链接将在48小时后失效。之后，请联系站点管理员以获取新密码。',
+    'user_wizard_invitation_body' => '在:site上激活您的新Statamic帐户，以开始管理该网站。为了您的安全，以下链接将在 :expiry 小时后失效。之后，请联系站点管理员以获取新密码。',
     'user_wizard_invitation_intro' => '将带有帐户激活详细信息的欢迎电子邮件发送给新用户。',
     'user_wizard_invitation_share' => '复制这些凭据并通过您的首选方法与<code>:email</code>共享。',
     'user_wizard_invitation_share_before' => '创建用户后，将通过您偏爱的方法为您提供与<code>:email</code>共享的详细信息。',
