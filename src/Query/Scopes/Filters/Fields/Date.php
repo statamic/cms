@@ -19,6 +19,8 @@ class Date extends FieldtypeFilter
                     '<' => __('Before'),
                     '>' => __('After'),
                     'between' => __('Between'),
+                    'past' => __('In the past'),
+                    'future' => __('In the future'),
                     'null' => __('Empty'),
                     'not-null' => __('Not empty'),
                 ],
@@ -54,6 +56,8 @@ class Date extends FieldtypeFilter
                 'between' => $query
                     ->whereDate("{$handle}->start", '<=', Carbon::parse($values['range_value']['end']))
                     ->whereDate("{$handle}->end", '>=', Carbon::parse($values['range_value']['start'])),
+                'past' => $query->whereDate("{$handle}->end", '<', Carbon::today()),
+                'future' => $query->whereDate("{$handle}->end", '>=', Carbon::today()),
                 'null' => $query->whereNull($handle),
                 'not-null' => $query->whereNotNull($handle),
             };
@@ -64,6 +68,19 @@ class Date extends FieldtypeFilter
         if ($operator == 'between') {
             $query->whereDate($handle, '>=', Carbon::parse($values['range_value']['start']));
             $query->whereDate($handle, '<=', Carbon::parse($values['range_value']['end']));
+
+            return;
+        }
+
+        if (in_array($operator, ['past', 'future'])) {
+            $comparison = $operator === 'past' ? '<' : '>=';
+
+            // The Stache treats an empty date as earlier than any date.
+            $query->whereNotNull($handle);
+
+            $this->fieldtype->timeEnabled()
+                ? $query->where($handle, $comparison, Carbon::now())
+                : $query->whereDate($handle, $comparison, Carbon::today());
 
             return;
         }
@@ -83,12 +100,14 @@ class Date extends FieldtypeFilter
         $operator = $values['operator'];
         $translatedOperator = strtolower(Arr::get($this->fieldItems(), "operator.options.{$operator}"));
 
-        $value = ($operator == 'between')
-            ? [
+        $value = match ($operator) {
+            'between' => [
                 'start' => Carbon::parse($values['range_value']['start'])->toIso8601ZuluString('millisecond'),
                 'end' => Carbon::parse($values['range_value']['end'])->toIso8601ZuluString('millisecond'),
-            ]
-            : Carbon::parse(Arr::get($values, 'value'))->toIso8601ZuluString('millisecond');
+            ],
+            '<', '>' => Carbon::parse(Arr::get($values, 'value'))->toIso8601ZuluString('millisecond'),
+            default => null,
+        };
 
         return compact('field', 'operator', 'translatedOperator', 'value');
     }
@@ -101,7 +120,7 @@ class Date extends FieldtypeFilter
             return false;
         }
 
-        if (in_array($operator, ['null', 'not-null'])) {
+        if (in_array($operator, ['null', 'not-null', 'past', 'future'])) {
             return true;
         }
 

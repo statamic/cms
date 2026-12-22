@@ -40,14 +40,15 @@ function removeFieldFilter(filterHandle, fieldHandle) {
     setFilter(filterHandle, fields);
 }
 
-function getFieldFilterBadgeLabel(handle, badge) {
-    if (handle === 'date') {
+function getFieldFilterBadgeLabel(badge) {
+    // Date filters return their parts so the dates can be formatted in the user's locale.
+    if (typeof badge === 'object') {
         const df = dateFormatter.options('date');
         const parts = [badge.field, badge.translatedOperator];
 
         if (badge.operator === 'between') {
             parts.push(df.date(badge.value.start), __('and'), df.date(badge.value.end));
-        } else {
+        } else if (badge.value) {
             parts.push(df.date(badge.value));
         }
 
@@ -200,7 +201,7 @@ function handleStackClosed() {
             class="cursor-default ps-4 gap-1 text-gray-900 dark:text-gray-200 hover:bg-gray-950/5 dark:hover:bg-white/4"
             :class="reorderable ? 'pe-4 text-gray-400 dark:text-gray-600' : 'pe-2'"
         >
-            <span class="whitespace-nowrap" v-text="getFieldFilterBadgeLabel(handle, badge)" />
+            <span class="whitespace-nowrap" v-text="getFieldFilterBadgeLabel(badge)" />
 
             <Button
                 v-if="!reorderable"
@@ -210,7 +211,7 @@ function handleStackClosed() {
                 iconOnly
                 inset
                 class="opacity-100 [&_svg]:size-4"
-                :aria-label="getClearFilterLabel(getFieldFilterBadgeLabel(handle, badge))"
+                :aria-label="getClearFilterLabel(getFieldFilterBadgeLabel(badge))"
                 @click="removeFieldFilter(filter, handle)"
             />
         </Button>

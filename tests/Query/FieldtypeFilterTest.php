@@ -155,6 +155,8 @@ class FieldtypeFilterTest extends TestCase
         (new EntryFactory)->collection('events')->id('july')->slug('july')->data(['dates' => ['start' => '2026-07-21', 'end' => '2026-07-22']])->create();
         (new EntryFactory)->collection('events')->id('august')->slug('august')->data(['dates' => ['start' => '2026-08-10', 'end' => '2026-08-20']])->create();
 
+        $this->travelTo('2026-08-20 12:00');
+
         $filter = (new DateFieldtype)
             ->setField(new Field('dates', ['type' => 'date', 'mode' => 'range']))
             ->filter();
@@ -177,6 +179,50 @@ class FieldtypeFilterTest extends TestCase
             'between, overlapping the end' => [['operator' => 'between', 'range_value' => ['start' => '2026-07-22', 'end' => '2026-07-30']], ['july']],
             'between, inside the range' => [['operator' => 'between', 'range_value' => ['start' => '2026-08-12', 'end' => '2026-08-14']], ['august']],
             'between, outside the range' => [['operator' => 'between', 'range_value' => ['start' => '2026-07-23', 'end' => '2026-08-09']], []],
+            'past, ended before today' => [['operator' => 'past'], ['july']],
+            'future, ends today' => [['operator' => 'future'], ['august']],
+        ];
+    }
+
+    #[Test]
+    #[DataProvider('datePastFutureFilterProvider')]
+    public function it_applies_the_past_and_future_date_filters($timeEnabled, $values, $expected)
+    {
+        Collection::make('events')->save();
+
+        $config = ['type' => 'date', 'time_enabled' => $timeEnabled];
+        $blueprint = Blueprint::makeFromFields(['starts_at' => $config]);
+        Blueprint::shouldReceive('in')->with('collections/events')->andReturn(collect(['events' => $blueprint]));
+
+        $dates = $timeEnabled
+            ? ['yesterday' => '2026-08-19 18:00', 'this-morning' => '2026-08-20 11:00', 'this-afternoon' => '2026-08-20 13:00']
+            : ['yesterday' => '2026-08-19', 'today' => '2026-08-20', 'tomorrow' => '2026-08-21'];
+
+        foreach ($dates as $id => $date) {
+            (new EntryFactory)->collection('events')->id($id)->slug($id)->data(['starts_at' => $date])->create();
+        }
+
+        (new EntryFactory)->collection('events')->id('undated')->slug('undated')->create();
+
+        $this->travelTo('2026-08-20 12:00');
+
+        $filter = (new DateFieldtype)->setField(new Field('starts_at', $config))->filter();
+
+        $this->assertTrue($filter->isComplete($values));
+
+        $query = Entry::query()->where('collection', 'events');
+        $filter->apply($query, 'starts_at', $values);
+
+        $this->assertEquals($expected, $query->get()->map->id()->sort()->values()->all());
+    }
+
+    public static function datePastFutureFilterProvider()
+    {
+        return [
+            'date: past' => [false, ['operator' => 'past'], ['yesterday']],
+            'date: future includes today' => [false, ['operator' => 'future'], ['today', 'tomorrow']],
+            'datetime: past' => [true, ['operator' => 'past'], ['this-morning', 'yesterday']],
+            'datetime: future' => [true, ['operator' => 'future'], ['this-afternoon']],
         ];
     }
 
