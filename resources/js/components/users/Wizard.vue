@@ -190,7 +190,7 @@
                 <ui-button
                     v-if="!completed && onLastStep"
                     variant="primary"
-                    @click="submit"
+                    @click="submit().catch(() => {})"
                     :text="finishButtonText"
                 />
                 <ui-button
@@ -217,6 +217,7 @@ import isEmail from 'validator/lib/isEmail';
 import HasWizardSteps from '../HasWizardSteps.js';
 import { router } from '@inertiajs/vue3';
 import { escapeHtml } from '@/bootstrap/globals.js';
+import { requireElevatedSession } from '@/components/elevated-sessions';
 
 export default {
     mixins: [HasWizardSteps],
@@ -345,6 +346,14 @@ export default {
 
             this.clearErrors();
 
+            return requireElevatedSession()
+                .catch((e) => {
+                    this.$toast.error(__('Requires an elevated session.'));
+                    throw e;
+                })
+                .then(() => this.post(payload));
+        },
+        post(payload) {
             return this.$axios
                 .post(this.route, payload)
                 .then((response) => {
