@@ -22,6 +22,7 @@ use Statamic\StaticCaching\NoCache\RegionNotFound;
 use Statamic\StaticCaching\NoCache\Session;
 use Statamic\StaticCaching\Replacer;
 use Statamic\StaticCaching\ResponseStatus;
+use Statamic\StaticCaching\UrlExcluder;
 use Symfony\Component\HttpFoundation\Response as SymfonyResponse;
 
 use function Statamic\trans as __;
@@ -77,6 +78,8 @@ class Cache
         }
 
         if ($response = $this->attemptToServeCachedResponse($request)) {
+            $response->isNotModified($request);
+
             return $response;
         }
 
@@ -110,6 +113,11 @@ class Cache
             // repeat request doesn't fall through to an uncached render.
             if ($this->nocache->url() !== $nocacheUrl) {
                 $this->nocache->setUrl($nocacheUrl)->write();
+            }
+
+            if ($this->cacher instanceof FileCacher && $response instanceof Request && ! app(UrlExcluder::class)->isExcluded($request->normalizedFullUrl())) {
+                $response->makeCacheControlCacheable();
+                $response->isNotModified($request);
             }
 
             if ($paginator = Blink::get('tag-paginator')) {
@@ -165,6 +173,9 @@ class Cache
             $this->makeReplacements($response);
 
             $response->setStaticCacheResponseStatus(ResponseStatus::HIT);
+            if ($this->cacher instanceof FileCacher) {
+                $response->makeCacheControlCacheable();
+            }
 
             return $response;
         }
