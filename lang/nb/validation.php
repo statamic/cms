@@ -90,7 +90,7 @@ return [
     'present' => 'Må være til stede.',
     'prohibited' => 'Forbudt.',
     'prohibited_if' => 'Forbudt hvis :other er :value.',
-    'prohibited_unless' => 'Forbudt med mindre :other er :value.',
+    'prohibited_unless' => 'Forbudt med mindre :other er i :values.',
     'prohibits' => 'Forbyr :other fra å være tilgjengelig.',
     'regex' => 'Formatet er ugyldig.',
     'required' => 'Dette feltet er obligatorisk.',
