@@ -355,7 +355,7 @@ class User extends BaseUser
      *
      * @return string
      */
-    protected function metaPath()
+    public function metaPath()
     {
         return storage_path("statamic/users/{$this->id}.yaml");
     }
