@@ -203,7 +203,7 @@ class Provider
         return (bool) Arr::get($this->config, 'stateless', false);
     }
 
-    protected function storagePath()
+    public function storagePath()
     {
         return storage_path("statamic/oauth/{$this->name}.php");
     }
