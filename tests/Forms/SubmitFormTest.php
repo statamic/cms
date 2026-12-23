@@ -8,6 +8,7 @@ use Illuminate\Support\Facades\Bus;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Lang;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\ValidationException;
@@ -239,6 +240,33 @@ class SubmitFormTest extends TestCase
         $this->expectException(ValidationException::class);
 
         $this->action()->validate(['email' => 'not-an-email'], only: ['email']);
+    }
+
+    #[Test]
+    public function it_uses_the_sites_language_for_validation_messages_and_attribute_names()
+    {
+        $this->setSites([
+            'en' => ['url' => 'http://localhost/', 'locale' => 'en_US'],
+            'de' => ['url' => 'http://localhost/de/', 'locale' => 'de_DE', 'lang' => 'de'],
+        ]);
+
+        Lang::addLines(['validation.attributes.email' => 'email address'], 'en');
+        Lang::addLines([
+            'validation.required' => 'Das Feld :attribute ist erforderlich.',
+            'validation.attributes.email' => 'E-Mail-Adresse',
+        ], 'de');
+
+        request()->headers->set('referer', 'http://localhost/de/contact');
+
+        try {
+            $this->action()->validate(['name' => 'Test']);
+
+            $this->fail('Expected ValidationException was not thrown');
+        } catch (ValidationException $e) {
+            $this->assertEquals(['Das Feld E-Mail-Adresse ist erforderlich.'], $e->errors()['email']);
+        }
+
+        $this->assertEquals('en', app()->getLocale());
     }
 
     #[Test]
