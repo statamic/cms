@@ -7,6 +7,7 @@ use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Traits\Localizable;
 use Illuminate\Validation\ValidationException;
+use Illuminate\Validation\Validator;
 use Statamic\Contracts\Forms\Form;
 use Statamic\Contracts\Forms\Submission;
 use Statamic\Events\FormSubmitted;
@@ -318,6 +319,12 @@ class SubmitForm
 
     public function validate(array $data, array $files = [], ?array $only = null): void
     {
+        // The validator is built in the site's language too, since that's when it translates the attribute names.
+        $this->withLocale($this->site()?->lang(), fn () => $this->validator($data, $files, $only)->validate());
+    }
+
+    private function validator(array $data, array $files, ?array $only): Validator
+    {
         $data = $this->withoutFiles($data);
         $files = $this->normalizeFiles($files);
         $fields = $this->form->blueprint()->fields()->addValues(array_merge($data, $files));
@@ -334,7 +341,7 @@ class SubmitForm
             $validator->setRules($this->filterRules($validator->getRulesWithoutPlaceholders(), $only));
         }
 
-        $this->withLocale($this->site()?->lang(), fn () => $validator->validate());
+        return $validator;
     }
 
     private function withFileUploadRules(array $rules, $fields, array $files): array
