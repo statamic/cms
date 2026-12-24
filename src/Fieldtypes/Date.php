@@ -201,14 +201,6 @@ class Date extends Fieldtype
         ];
     }
 
-    private function splitDateTimeForPreProcessSingle(Carbon $carbon)
-    {
-        return [
-            'date' => $carbon->format(self::DEFAULT_DATE_FORMAT),
-            'time' => $carbon->format($this->config('time_seconds_enabled') ? 'H:i:s' : 'H:i'),
-        ];
-    }
-
     public function isRequired()
     {
         return in_array('required', $this->field->rules()[$this->field->handle()]);

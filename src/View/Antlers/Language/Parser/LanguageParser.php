@@ -1295,35 +1295,6 @@ class LanguageParser
         return false;
     }
 
-    private function getValues($nodes)
-    {
-        $valueNode = new ListValueNode();
-
-        $nodeCount = count($nodes);
-        $values = [];
-
-        for ($i = 0; $i < $nodeCount; $i++) {
-            $thisNode = $nodes[$i];
-
-            $next = null;
-
-            if ($i + 1 < $nodeCount) {
-                $next = $nodes[$i + 1];
-            }
-
-            if ($next == null || $next instanceof ArgSeparator) {
-                $values[] = $thisNode;
-                $i += 1;
-
-                continue;
-            }
-        }
-
-        $valueNode->values = $values;
-
-        return $valueNode;
-    }
-
     private function makeGroupByFields($nodes)
     {
         $nodeCount = count($nodes);

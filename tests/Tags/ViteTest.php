@@ -100,15 +100,6 @@ class ViteTest extends TestCase
         $this->assertStringContainsString('src="http://localhost/build/assets/test-123.js" charlie="delta" echo="foxtrot"></script>', $output);
     }
 
-    // Ignore line breaks just for the sake of readability in the test.
-    private function assertEqualsIgnoringLineBreaks($expected, $actual)
-    {
-        $this->assertEquals(
-            preg_replace('/\n+/', '', $expected),
-            preg_replace('/\n+/', '', $actual)
-        );
-    }
-
     private function withFakeVite()
     {
         $this->swap(Vite::class, new class extends Vite

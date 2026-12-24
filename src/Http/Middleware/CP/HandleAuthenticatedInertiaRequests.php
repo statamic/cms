@@ -6,7 +6,6 @@ use Closure;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
 use Inertia\Inertia;
-use Statamic\CP\Breadcrumbs\Breadcrumbs;
 use Statamic\CP\Navigation\NavItem;
 use Statamic\Facades\CP\Nav;
 use Statamic\Facades\OAuth;
@@ -118,11 +117,6 @@ class HandleAuthenticatedInertiaRequests
                 'view' => ($view = $item->view()) ? view($view, ['item' => $item])->render() : null,
             ];
         })->all();
-    }
-
-    private function breadcrumbs()
-    {
-        return Breadcrumbs::additional();
     }
 
     private function sessionExpiry()
