@@ -99,8 +99,8 @@ class Duplicates
 
     public function has($path)
     {
-        foreach ($this->items as $store => $duplicates) {
-            foreach ($duplicates as $id => $paths) {
+        foreach ($this->items as $duplicates) {
+            foreach ($duplicates as $paths) {
                 if (collect($paths)->contains($path)) {
                     return true;
                 }

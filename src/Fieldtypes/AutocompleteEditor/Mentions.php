@@ -52,7 +52,7 @@ class Mentions
         $placeholders = [];
         $i = 0;
 
-        foreach ($values as $handle => $value) {
+        foreach ($values as $value) {
             $placeholders['mention'.$nonce.'n'.$i++.'e'] = $value;
         }
 
