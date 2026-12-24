@@ -16,7 +16,5 @@ class CheckMultisite
         }
 
         throw new StatamicProRequiredException('Statamic Pro is required to use multiple sites.');
-
-        return $next($request);
     }
 }

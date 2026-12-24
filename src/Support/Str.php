@@ -34,11 +34,9 @@ class Str
             case 0:
             case 1:
                 return implode('', $list);
-                break;
 
             case 2:
                 return implode(' '.$glue.' ', $list);
-                break;
 
             default:
                 $last = array_pop($list);
