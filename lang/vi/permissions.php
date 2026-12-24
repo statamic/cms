@@ -1,25 +1,19 @@
 <?php
 
 return [
-
     'super' => 'Người dùng Super',
     'super_desc' => 'Quản trị viên Super có toàn quyền kiểm soát và truy cập vào mọi thứ trong bảng điều khiển. Hãy cấp quyền này một cách cẩn thận.',
-
     'group_cp' => 'Bảng điều khiển',
     'access_cp' => 'Truy cập vào Bảng điều khiển',
     'access_cp_desc' => 'Cho phép truy cập vào bảng điều khiển, nhưng không đảm bảo có thể thực hiện bất kỳ hành động nào bên trong.',
-    'configure_sites' => 'Cấu hình Các Trang',
-    'configure_sites_desc' => 'Có quyền cấu hình các trang khi chức năng nhiều trang (multi-site) được bật.',
+    'configure_sites' => 'Cấu hình Trang web',
+    'configure_sites_desc' => 'Có quyền cấu hình các trang web khi chức năng nhiều trang web (multi-site) được bật.',
     'configure_fields' => 'Cấu hình Trường',
-    'configure_fields_desc' => 'Có quyền chỉnh sửa bản thiết kế, bộ trường, và các trường của chúng.',
-    'configure_addons' => 'Cấu hình Addon',
-    'configure_addons_desc' => 'Có quyền truy cập vào khu vực addon để cài đặt và gỡ bỏ các addon.',
+    'configure_fields_desc' => 'Có quyền chỉnh sửa blueprint, fieldset và các trường của chúng.',
     'manage_preferences' => 'Quản lý Tuỳ chọn',
     'manage_preferences_desc' => 'Có quyền tuỳ chỉnh các tuỳ chọn toàn cầu và theo vai trò.',
-
-    'group_sites' => 'Trang',
-    'access_{site}_site' => 'Truy cập trang :site',
-
+    'group_sites' => 'Trang web',
+    'access_{site}_site' => 'Truy cập trang web :site',
     'group_collections' => 'Bộ sưu tập',
     'configure_collections' => 'Cấu hình Bộ sưu tập',
     'configure_collections_desc' => 'Cấp quyền truy cập vào tất cả các quyền liên quan đến bộ sưu tập',
@@ -34,7 +28,6 @@ return [
     'edit_other_authors_{collection}_entries' => 'Chỉnh sửa mục của tác giả khác',
     'publish_other_authors_{collection}_entries' => 'Quản lý trạng thái xuất bản của mục của tác giả khác',
     'delete_other_authors_{collection}_entries' => 'Xóa mục của tác giả khác',
-
     'group_taxonomies' => 'Phân loại',
     'configure_taxonomies' => 'Cấu hình Phân loại',
     'configure_taxonomies_desc' => 'Cấp quyền truy cập vào tất cả các quyền liên quan đến phân loại',
@@ -44,20 +37,17 @@ return [
     'delete_{taxonomy}_terms' => 'Xóa thuật ngữ',
     'publish_{taxonomy}_terms' => 'Quản lý trạng thái xuất bản',
     'reorder_{taxonomy}_terms' => 'Sắp xếp lại thuật ngữ',
-
     'group_navigation' => 'Điều hướng',
     'configure_navs' => 'Cấu hình Điều hướng',
     'configure_navs_desc' => 'Cấp quyền truy cập vào tất cả các quyền liên quan đến điều hướng',
     'view_{nav}_nav' => 'Xem điều hướng :nav',
     'edit_{nav}_nav' => 'Chỉnh sửa điều hướng',
-
     'group_globals' => 'Biến toàn cục',
     'configure_globals' => 'Cấu hình Biến toàn cục',
     'configure_globals_desc' => 'Cấp quyền truy cập vào tất cả các quyền liên quan đến biến toàn cục',
     'edit_{global}_globals' => 'Chỉnh sửa :global toàn cục',
-
     'group_assets' => 'Tài nguyên',
-    'configure_asset_containers' => 'Cấu hình Kho tài nguyên',
+    'configure_asset_containers' => 'Cấu hình Container tài nguyên',
     'configure_asset_containers_desc' => 'Cấp quyền truy cập vào tất cả các quyền liên quan đến tài nguyên',
     'view_{container}_assets' => 'Xem tài nguyên trong :container',
     'upload_{container}_assets' => 'Tải lên tài nguyên mới',
@@ -65,15 +55,26 @@ return [
     'move_{container}_assets' => 'Di chuyển tài nguyên',
     'rename_{container}_assets' => 'Đổi tên tài nguyên',
     'delete_{container}_assets' => 'Xóa tài nguyên',
-
+    'edit_{container}_folders' => 'Chỉnh sửa thư mục',
+    'create_{container}_folders' => 'Tạo thư mục',
+    'move_{container}_folders' => 'Di chuyển thư mục',
+    'rename_{container}_folders' => 'Đổi tên thư mục',
+    'delete_{container}_folders' => 'Xóa thư mục',
     'group_forms' => 'Biểu mẫu',
     'configure_forms' => 'Cấu hình Biểu mẫu',
     'configure_forms_desc' => 'Cấp quyền truy cập vào tất cả các quyền liên quan đến biểu mẫu',
-    'configure_form_fields' => 'Cấu hình Trường Biểu mẫu',
-    'configure_form_fields_desc' => 'Có quyền chỉnh sửa bản thiết kế biểu mẫu, bộ trường và các trường của chúng.',
-    'view_{form}_form_submissions' => 'Xem gửi biểu mẫu :form',
-    'delete_{form}_form_submissions' => 'Xóa gửi biểu mẫu :form',
-
+    'edit_forms' => 'Chỉnh sửa biểu mẫu',
+    'edit_forms_desc' => 'Cấp quyền truy cập vào tất cả các biểu mẫu, trừ các lượt gửi',
+    'create_forms' => 'Tạo biểu mẫu',
+    'delete_forms' => 'Xóa biểu mẫu',
+    'view_form_submissions' => 'Xem lượt gửi',
+    'view_form_submissions_desc' => 'Cấp quyền truy cập vào lượt gửi của tất cả các biểu mẫu',
+    'delete_form_submissions' => 'Xóa lượt gửi',
+    'manage_form_spam' => 'Quản lý spam',
+    'edit_{form}_form' => 'Chỉnh sửa biểu mẫu :form',
+    'view_{form}_form_submissions' => 'Xem lượt gửi của :form',
+    'delete_{form}_form_submissions' => 'Xóa lượt gửi của :form',
+    'manage_{form}_form_spam' => 'Quản lý spam của :form',
     'group_users' => 'Người dùng',
     'view_users' => 'Xem người dùng',
     'edit_users' => 'Chỉnh sửa người dùng',
@@ -84,20 +85,20 @@ return [
     'edit_roles' => 'Chỉnh sửa vai trò',
     'assign_user_groups' => 'Gán nhóm cho người dùng',
     'assign_roles' => 'Gán vai trò cho người dùng',
-    'impersonate_users' => 'Giả mạo người dùng',
-
+    'impersonate_users' => 'Đăng nhập thay người dùng',
+    'impersonate_users_desc' => 'Cho phép đăng nhập với tư cách bất kỳ người dùng nào, kể cả quản trị viên Super. Hãy cấp quyền này một cách cẩn thận.',
     'group_updates' => 'Cập nhật',
     'view_updates' => 'Xem cập nhật',
-
+    'group_addons' => 'Addon',
+    'configure_addons' => 'Cấu hình Addon',
+    'configure_addons_desc' => 'Có quyền truy cập vào khu vực addon để cài đặt và gỡ bỏ các addon.',
+    'edit_addon_settings' => 'Cài đặt :addon',
     'group_utilities' => 'Tiện ích',
     'access_utility' => ':title',
     'access_utility_desc' => 'Cấp quyền truy cập vào tiện ích :title',
-
     'group_misc' => 'Khác',
     'resolve_duplicate_ids' => 'Giải quyết ID trùng lặp',
     'resolve_duplicate_ids_desc' => 'Cấp quyền xem và giải quyết các ID trùng lặp.',
-
     'view_graphql' => 'Xem GraphQL',
     'view_graphql_desc' => 'Cấp quyền truy cập vào trình xem GraphQL',
-
 ];
