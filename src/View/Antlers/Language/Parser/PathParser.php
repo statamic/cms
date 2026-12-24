@@ -32,7 +32,6 @@ class PathParser
     private $cur = null;
     private $next = null;
     private $isParsingString = false;
-    private $isStringKeyPath = false;
 
     private function isValidChar($char)
     {
@@ -174,7 +173,6 @@ class PathParser
                     $this->isParsingString = true;
                     $isStringVar = true;
                     $terminator = $this->cur;
-                    $this->isStringKeyPath = true;
 
                     continue;
                 }

@@ -32,8 +32,6 @@ class PasswordReset
         }
 
         return explode('?', $url)[0].'?'.http_build_query($query);
-
-        return $url;
     }
 
     public static function resetFormUrl($url)

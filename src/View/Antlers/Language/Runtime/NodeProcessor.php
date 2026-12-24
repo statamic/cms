@@ -2738,7 +2738,7 @@ class NodeProcessor
             }
         }
 
-        foreach ($loop as $key => &$value) {
+        foreach ($loop as &$value) {
             if ($value instanceof Augmentable) {
                 $value = RuntimeValues::resolveWithRuntimeIsolation($value);
             }

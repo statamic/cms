@@ -535,7 +535,7 @@ class Comb
             $snippets = [];
 
             // loop over each query chunk
-            foreach ($params['chunks'] as $j => $chunk) {
+            foreach ($params['chunks'] as $chunk) {
                 $escaped_chunk = preg_quote($chunk, '#');
                 $chunk_is_word = ! preg_match('#\s#', $chunk);
                 $regex = [
@@ -1079,7 +1079,7 @@ class Comb
 
         $snippets = [];
         $surplus = '';
-        foreach ($matches as $i => $match) {
+        foreach ($matches as $match) {
             [, $before, $chunk, $after] = $match;
             $before = $surplus.$before;
             $surplus = '';

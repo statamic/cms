@@ -135,7 +135,7 @@ class Html
 
             $html .= "<dt>$key</dt>";
 
-            foreach ($value as $v_key => $v_value) {
+            foreach ($value as $v_value) {
                 $html .= "<dd>$v_value</dd>";
             }
         }

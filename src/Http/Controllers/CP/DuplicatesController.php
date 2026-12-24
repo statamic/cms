@@ -60,7 +60,7 @@ class DuplicatesController extends CpController
     private function getStoreByPath(string $path)
     {
         foreach (Stache::duplicates()->all() as $store => $duplicates) {
-            foreach ($duplicates as $id => $paths) {
+            foreach ($duplicates as $paths) {
                 foreach ($paths as $dupePath) {
                     if ($dupePath === $path) {
                         return Stache::store($store);

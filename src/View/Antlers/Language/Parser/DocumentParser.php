@@ -106,7 +106,6 @@ class DocumentParser
     private $isDoubleBrace = false;
     private $interpolationEndOffsets = [];
     private $seedStartLine = 1;
-    private $seedStartChar = 1;
     private $lastAntlersEndIndex = -1;
     private $seedOffset = 0;
 
@@ -164,8 +163,6 @@ class DocumentParser
 
     public function setSeedStartChar($startChar)
     {
-        $this->seedStartChar = $startChar;
-
         return $this;
     }
 
