@@ -421,18 +421,18 @@ EOT
         preg_match_all('/<template x-if="(.+)">/U', $output, $js);
 
         $expected = [
-            'Statamic.$conditions.showField([], $data, \'name\')',
-            'Statamic.$conditions.showField([], $data, \'email\')',
-            'Statamic.$conditions.showField('.$this->jsonEncode(['if' => ['email' => 'not empty']]).', $data, \'message\')',
-            'Statamic.$conditions.showField([], $data, \'likes_animals\')',
-            'Statamic.$conditions.showField('.$this->jsonEncode(['if' => ['name' => 'not empty']]).', $data, \'my_favourites\')',
-            'Statamic.$conditions.showField('.$this->jsonEncode(['if' => ['$root.likes_animals' => 'is true']]).', $data, \'my_favourites.favourite_animals\')',
-            'Statamic.$conditions.showField('.$this->jsonEncode(['if' => ['favourite_animals' => 'not empty']]).', $data, \'my_favourites.non_favourite_animals\')',
-            'Statamic.$conditions.showField([], $data, \'my_favourites.favourite_colour\')',
-            'Statamic.$conditions.showField('.$this->jsonEncode(['if' => ['$parent.message' => 'not empty']]).', $data, \'my_favourites.favourite_subject\')',
+            '$statamic.$conditions.showField([], $data, \'name\')',
+            '$statamic.$conditions.showField([], $data, \'email\')',
+            '$statamic.$conditions.showField('.$this->jsonEncode(['if' => ['email' => 'not empty']]).', $data, \'message\')',
+            '$statamic.$conditions.showField([], $data, \'likes_animals\')',
+            '$statamic.$conditions.showField('.$this->jsonEncode(['if' => ['name' => 'not empty']]).', $data, \'my_favourites\')',
+            '$statamic.$conditions.showField('.$this->jsonEncode(['if' => ['$root.likes_animals' => 'is true']]).', $data, \'my_favourites.favourite_animals\')',
+            '$statamic.$conditions.showField('.$this->jsonEncode(['if' => ['favourite_animals' => 'not empty']]).', $data, \'my_favourites.non_favourite_animals\')',
+            '$statamic.$conditions.showField([], $data, \'my_favourites.favourite_colour\')',
+            '$statamic.$conditions.showField('.$this->jsonEncode(['if' => ['$parent.message' => 'not empty']]).', $data, \'my_favourites.favourite_subject\')',
         ];
 
-        $this->assertStringNotContainsString('Statamic.$conditions', $outputWithJsDisabled);
+        $this->assertStringNotContainsString('$statamic.$conditions', $outputWithJsDisabled);
         $this->assertEquals($expected, $js[1]);
     }
 
@@ -453,18 +453,18 @@ EOT
         preg_match_all('/<template x-if="(.+)">/U', $output, $js);
 
         $expected = [
-            'Statamic.$conditions.showField([], $data.my_form, \'name\')',
-            'Statamic.$conditions.showField([], $data.my_form, \'email\')',
-            'Statamic.$conditions.showField('.$this->jsonEncode(['if' => ['email' => 'not empty']]).', $data.my_form, \'message\')',
-            'Statamic.$conditions.showField([], $data.my_form, \'likes_animals\')',
-            'Statamic.$conditions.showField('.$this->jsonEncode(['if' => ['name' => 'not empty']]).', $data.my_form, \'my_favourites\')',
-            'Statamic.$conditions.showField('.$this->jsonEncode(['if' => ['$root.likes_animals' => 'is true']]).', $data.my_form, \'my_favourites.favourite_animals\')',
-            'Statamic.$conditions.showField('.$this->jsonEncode(['if' => ['favourite_animals' => 'not empty']]).', $data.my_form, \'my_favourites.non_favourite_animals\')',
-            'Statamic.$conditions.showField([], $data.my_form, \'my_favourites.favourite_colour\')',
-            'Statamic.$conditions.showField('.$this->jsonEncode(['if' => ['$parent.message' => 'not empty']]).', $data.my_form, \'my_favourites.favourite_subject\')',
+            '$statamic.$conditions.showField([], $data.my_form, \'name\')',
+            '$statamic.$conditions.showField([], $data.my_form, \'email\')',
+            '$statamic.$conditions.showField('.$this->jsonEncode(['if' => ['email' => 'not empty']]).', $data.my_form, \'message\')',
+            '$statamic.$conditions.showField([], $data.my_form, \'likes_animals\')',
+            '$statamic.$conditions.showField('.$this->jsonEncode(['if' => ['name' => 'not empty']]).', $data.my_form, \'my_favourites\')',
+            '$statamic.$conditions.showField('.$this->jsonEncode(['if' => ['$root.likes_animals' => 'is true']]).', $data.my_form, \'my_favourites.favourite_animals\')',
+            '$statamic.$conditions.showField('.$this->jsonEncode(['if' => ['favourite_animals' => 'not empty']]).', $data.my_form, \'my_favourites.non_favourite_animals\')',
+            '$statamic.$conditions.showField([], $data.my_form, \'my_favourites.favourite_colour\')',
+            '$statamic.$conditions.showField('.$this->jsonEncode(['if' => ['$parent.message' => 'not empty']]).', $data.my_form, \'my_favourites.favourite_subject\')',
         ];
 
-        $this->assertStringNotContainsString('Statamic.$conditions', $outputWithJsDisabled);
+        $this->assertStringNotContainsString('$statamic.$conditions', $outputWithJsDisabled);
         $this->assertEquals($expected, $js[1]);
     }
 
@@ -485,14 +485,14 @@ EOT
         preg_match_all('/<template x-if="(.+)">/U', $output, $js);
 
         $expected = [
-            'Statamic.$conditions.showField([], $data, \'name\')',
-            'Statamic.$conditions.showField([], $data, \'email\')',
-            'Statamic.$conditions.showField('.$this->jsonEncode(['if' => ['email' => 'not empty']]).', $data, \'message\')',
-            'Statamic.$conditions.showField([], $data, \'likes_animals\')',
-            'Statamic.$conditions.showField('.$this->jsonEncode(['if' => ['name' => 'not empty']]).', $data, \'my_favourites\')',
+            '$statamic.$conditions.showField([], $data, \'name\')',
+            '$statamic.$conditions.showField([], $data, \'email\')',
+            '$statamic.$conditions.showField('.$this->jsonEncode(['if' => ['email' => 'not empty']]).', $data, \'message\')',
+            '$statamic.$conditions.showField([], $data, \'likes_animals\')',
+            '$statamic.$conditions.showField('.$this->jsonEncode(['if' => ['name' => 'not empty']]).', $data, \'my_favourites\')',
         ];
 
-        $this->assertStringNotContainsString('Statamic.$conditions', $outputWithJsDisabled);
+        $this->assertStringNotContainsString('$statamic.$conditions', $outputWithJsDisabled);
         $this->assertEquals($expected, $js[1]);
     }
 
@@ -513,14 +513,14 @@ EOT
         preg_match_all('/<template x-if="(.+)">/U', $output, $js);
 
         $expected = [
-            'Statamic.$conditions.showField([], $data.my_form, \'name\')',
-            'Statamic.$conditions.showField([], $data.my_form, \'email\')',
-            'Statamic.$conditions.showField('.$this->jsonEncode(['if' => ['email' => 'not empty']]).', $data.my_form, \'message\')',
-            'Statamic.$conditions.showField([], $data.my_form, \'likes_animals\')',
-            'Statamic.$conditions.showField('.$this->jsonEncode(['if' => ['name' => 'not empty']]).', $data.my_form, \'my_favourites\')',
+            '$statamic.$conditions.showField([], $data.my_form, \'name\')',
+            '$statamic.$conditions.showField([], $data.my_form, \'email\')',
+            '$statamic.$conditions.showField('.$this->jsonEncode(['if' => ['email' => 'not empty']]).', $data.my_form, \'message\')',
+            '$statamic.$conditions.showField([], $data.my_form, \'likes_animals\')',
+            '$statamic.$conditions.showField('.$this->jsonEncode(['if' => ['name' => 'not empty']]).', $data.my_form, \'my_favourites\')',
         ];
 
-        $this->assertStringNotContainsString('Statamic.$conditions', $outputWithJsDisabled);
+        $this->assertStringNotContainsString('$statamic.$conditions', $outputWithJsDisabled);
         $this->assertEquals($expected, $js[1]);
     }
 
@@ -544,15 +544,15 @@ EOT
         preg_match_all('/<template x-if="(.+)"><\/template>/U', $output, $js);
 
         $expected = [
-            'Statamic.$conditions.showField([], $data, \'name\')',
-            'Statamic.$conditions.showField('.$this->jsonEncode(['if' => ['email' => 'not empty']]).', $data, \'message\')',
-            'Statamic.$conditions.showField('.$this->jsonEncode(['if' => ['name' => 'not empty']]).', $data, \'my_favourites\')',
-            'Statamic.$conditions.showField('.$this->jsonEncode(['if' => ['$root.likes_animals' => 'is true']]).', $data, \'my_favourites.favourite_animals\')',
-            'Statamic.$conditions.showField('.$this->jsonEncode(['if' => ['favourite_animals' => 'not empty']]).', $data, \'my_favourites.non_favourite_animals\')',
-            'Statamic.$conditions.showField([], $data, \'my_favourites.favourite_colour\')',
+            '$statamic.$conditions.showField([], $data, \'name\')',
+            '$statamic.$conditions.showField('.$this->jsonEncode(['if' => ['email' => 'not empty']]).', $data, \'message\')',
+            '$statamic.$conditions.showField('.$this->jsonEncode(['if' => ['name' => 'not empty']]).', $data, \'my_favourites\')',
+            '$statamic.$conditions.showField('.$this->jsonEncode(['if' => ['$root.likes_animals' => 'is true']]).', $data, \'my_favourites.favourite_animals\')',
+            '$statamic.$conditions.showField('.$this->jsonEncode(['if' => ['favourite_animals' => 'not empty']]).', $data, \'my_favourites.non_favourite_animals\')',
+            '$statamic.$conditions.showField([], $data, \'my_favourites.favourite_colour\')',
         ];
 
-        $this->assertStringNotContainsString('Statamic.$conditions', $outputWithJsDisabled);
+        $this->assertStringNotContainsString('$statamic.$conditions', $outputWithJsDisabled);
         $this->assertSame($expected, $js[1]);
     }
 
@@ -576,15 +576,15 @@ EOT
         preg_match_all('/<template x-if="(.+)"><\/template>/U', $output, $js);
 
         $expected = [
-            'Statamic.$conditions.showField([], $data.my_form, \'name\')',
-            'Statamic.$conditions.showField('.$this->jsonEncode(['if' => ['email' => 'not empty']]).', $data.my_form, \'message\')',
-            'Statamic.$conditions.showField('.$this->jsonEncode(['if' => ['name' => 'not empty']]).', $data.my_form, \'my_favourites\')',
-            'Statamic.$conditions.showField('.$this->jsonEncode(['if' => ['$root.likes_animals' => 'is true']]).', $data.my_form, \'my_favourites.favourite_animals\')',
-            'Statamic.$conditions.showField('.$this->jsonEncode(['if' => ['favourite_animals' => 'not empty']]).', $data.my_form, \'my_favourites.non_favourite_animals\')',
-            'Statamic.$conditions.showField([], $data.my_form, \'my_favourites.favourite_colour\')',
+            '$statamic.$conditions.showField([], $data.my_form, \'name\')',
+            '$statamic.$conditions.showField('.$this->jsonEncode(['if' => ['email' => 'not empty']]).', $data.my_form, \'message\')',
+            '$statamic.$conditions.showField('.$this->jsonEncode(['if' => ['name' => 'not empty']]).', $data.my_form, \'my_favourites\')',
+            '$statamic.$conditions.showField('.$this->jsonEncode(['if' => ['$root.likes_animals' => 'is true']]).', $data.my_form, \'my_favourites.favourite_animals\')',
+            '$statamic.$conditions.showField('.$this->jsonEncode(['if' => ['favourite_animals' => 'not empty']]).', $data.my_form, \'my_favourites.non_favourite_animals\')',
+            '$statamic.$conditions.showField([], $data.my_form, \'my_favourites.favourite_colour\')',
         ];
 
-        $this->assertStringNotContainsString('Statamic.$conditions', $outputWithJsDisabled);
+        $this->assertStringNotContainsString('$statamic.$conditions', $outputWithJsDisabled);
         $this->assertSame($expected, $js[1]);
     }
 
@@ -888,10 +888,10 @@ EOT
         preg_match_all('/<template x-if="(.+)"><\/template>/U', $output, $js);
 
         $expected = [
-            'Statamic.$conditions.showField('.$this->jsonEncode(['if' => ['email' => 'not empty']]).', $data, \'message\')',
-            'Statamic.$conditions.showField('.$this->jsonEncode(['if' => ['name' => 'not empty']]).', $data, \'my_favourites\')',
-            'Statamic.$conditions.showField('.$this->jsonEncode(['if' => ['$root.likes_animals' => 'is true']]).', $data, \'my_favourites.favourite_animals\')',
-            'Statamic.$conditions.showField('.$this->jsonEncode(['if' => ['email' => 'not empty']]).', $data, \'message\')',
+            '$statamic.$conditions.showField('.$this->jsonEncode(['if' => ['email' => 'not empty']]).', $data, \'message\')',
+            '$statamic.$conditions.showField('.$this->jsonEncode(['if' => ['name' => 'not empty']]).', $data, \'my_favourites\')',
+            '$statamic.$conditions.showField('.$this->jsonEncode(['if' => ['$root.likes_animals' => 'is true']]).', $data, \'my_favourites.favourite_animals\')',
+            '$statamic.$conditions.showField('.$this->jsonEncode(['if' => ['email' => 'not empty']]).', $data, \'message\')',
         ];
 
         $this->assertSame($expected, $js[1]);
