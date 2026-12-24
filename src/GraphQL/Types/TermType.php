@@ -10,12 +10,10 @@ use Statamic\Support\Str;
 
 class TermType extends \Rebing\GraphQL\Support\Type
 {
-    private $taxonomy;
     private $blueprint;
 
     public function __construct($taxonomy, $blueprint)
     {
-        $this->taxonomy = $taxonomy;
         $this->blueprint = $blueprint;
         $this->attributes['name'] = static::buildName($taxonomy, $blueprint);
     }

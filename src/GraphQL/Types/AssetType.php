@@ -9,12 +9,10 @@ use Statamic\Support\Str;
 
 class AssetType extends \Rebing\GraphQL\Support\Type
 {
-    private $container;
     private $blueprint;
 
     public function __construct($container)
     {
-        $this->container = $container;
         $this->blueprint = $container->blueprint();
         $this->attributes['name'] = static::buildName($container);
     }

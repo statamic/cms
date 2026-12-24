@@ -66,7 +66,6 @@ class AntlersLexer
     private $inputLen = 0;
     private $currentIndex = 0;
     private $currentContent = [];
-    private $startIndex = 0;
     private $cur = null;
     private $next = null;
     private $prev = null;
@@ -97,7 +96,6 @@ class AntlersLexer
         $this->inputLen = 0;
         $this->currentIndex = 0;
         $this->currentContent = [];
-        $this->startIndex = 0;
         $this->cur = null;
         $this->next = null;
         $this->prev = null;
