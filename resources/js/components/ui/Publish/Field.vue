@@ -29,6 +29,7 @@ const {
     values: containerValues,
     extraValues: containerExtraValues,
     visibleValues: containerVisibleValues,
+    conditionValues: containerConditionValues,
     revealerValues,
     meta: containerMeta,
     syncField,
@@ -139,8 +140,8 @@ const values = computed(() => {
     return fieldPathPrefix.value ? data_get(containerValues.value, fieldPathPrefix.value) : containerValues.value;
 });
 
-const visibleValues = computed(() => {
-    return fieldPathPrefix.value ? data_get(containerVisibleValues.value, fieldPathPrefix.value) : containerVisibleValues.value;
+const conditionValues = computed(() => {
+    return fieldPathPrefix.value ? data_get(containerConditionValues.value, fieldPathPrefix.value) : containerConditionValues.value;
 });
 
 const extraValues = computed(() => {
@@ -156,6 +157,7 @@ const shouldShowField = computed(() => {
         hiddenFields.value,
         setHiddenField,
         { container },
+        conditionValues.value,
     ).showField(props.config, fullPath.value);
 });
 

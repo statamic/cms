@@ -3,7 +3,7 @@ import { data_get } from '@/bootstrap/globals.js';
 import { nextTick } from 'vue';
 
 export default class {
-    constructor(values, extraValues, rootValues, revealerValues, hiddenFields, setHiddenField, extraPayload) {
+    constructor(values, extraValues, rootValues, revealerValues, hiddenFields, setHiddenField, extraPayload, conditionValues) {
         this.values = values;
         this.extraValues = { ...extraValues, ...revealerValues };
         this.rootValues = rootValues;
@@ -11,6 +11,7 @@ export default class {
         this.hiddenFields = hiddenFields;
         this.setHiddenField = setHiddenField;
         this.extraPayload = extraPayload || {};
+        this.conditionValues = conditionValues || values;
     }
 
     showField(field, dottedKey) {
@@ -31,8 +32,11 @@ export default class {
         }
 
         // Use validation to determine whether field should be shown.
-        let validator = new Validator(field, { ...this.values, ...this.extraValues }, this.rootValues, dottedFieldPath, Object.keys(this.revealerValues), this.extraPayload);
-        let passes = validator.passesConditions();
+        // Check the full values too, so hiding a field never shows another. Circular conditions would loop otherwise.
+        let validators = [this.values, this.conditionValues].map(
+            (values) => new Validator(field, { ...values, ...this.extraValues }, this.rootValues, dottedFieldPath, Object.keys(this.revealerValues), this.extraPayload),
+        );
+        let passes = validators.every((validator) => validator.passesConditions());
 
         // If the field is configured to always save, never omit value.
         if (field.always_save === true) {
@@ -50,14 +54,15 @@ export default class {
             this.setHiddenFieldState({
                 dottedKey: dottedFieldPath,
                 hidden: !passes,
-                omitValue: field.type === 'revealer' || !validator.passesNonRevealerConditions(dottedPrefix),
+                omitValue: field.type === 'revealer' || !validators.every((validator) => validator.passesNonRevealerConditions(dottedPrefix)),
+                revealer: field.type === 'revealer',
             });
         });
 
         return passes;
     }
 
-    setHiddenFieldState({ dottedKey, hidden, omitValue }) {
+    setHiddenFieldState({ dottedKey, hidden, omitValue, revealer }) {
         const currentValue = this.hiddenFields[dottedKey];
 
         // Prevent infinite loops
@@ -69,6 +74,7 @@ export default class {
             dottedKey,
             hidden,
             omitValue,
+            revealer,
         });
     }
 
