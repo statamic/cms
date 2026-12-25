@@ -62,12 +62,17 @@ export default {
         reset() {
             if (!this.enabled) return Promise.resolve();
 
+            return this.regenerate();
+        },
+
+        // Generates the slug from the source on demand, whether or not automatic generation is enabled.
+        regenerate() {
             // If the slug doesn't change, we'll emit the event manually.
             // The watcher will only emit the event if the slug changes.
             const initialSlug = this.slug;
 
             return this.slugify().then(() => {
-                this.shouldSlugify = true;
+                this.shouldSlugify = this.enabled;
                 if (this.slug === initialSlug) this.$emit('slugified', this.slug);
             });
         },
