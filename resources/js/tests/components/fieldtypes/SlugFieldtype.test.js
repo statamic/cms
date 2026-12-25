@@ -8,13 +8,13 @@ import { publishContextKey } from '@/components/ui';
 window.__ = (key) => key;
 window.Statamic = { $config: { get: () => [{ handle: 'en', lang: 'en', direction: 'ltr' }] } };
 
-function mountFieldtype(value) {
+function mountFieldtype(value, config = {}) {
     return mount(SlugFieldtype, {
         props: {
             handle: 'slug',
             value,
             meta: null,
-            config: { generate: true, from: 'title', async: false },
+            config: { generate: true, from: 'title', async: false, ...config },
         },
         global: {
             components: { Slugify },
@@ -47,5 +47,17 @@ test('the slug is flagged as auto generated until the user edits it', async () =
 test('the slug is not flagged as auto generated when the entry already has one', () => {
     const wrapper = mountFieldtype('michael-aerni');
 
+    expect(wrapper.emitted('update:meta').at(-1)).toEqual([{ auto: false }]);
+});
+
+test('the regenerate button generates the slug when automatic generation is disabled', async () => {
+    const wrapper = mountFieldtype(null, { generate: false, show_regenerate: true });
+
+    expect(wrapper.find('input').element.value).toBe('');
+
+    await wrapper.find('button').trigger('click');
+    await new Promise((resolve) => setTimeout(resolve));
+
+    expect(wrapper.find('input').element.value).toBe('michael-aerni');
     expect(wrapper.emitted('update:meta').at(-1)).toEqual([{ auto: false }]);
 });

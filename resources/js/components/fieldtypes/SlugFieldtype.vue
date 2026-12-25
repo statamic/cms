@@ -72,7 +72,7 @@ export default {
         },
 
         source() {
-            if (!this.generate) return;
+            if (!this.generate && !this.config.show_regenerate) return;
 
             const field = this.config.from || 'title';
             let key = field;
@@ -144,7 +144,7 @@ export default {
         },
 
         sync() {
-            this.$refs.slugify.reset();
+            this.$refs.slugify.regenerate();
         },
     },
 };
