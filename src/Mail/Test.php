@@ -28,6 +28,6 @@ class Test extends Mailable implements ShouldQueue
      */
     public function build()
     {
-        return $this->view('statamic::email.test');
+        return $this->text('statamic::email.test');
     }
 }
