@@ -115,6 +115,13 @@ const visibleValues = computed(() => {
     return new Values(values.value).except(omittable);
 });
 
+const conditionValues = computed(() => {
+    const omittable = Object.keys(hiddenFields.value).filter(
+        (field) => hiddenFields.value[field].omitValue && !hiddenFields.value[field].revealer,
+    );
+    return new Values(values.value).except(omittable);
+});
+
 const revealerValues = computed(() => {
     return revealerFields.value.reduce((obj, field) => {
         obj[field] = data_get(values.value, field);
@@ -126,6 +133,7 @@ const setHiddenField = (field) => {
     hiddenFields.value[field.dottedKey] = {
         hidden: field.hidden,
         omitValue: field.omitValue,
+        revealer: field.revealer,
     };
 };
 
@@ -304,6 +312,7 @@ const builtInProvides = {
     values,
     extraValues,
     visibleValues,
+    conditionValues,
     originValues: toRef(() => props.originValues),
     hiddenFields,
     revealerFields,

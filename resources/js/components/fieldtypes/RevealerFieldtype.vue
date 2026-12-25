@@ -68,6 +68,7 @@ function buttonReveal() {
         dottedKey: fieldPath.value,
         hidden: 'force',
         omitValue: true,
+        revealer: true,
     });
 
     update(true);
