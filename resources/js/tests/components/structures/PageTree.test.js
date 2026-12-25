@@ -114,3 +114,33 @@ test('a page reports the depth it currently sits at, not the depth it was loaded
 
     expect(wrapper.vm.depthOf(child)).toBe(1);
 });
+
+test('a page dropped outside the tree becomes visible again', async () => {
+    const child = { id: 'child', title: 'Child', children: [] };
+    const parent = { id: 'parent', title: 'Parent', children: [child] };
+
+    const wrapper = mount(PageTree, {
+        props: {
+            pagesUrl: '/test/pages',
+            editable: true,
+        },
+        global: {
+            stubs: { TreeBranch: true, PanelHeader: true, Panel: true, Icon: true },
+            mocks: {
+                $keys: keys,
+                $config: { get: (key, fallback) => fallback },
+                $axios: { get: () => Promise.resolve({ data: { pages: [parent] } }) },
+            },
+        },
+    });
+    await flushPromises();
+
+    // The tree hides the dragged node while dragging. Dropping it outside
+    // the tree should not leave it hidden.
+    const stat = wrapper.vm.$refs.tree.getStat(child);
+    stat.hidden = true;
+
+    await wrapper.find('.page-tree').trigger('dragend');
+
+    expect(stat.hidden).toBe(false);
+});

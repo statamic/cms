@@ -18,7 +18,7 @@
                     </div>
                 </div>
             </ui-panel-header>
-            <div v-if="!loading" class="page-tree" :class="{ 'page-tree--ready': ready }">
+            <div v-if="!loading" class="page-tree" :class="{ 'page-tree--ready': ready }" @dragend="dragEnded">
                 <Draggable
                     ref="tree"
                     v-model="treeData"
@@ -222,6 +222,14 @@ export default {
             return this.getPages().then(() => {
                 this.initialPages = clone(this.pages);
             });
+        },
+
+        dragEnded() {
+            // The tree hides the dragged node and shows a placeholder in its place.
+            // When it's dropped outside the tree, the placeholder is removed as the
+            // drag leaves, and the node is never unhidden, so it disappears from
+            // the tree even though it was never actually moved or removed.
+            this.$refs.tree?.statsFlat?.forEach((stat) => (stat.hidden = false));
         },
 
         treeUpdated() {
