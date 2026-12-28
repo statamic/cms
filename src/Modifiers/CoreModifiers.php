@@ -311,7 +311,7 @@ class CoreModifiers extends Modifier
                 $text .= ($item['text'] ?? '');
             }
 
-            if ($item['type'] === 'paragraph' && $text !== '') {
+            if ($item['type'] !== 'text' && $text !== '') {
                 $text .= ' ';
             }
 
