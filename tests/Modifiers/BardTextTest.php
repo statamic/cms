@@ -2,6 +2,7 @@
 
 namespace Tests\Modifiers;
 
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
 use Statamic\Fields\Value;
 use Statamic\Fieldtypes\Bard;
@@ -154,6 +155,39 @@ class BardTextTest extends TestCase
         $expected = 'The "stat" in Statamic stands for "static". Another paragraph.';
 
         $this->assertEquals($expected, $this->modify($data));
+    }
+
+    #[Test]
+    #[DataProvider('separateWordsProvider')]
+    public function it_keeps_separate_words_apart($data)
+    {
+        $this->assertEquals('Before After', $this->modify($data));
+    }
+
+    public static function separateWordsProvider()
+    {
+        $before = ['type' => 'text', 'text' => 'Before'];
+        $after = ['type' => 'text', 'text' => 'After'];
+
+        return [
+            'heading' => [[
+                ['type' => 'paragraph', 'content' => [$before]],
+                ['type' => 'heading', 'attrs' => ['level' => 2], 'content' => [$after]],
+            ]],
+            'code block' => [[
+                ['type' => 'paragraph', 'content' => [$before]],
+                ['type' => 'codeBlock', 'content' => [$after]],
+            ]],
+            'line break' => [[
+                ['type' => 'paragraph', 'content' => [$before, ['type' => 'hardBreak'], $after]],
+            ]],
+            'line break with legacy name' => [[
+                ['type' => 'paragraph', 'content' => [$before, ['type' => 'hard_break'], $after]],
+            ]],
+            'image' => [[
+                ['type' => 'paragraph', 'content' => [$before, ['type' => 'image', 'attrs' => ['src' => 'test.jpg']], $after]],
+            ]],
+        ];
     }
 
     public function modify($arr, ...$args)
