@@ -409,6 +409,16 @@ export default {
 
     watch: {
 
+        value(value, oldValue) {    
+            const oldContent = this.editor.getJSON();
+            const content = this.valueToContent(value);
+
+            if (JSON.stringify(content) !== JSON.stringify(oldContent)) {
+                this.editor.commands.clearContent()
+                this.editor.commands.setContent(content, true);
+            }
+        },
+
         readOnly(readOnly) {
             this.editor.setEditable(!this.readOnly);
         },

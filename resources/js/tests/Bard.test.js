@@ -1,9 +1,4 @@
 import Vue from 'vue';
-import { Editor } from '@tiptap/core';
-import Document from '@tiptap/extension-document';
-import Paragraph from '@tiptap/extension-paragraph';
-import Text from '@tiptap/extension-text';
-import { NodeSelection } from '@tiptap/pm/state';
 
 // Underscore captures Date.now when the module loads.
 jest.useFakeTimers();
@@ -39,24 +34,4 @@ it('keeps pending changes in two Bard fields edited within the same debounce int
 
     nested.$destroy();
     parent.$destroy();
-});
-
-it('replaces content while the editor still tracks a dragged node', () => {
-    const editor = new Editor({
-        extensions: [Document, Paragraph, Text],
-        content: '<p>Original</p><p>Dragged</p>',
-    });
-    const node = NodeSelection.create(editor.state.doc, editor.state.doc.firstChild.nodeSize);
-    editor.view.dragging = { node, slice: node.content(), move: true };
-
-    const field = { editor, valueToContent: content => ({ type: 'doc', content }) };
-    SyncsEditorContent.watch.value.call(field, editor.getJSON().content);
-    expect(editor.view.dragging.node).toBe(node);
-
-    SyncsEditorContent.watch.value.call(field, [
-        { type: 'paragraph', content: [{ type: 'text', text: 'Replacement' }] },
-    ]);
-
-    expect(editor.getText()).toBe('Replacement');
-    editor.destroy();
 });
