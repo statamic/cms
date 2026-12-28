@@ -152,6 +152,7 @@ import { Image } from './Image';
 import { Link } from './Link';
 import LinkToolbarButton from './LinkToolbarButton.vue';
 import ManagesSetMeta from '../replicator/ManagesSetMeta';
+import SyncsEditorContent from './SyncsEditorContent';
 import { availableButtons, addButtonHtml } from '../bard/buttons';
 import readTimeEstimate from 'read-time-estimate';
 import { lowlight } from 'lowlight/lib/common.js';
@@ -159,7 +160,7 @@ import 'highlight.js/styles/github.css';
 
 export default {
 
-    mixins: [Fieldtype, ManagesSetMeta],
+    mixins: [Fieldtype, ManagesSetMeta, SyncsEditorContent],
 
     components: {
         BubbleMenu,
@@ -407,24 +408,6 @@ export default {
     },
 
     watch: {
-
-        json(json, oldJson) {
-            if (!this.mounted) return;
-                        
-            if (JSON.stringify(json) === JSON.stringify(oldJson)) return;
-
-            this.updateDebounced(json);
-        },
-
-        value(value, oldValue) {    
-            const oldContent = this.editor.getJSON();
-            const content = this.valueToContent(value);
-
-            if (JSON.stringify(content) !== JSON.stringify(oldContent)) {
-                this.editor.commands.clearContent()
-                this.editor.commands.setContent(content, true);
-            }
-        },
 
         readOnly(readOnly) {
             this.editor.setEditable(!this.readOnly);
