@@ -105,7 +105,7 @@ return [
     'present' => 'Doit être présent.',
     'present_if' => 'Doit être présent lorsque :other est :value.',
     'present_unless' => 'Doit être présent sauf si :other est :value.',
-    'present_with' => 'Doit être présent lorsque :value est présent(e).',
+    'present_with' => 'Doit être présent lorsque :values est présent(e).',
     'present_with_all' => 'Doit être présent lorsque :values sont présent(e)s.',
     'prohibited' => 'Interdit.',
     'prohibited_if' => 'Interdit quand :other correspond à :value.',

@@ -300,6 +300,7 @@ return [
     'site_configure_url_instructions' => 'En savoir plus sur les [URL de site](https://statamic.dev/multi-site#url).',
     'sync_entry_field_confirmation_text' => 'Êtes-vous sûr ? La valeur de ce champ sera remplacée par celle de l’entrée d’origine.',
     'sync_term_field_confirmation_text' => 'Êtes-vous sûr ? La valeur de ce champ sera remplacée par la valeur du terme d’origine.',
+    'table_link_not_allowed' => 'Les liens dans les tableaux ne peuvent utiliser que les protocoles http, https, mailto ou tel, ou bien être des liens relatifs.',
     'taxonomies_blueprints_instructions' => 'Les termes de cette taxonomie peuvent utiliser n’importe lequel de ces Blueprints.',
     'taxonomies_collections_instructions' => 'Les collections qui utilisent cette taxonomie.',
     'taxonomies_preview_target_refresh_instructions' => 'Raffraîchi automatiquement l’Aperçu pendant la modification. Désactiver cela entraînera l’utilisation de postMessage.',
