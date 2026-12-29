@@ -97,7 +97,7 @@ return [
     'required_array_keys' => '必须包含以下条目:values 。',
     'required_if' => '當 :other 為 :value 時，該欄位為必填。',
     'required_if_accepted' => '当接受:other时，此字段为必填项。',
-    'required_unless' => '除非 :other 為 :value，否則該欄位為必填。',
+    'required_unless' => '除非 :other 為 :values，否則該欄位為必填。',
     'required_with' => '當有 :values 時，該欄位為必填。',
     'required_with_all' => '當有 :values 時，該欄位為必填。',
     'required_without' => '當沒有 :values 時，該欄位為必填。',

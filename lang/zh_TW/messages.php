@@ -242,7 +242,7 @@ return [
     'user_groups_title_instructions' => '通常為英語複數名詞，如「Editors」或「Photographers」',
     'user_wizard_account_created' => '已建立使用者帳號。',
     'user_wizard_intro' => '可以指派角色給使用者，以自定使用者在控制面板的權限、存取、與能力。',
-    'user_wizard_invitation_body' => '在 :site 上啟用你的新 Statamic 帳號以開始管理網站。為了安全起見，下方的連結將於 :expiry 小時後過期。之後，請聯絡網站管理員以設定新密碼。',
+    'user_wizard_invitation_body' => '在 :site 上啟用你的新 Statamic 帳號以開始管理網站。為了安全起見，下方的連結將於 :expiry 小時後過期。之後，請聯絡網站管理員以設定新密碼。|在 :site 上啟用你的新 Statamic 帳號以開始管理網站。為了安全起見，下方的連結將於 :expiry 小時後過期。之後，請聯絡網站管理員以設定新密碼。',
     'user_wizard_invitation_intro' => '傳送包含啟用帳號詳情的歡迎電子郵件給新使用者。',
     'user_wizard_invitation_share' => '拷貝這些帳號密碼，並以你偏好的方式向 <code>:email</code> 分享。',
     'user_wizard_invitation_share_before' => '建立使用者後，詳情將以你偏好的方式分享給 <code>:email</code>。',
