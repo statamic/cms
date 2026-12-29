@@ -173,7 +173,7 @@ test('field settings use an injected api and only apply when the root form canno
 
     await flushPromises();
 
-    expect(edit).toHaveBeenCalledWith({ type: 'short_answer', reference: false, values: { handle: 'city' } });
+    expect(edit).toHaveBeenCalledWith({ type: 'short_answer', reference: false, values: { handle: 'city' }, context: { field_path: ['city'] } });
     expect(wrapper.vm.canSaveRoot).toBe(false);
 
     wrapper.vm.commitAndSave();

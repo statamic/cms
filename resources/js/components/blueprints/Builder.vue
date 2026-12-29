@@ -43,6 +43,7 @@
 import SuggestsConditionalFields from './SuggestsConditionalFields';
 import Tabs from './Tabs.vue';
 import CanDefineLocalizable from '../fields/CanDefineLocalizable';
+import { computed } from 'vue';
 
 export default {
     mixins: [SuggestsConditionalFields, CanDefineLocalizable],
@@ -56,6 +57,17 @@ export default {
         initialBlueprint: Object,
         showTitle: Boolean,
         useTabs: { type: Boolean, default: true },
+    },
+
+    provide() {
+        return {
+            fieldtypeContext: computed(() => ({
+                view: 'blueprint',
+                blueprint: this.initialBlueprint.fullyQualifiedHandle,
+                field_path: [],
+                nested: false,
+            })),
+        };
     },
 
     data() {
