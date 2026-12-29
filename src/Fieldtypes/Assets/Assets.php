@@ -5,7 +5,10 @@ namespace Statamic\Fieldtypes\Assets;
 use Illuminate\Support\Collection;
 use Statamic\Actions\RenameAssetFolder;
 use Statamic\Assets\OrderedQueryBuilder;
+use Statamic\Contracts\Auth\User as UserContract;
+use Statamic\Contracts\Entries\Collection as EntryCollection;
 use Statamic\Contracts\Entries\Entry;
+use Statamic\Contracts\Taxonomies\Taxonomy;
 use Statamic\CP\Column;
 use Statamic\Exceptions\AssetContainerNotFoundException;
 use Statamic\Facades\Action;
@@ -487,21 +490,38 @@ class Assets extends Fieldtype
             'min_filesize' => MinRule::class,
         ];
 
-        return collect(parent::fieldRules())->map(function ($rule) use ($classes) {
-            if (! is_string($rule)) {
+        return collect(parent::fieldRules())
+            ->when($this->isAwaitingDynamicFolder(), fn ($rules) => $rules->reject(fn ($rule) => $rule === 'required'))
+            ->map(function ($rule) use ($classes) {
+                if (! is_string($rule)) {
+                    return $rule;
+                }
+
+                $name = Str::before($rule, ':');
+
+                if ($class = Arr::get($classes, $name)) {
+                    $parameters = explode(',', Str::after($rule, ':'));
+
+                    return new $class($parameters);
+                }
+
                 return $rule;
-            }
+            })
+            ->values()
+            ->all();
+    }
 
-            $name = Str::before($rule, ':');
+    private function isAwaitingDynamicFolder(): bool
+    {
+        if ($this->config('dynamic') !== 'id') {
+            return false;
+        }
 
-            if ($class = Arr::get($classes, $name)) {
-                $parameters = explode(',', Str::after($rule, ':'));
+        $parent = $this->field->parent();
 
-                return new $class($parameters);
-            }
-
-            return $rule;
-        })->all();
+        return $parent instanceof EntryCollection
+            || $parent instanceof Taxonomy
+            || ($parent instanceof UserContract && ! $parent->id());
     }
 
     public function preProcessIndex($data)
