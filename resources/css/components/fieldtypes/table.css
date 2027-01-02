@@ -136,6 +136,11 @@ Table Fieldtype
         }
     }
 
+    /* The content is only as tall as its own text, so the td carries the background down to the height of the row's tallest cell. */
+    td:has(> .table-rich-text, > [data-table-editor-host]) {
+        @apply bg-white dark:bg-gray-900 align-top;
+    }
+
     /* On the cell's content, not the td, whose own white content would cover an inset outline. */
     .table-rich-text.ProseMirror-focused,
     .table-rich-text:focus-visible {
